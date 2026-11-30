@@ -5,7 +5,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from rewards_app.lib import state as S, style as Y  # noqa: E402
+from rewards_app.lib import other_systems as OS, state as S, style as Y  # noqa: E402
 from engine.rewards.assumptions import SCENARIOS, SEGMENTS  # noqa: E402
 from engine.rewards.segments import ORDER  # noqa: E402
 
@@ -18,6 +18,7 @@ customers = meta.get("customers") or t["customer"].nunique()
 st.title("🎁 L1 Rewards Profitability - overview")
 st.caption(f"{st.session_state['label']} · {customers:,} customers, {len(t):,} card accounts · "
            f"trailing 12 months to {meta['last']}")
+OS.buttons()
 S.page_link("upload", "Analyse your own data - upload a portfolio", "📤")
 S.edited_badge()
 

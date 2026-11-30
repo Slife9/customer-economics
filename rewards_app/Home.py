@@ -12,7 +12,7 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rewards_app.lib import state as S, style  # noqa: E402
+from rewards_app.lib import other_systems as OS, state as S, style  # noqa: E402
 
 st.set_page_config(page_title="L1 Rewards Profitability", page_icon="🎁", layout="wide")
 style.apply()
@@ -37,4 +37,5 @@ with st.sidebar:
     if "label" in st.session_state:
         st.caption(f"Data in use: **{st.session_state['label']}**")
     S.page_link("upload", "Upload your own data", "📤")
+OS.sidebar()
 nav.run()
