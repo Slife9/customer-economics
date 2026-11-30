@@ -1,13 +1,15 @@
+"""Customer-level views shared by every lever page's drill-down and by
+Strategy Overview's customer lookup. Moved verbatim from the former Levers &
+Strategy page's customer drill-down (feature/lever-valuation-rebuild), so
+the existing relationship view, CAC payback status and Full Economic Workup
+(monthly P&L, transaction detail, full ledger) are preserved, not
+reimplemented. Only change: wrapped as functions of (result, picked)."""
 from __future__ import annotations
-import sys
-from pathlib import Path
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from app.lib import charts as C
 from app.lib.results_bundle import BundleTableUnavailable
 from engine.core import ledger as ENGINE_LEDGER
 
@@ -25,171 +27,14 @@ ACTIVITY_LABELS = {
     "card_issuance": "Card issuance",
 }
 
-st.set_page_config(page_title="Levers & Strategy", page_icon="🎯", layout="wide")
-st.title("🎯 Levers & Strategy")
+LEVER_ICONS = {"L1": "🎁", "L2": "📈", "L3": "💲", "L4": "⚙️", "L5": "🛟", "L6": "🧭"}
 
-if "result" not in st.session_state:
-    st.warning("Run an analysis from the **Home** page first.")
-    st.stop()
 
-result = st.session_state["result"]
-cv = result["customer_view"]
-sizes = result["sizes"]
-worklists = result["worklists"]
-levers = result["levers"]
-
-LEVER_META = {
-    "L1": {"name": "Rewards & Promo Economics", "icon": "🎁",
-          "one_liner": "Which customers take out more in rewards than the "
-                      "relationship puts in — and whether the fix is charging "
-                      "for value already delivered.",
-          "sequencing": "Permission-heavy", "notice": "45 days + right to reject (Reg Z)",
-          "speed": "Slow — needs a fee-change notice and a pilot"},
-    "L2": {"name": "Line Management by Value", "icon": "📈",
-          "one_liner": "Limits move in both directions: trimmed where a line "
-                      "sits idle, raised where a good customer would use more.",
-          "sequencing": "Fast, decrease side; moderate, increase side",
-          "notice": "Adverse action notice on any decrease (Reg B)",
-          "speed": "Fast — no pilot needed, notice required on decreases only"},
-    "L3": {"name": "Value-Based Pricing", "icon": "💲",
-          "one_liner": "Price against full cost, not risk alone — the gap "
-                      "opens because risk drifts after origination and the "
-                      "rate does not.",
-          "sequencing": "Slowest — highest permission",
-          "notice": "CARD Act: no increase in year 1, new-transactions-only, "
-                    "45 days notice, fair lending review",
-          "speed": "Slow — champion/challenger required before rollout"},
-    "L4": {"name": "Cost-to-Serve Migration", "icon": "⚙️",
-          "one_liner": "Move servicing demand to cheaper channels. Usually the "
-                      "largest pool and the fastest to prove.",
-          "sequencing": "Fastest", "notice": "None",
-          "speed": "Fast — no customer contact, no gate, deploy now"},
-    "L5": {"name": "Retention Targeting", "icon": "🛟",
-          "one_liner": "Spend the retention budget by worth, not balance or "
-                      "tenure. Uplift itself must come from a pilot.",
-          "sequencing": "Needs a pilot design first", "notice": "None to flag risk",
-          "speed": "Pilot required — sizing is value at risk, not recoverable value"},
-    "L6": {"name": "Channel Quality Review", "icon": "🧭",
-          "one_liner": "Acquisition channels ranked by the customer value they "
-                      "actually produced, net of cost to acquire.",
-          "sequencing": "Fast — a sourcing decision, not a customer action",
-          "notice": "None",
-          "speed": "Fast — redirect acquisition spend, no customer contact"},
-}
-
-st.markdown("""
-### Sequencing — run by how fast a lever pays and how much permission it needs, not by number
-Levers with no customer contact and no notice period prove themselves in a
-quarter and buy the credibility to attempt the slower, permission-heavy ones.
-Running the slowest lever first is faster on paper and stalls in legal review.
-""")
-
-seq_order = ["L4", "L2", "L6", "L1", "L5", "L3"]
-seq_cols = st.columns(6)
-for col, code in zip(seq_cols, seq_order):
-    meta = LEVER_META[code]
-    with col:
-        st.markdown(f"**{meta['icon']} {code}**")
-        st.caption(meta["speed"])
-
-st.divider()
-st.subheader("Value by lever")
-leakage_df = pd.DataFrame([{
-    "lever": code, "priced_value_usd": s.priced_value_usd,
-    "unpriced_context_usd": s.unpriced_context_usd, "basis": s.basis, "caveat": s.caveat,
-} for code, s in sizes.items()])
-st.plotly_chart(C.leakage_bar(leakage_df), width="stretch")
-
-st.divider()
-st.subheader("Portfolio opportunity range — if every lever were applied")
-st.caption("A single 'total opportunity' number would blend four things that "
-          "are not the same kind of number - a diagnostic capital figure, an "
-          "opportunity ceiling, and value at risk cannot honestly be added "
-          "together. This is a range, not a point estimate, and the pieces "
-          "left out of it are called out explicitly below rather than folded in.")
-
-priced_total = sum(s.priced_value_usd or 0 for s in sizes.values())
-# The high end adds ONLY the two unpriced figures that are legitimately the
-# same kind of thing as priced revenue - an opportunity ceiling assuming full,
-# frictionless capture (L1, L3). L5's value-at-risk is a potential LOSS if we
-# do nothing, not new revenue if we act, and L2's diagnostic capital figure is
-# capital efficiency, not P&L revenue - neither belongs in a revenue range.
-l1_ceiling = sizes["L1"].unpriced_context_usd or 0
-l3_ceiling = sizes["L3"].unpriced_context_usd or 0
-optimistic_ceiling = priced_total + l1_ceiling + l3_ceiling
-
-r1, r2 = st.columns(2)
-r1.metric("Low end — deployable now, no pilot needed", f"${priced_total:,.0f}/yr",
-         help="Sum of L2 + L4 + L6's priced values. Calculated from what "
-             "customers already did; does not depend on how anyone responds "
-             "to a change we haven't made yet.")
-r2.metric("High end — optimistic ceiling if L1 and L3 pilots succeed completely",
-         f"${optimistic_ceiling:,.0f}/yr",
-         help="Low end plus L1's and L3's opportunity ceilings, which both "
-             "assume every customer accepts the change with zero pushback - "
-             "a best case, not a forecast. Real value depends entirely on "
-             "the champion/challenger pilot results.")
-st.caption(f"**Realistically, expect something between these two numbers, "
-          f"closer to the low end** until L1 and L3 have real pilot data. "
-          f"Two more figures matter but are deliberately NOT part of this "
-          f"range: **L5's ${sizes['L5'].unpriced_context_usd or 0:,.0f}** is "
-          f"value **at risk** if nothing changes — a potential loss to avoid, "
-          f"not revenue to add. **L2's ${sizes['L2'].unpriced_context_usd or 0:,.0f}** "
-          f"is economic capital efficiency, a different kind of value than "
-          f"P&L revenue, tracked separately by design (concept spec section 7: "
-          f"never blend regulatory and economic capital into one figure).")
-
-st.divider()
-st.header("Strategy by lever")
-
-for code in seq_order:
-    meta = LEVER_META[code]
-    lever = levers[code]
-    size = sizes[code]
-    wl = worklists[code]
-    with st.expander(f"{meta['icon']}  **{code} — {meta['name']}**  "
-                     f"({len(wl):,} customers in scope)", expanded=(code in ("L4", "L2"))):
-        st.markdown(meta["one_liner"])
-        colA, colB, colC = st.columns(3)
-        colA.metric("Population", f"{len(wl):,} customers")
-        if size.is_priced:
-            colB.metric("Priced value", f"${size.priced_value_usd:,.0f}/yr")
-        else:
-            colB.metric("Priced value", "None — by design", help=size.basis)
-        colC.metric("Speed to deploy", meta["speed"].split("—")[0].strip())
-
-        if size.unpriced_context_usd is not None:
-            st.info(f"**Unpriced context:** ${size.unpriced_context_usd:,.0f}/yr — {size.caveat}")
-
-        st.markdown(f"**Compliance gate:** {meta['notice']}")
-        if lever.gates:
-            for g in lever.gates:
-                st.markdown(f"- {g}")
-
-        st.markdown("**Basis for sizing:**")
-        st.caption(size.basis)
-
-        st.markdown("**Sample worklist (top 10 by value at stake):**")
-        if len(wl):
-            sort_col = "trailing_12m_net_economic_profit" if \
-                "trailing_12m_net_economic_profit" in wl.columns else wl.columns[-1]
-            st.dataframe(wl.sort_values(sort_col).head(10) if sort_col in wl.columns
-                        else wl.head(10), width="stretch")
-        else:
-            st.caption("No customers currently in scope for this lever.")
-
-st.divider()
-st.header("Customer drill-down")
-st.caption("Pick a customer to see their full relationship economics and every "
-          "lever action recommended for them.")
-
-cust_options = cv["Masked Customer Number"].tolist()
-picked = st.selectbox("Masked Customer Number", options=cust_options)
-
-if picked:
+def render_relationship(result: dict, picked: str) -> None:
+    """CEV, NEP, segment, products, CAC payback status and the card /
+    deposit / loan relationship waterfall."""
+    cv = result["customer_view"]
     row = cv[cv["Masked Customer Number"] == picked].iloc[0]
-    st.subheader(f"Customer {picked}")
-
     p1, p2, p3, p4 = st.columns(4)
     p1.metric("CEV score", f"{row['cev_score']:.1f}", row["cev_band"])
     p2.metric("Trailing-12mo NEP", f"${row['trailing_12m_net_economic_profit']:,.0f}")
@@ -238,6 +83,13 @@ if picked:
         st.success("This customer loses money on their card alone, but the full "
                   "relationship is profitable — never recommend exit.")
 
+
+
+def render_actions_across_levers(result: dict, picked: str) -> None:
+    """Suppression status, or every lever action recommended for this customer."""
+    cv = result["customer_view"]
+    worklists = result["worklists"]
+    row = cv[cv["Masked Customer Number"] == picked].iloc[0]
     if row["Masked Customer Number"] in set(result["suppressed"].suppressed["Masked Customer Number"]):
         reason = result["suppressed"].suppressed.set_index(
             "Masked Customer Number").loc[picked, "suppression_reason"]
@@ -254,10 +106,9 @@ if picked:
         if matches:
             st.markdown("**Recommended actions for this customer:**")
             for code, r in matches:
-                meta = LEVER_META[code]
                 action = r.get("action", "—")
                 reason = r.get("reason", "—")
-                st.markdown(f"- {meta['icon']} **{code} · {action}** — {reason}")
+                st.markdown(f"- {LEVER_ICONS.get(code, '')} **{code} · {action}** — {reason}")
                 tactics = r.get("suggested_engagement_tactics", "")
                 if isinstance(tactics, str) and tactics:
                     st.caption(f"　→ {tactics}")
@@ -269,6 +120,11 @@ if picked:
             else:
                 st.caption("Profitable, and not flagged by any lever's opportunity criteria.")
 
+
+
+def render_full_workup(result: dict, picked: str) -> None:
+    """The Full Economic Workup expander: monthly P&L, cost to serve by
+    activity, transaction detail and the full ledger rows."""
     # ---------------- Full Economic Workup, for the admin reviewing a recommendation
     st.divider()
     with st.expander("📋 Full Economic Workup — for the admin deciding whether to act",
@@ -544,3 +400,4 @@ if picked:
             st.download_button("Download this customer's full ledger",
                               cust_ledger.to_csv(index=False),
                               f"{picked}_ledger.csv", "text/csv")
+

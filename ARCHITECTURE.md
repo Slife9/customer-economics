@@ -95,7 +95,8 @@ contract → ledger → customer_view → suppression → routing → levers →
    into one pair of columns; `_cost_to_serve()` is now a thin wrapper that
    sums this function's output, so the per-activity detail and the ledger's
    combined columns can never silently diverge. The app's customer drill-down
-   (`app/pages/20_Levers_and_Strategy.py`) uses this directly to show which
+   (`app/lib/customer_workup.py`, shown on Strategy Overview and every lever
+   page's drill-down) uses this directly to show which
    specific activity drove a customer's servicing cost, and to render a
    two-column ledger (in/out) view of the same average-per-month figures.
 
@@ -185,8 +186,9 @@ contract → ledger → customer_view → suppression → routing → levers →
    model-registry pattern in this codebase to extend, so this is a plain
    record attached to the run result rather than a persisted registry.
 
-   Surfaced on its own page (`app/pages/24_Leverage_Capital.py`, separate
-   from the Liquidity page even though both charge something against the
+   Surfaced on the L2 page's "Unused-line carrying cost" tab
+   (`app/pages/32_L2_Credit_Lines.py`; formerly its own page), next to the
+   liquidity cost and kept as a separate line even though both charge something against the
    same `avg_undrawn_12m` base) and wired into **L2's DECREASE/INCREASE
    sizing symmetrically** (`engine/levers/l2_lines.py`): a decrease frees
    leverage capital, an increase consumes it, both derived from each
@@ -282,19 +284,40 @@ worklist export, leakage register, governance pack JSON.
 
 ## 5. The six levers
 
-| Code | Name | Population | Sizing | Gates |
-|---|---|---|---|---|
-| L1 | Rewards & Promo Economics | Profitable, $0-fee, $100+/yr reward-value customers (opportunity) + routed losses | `None` — fee take-up is untested behavior. Reports the unpriced reward-cost ceiling. | Reg Z: 45-day notice, right to reject |
-| L2 | Line Management by Value | Four-way split on 12mo behavior: DECREASE (idle) / ENGAGE (dormant) / GROW_ENGAGEMENT (transactor, protected) / INCREASE (stretched, good standing) | Priced: EL avoided (same PD/LGD as reserving) + liquidity cost avoided (LCR outflow rate × yield gap on the limit cut, 12 CFR 249) + leverage capital freed/consumed (SLR regime only, 12 CFR 217.10 — $0 under Tier 1) + peer-benchmarked incremental interest, all derived from each customer's own already-computed rates, never re-derived constants. Regulatory capital relief from decreases is **always $0 by design** (0% CCF). Economic capital relief reported separately, never blended in. | Reg B adverse-action notice on decreases |
-| L3 | Value-Based Pricing | Priced ≥2pts below own credit-score-band peer median | `None` — repricing response is untested behavior. Reports the zero-elasticity ceiling. | CARD Act (no first-year increase, prospective only, 45-day notice), fair-lending review, champion/challenger test |
-| L4 | Cost-to-Serve Migration | 3+ avoidable calls OR 6+ paper statements in trailing window | Priced: marginal unit cost × avoided volume, + fixed capacity cost **only** where avoided volume crosses a real capacity-band boundary | None — no customer contact, deploy now |
-| L5 | Retention Targeting | Valued/Premier CEV band + (closure-request contact OR spend decline OR priced ≥2pts above peer) | `None` — retention uplift is untested behavior. Reports value-at-risk (today's trailing-12m profit), not recoverable value. | Held-out champion/challenger pilot |
-| L6 | Channel Quality Review | Customers acquired via the bottom-third acquisition channel by net value after CAC | Priced: (best channel mean net value − worst channel mean net value) × worst-channel volume | None — internal budget decision, no customer contact |
+**Valuation was rebuilt** (branch `feature/lever-valuation-rebuild`, spec
+`specs/lever_valuation_rebuild/`). The full method is in
+`docs/LEVER_METHODOLOGY.md`. In outline:
 
-Three of six (L1, L3, L5) can *never* return a priced number in this design —
-that's intentional, not a missing feature. Don't "fix" this by adding a
-heuristic take-up rate; the correct next step is a real champion/challenger
-pilot (see §9).
+- Every lever reports **low / base / high** scenarios, driven only by
+  `engine/config/lever_assumptions.json`, whose SHA-256 is recorded in
+  `run_summary.json` and the bundle manifest.
+- Every component has a value type (revenue, cost_saving, avoided_loss,
+  lost_profit, cost, protected_value) and an evidence basis (measured, or
+  assumption, which means a pilot is required).
+- `priced_value_usd` is now the **base total** for L1, L2, L3, L4 and L6.
+- **L5 stays unpriced.** It is reported as value at risk plus a conditional
+  range and a break-even keep rate, and is never in a total.
+- The portfolio total (`engine/levers/summary.py`) is
+  L1 + L2 + L3 + L4 + L6, year 1.
+
+Each lever module has two valuation functions:
+- `valuation_inputs(...)` computes JSON-safe inputs from the data. A results
+  bundle stores them.
+- `value_scenarios(inputs, a)` is a pure function of those inputs and the
+  assumptions. The engine and the app's what-if explorer both call it.
+
+`audit/audit_lever_estimates.py` checks the engine against the reviewer's
+expected values on the 5k demo and the 100k bundle, with all invariants
+(213/213 pass).
+
+| Code | Name | Population | Valuation (base scenario, see methodology doc) | Gates |
+|---|---|---|---|---|
+| L1 | Rewards & Promo Economics | Routed reward-driven losses (Group 1) + profitable, $0-fee, $100+/yr reward customers (Group 2) | Fee-eligible Group 2 accept / downgrade / close; Group 1 programme saving | Reg Z: 45-day notice, right to reject |
+| L2 | Credit Lines & Unused-Line Cost | DECREASE / REACTIVATION / DEEPEN / INCREASE from 12-month behaviour, plus routed credit-cost losses | Decrease: annualised credit loss + liquidity + SLR freed (measured). Increase: interest on assumed headroom use, net of funding, credit loss and SLR. Reactivation net. Dormant right-sizing behind a flag (off) | Reg B adverse-action notice on decreases |
+| L3 | Value-Based Pricing | Priced at least 2pts below own score-band peer median, or routed; **first-year accounts always excluded** | Revolvers only; year-1 repriced share net of attrition and stayer pay-down; notice cost | CARD Act (no first-year increase, new transactions only, 45-day notice), fair-lending review |
+| L4 | Cost-to-Serve Migration | 3+ avoidable calls OR 6+ paper statements | Trailing-12-cycle avoidable calls and paper statements × deflection / migration × unit saving (Table 11, digital replacement netted), less year-1 outreach. Staffing step in extras only | None |
+| L5 | Retention Targeting | Valued/Premier + (closure request **in the trailing 12 cycles** OR spend decline OR priced at least 2pts above peer) | Unpriced. Value at risk; conditional value kept less outreach and offer cost; break-even keep rate; historical leave rates (Table 22) | Pilot |
+| L6 | Channel Quality Review | Customers acquired via the bottom-third channels | Budget-neutral shift of future acquisition spend from the worst to the best channel by NEP per CAC dollar; 3-year build | None |
 
 ## 6. Bug-fix history (engine side)
 
@@ -405,8 +428,16 @@ negative-control profile actually varies (`generator/run.py:CONTROL_MECHANISM`
 value_ratio <= driver_ratio * (1 + slack)
 ```
 
-i.e. the lever's priced value must have fallen *at least as fast* as the
-portfolio quantity (`driver()`) it claims to act on. If a lever's dollar value
+i.e. the lever's value must have fallen *at least as fast* as the
+portfolio quantity (`driver()`) it claims to act on. Since the valuation
+rebuild, the value side reads `SizeResult.gate_value_usd`. This is the base
+value of only the components the driver measures:
+- L2: the decrease side, because its idle-limit driver doesn't measure
+  increases on stretched accounts.
+- L1, L3, L4: the full base total.
+
+The pass rule is unchanged. This change was approved because comparing L2's
+total, which moves in both directions, flipped L2 to a scope-mismatch FAIL. If a lever's dollar value
 stayed high while its claimed cause nearly vanished, that's evidence the
 finding is a generator artifact, not a real pattern, and the gate reports FAIL.
 
@@ -493,7 +524,7 @@ assumed): the raw portfolio tables (`Table2_Card_Account.csv`,
 disk footprint), `result["populations"]`, `result["routed"]`,
 `result["leverage_policy"/"leverage_warnings"/"leverage_audit"]`, and live
 `Lever` objects (only `.gates`, a plain `list[str]`, is ever read off one -
-see `20_Levers_and_Strategy.py:164-166` - so the bundle carries a lightweight
+see the lever pages' "Regulation & safeguards" section - so the bundle carries a lightweight
 `LeverStub` instead). The one raw-table dependency that survives is
 `ledger["card"]` (the account x cycle P&L) - several pages need it in full,
 including a whole-table CSV export, so it stays. The negative-control gate
@@ -502,7 +533,7 @@ including a whole-table CSV export, so it stays. The negative-control gate
 **once, at export time**, when `--compare-to` is given, and the finished
 9-column gate DataFrame is stored directly - a bundle never recomputes it.
 
-**Loading** (`app/lib/results_bundle.py`): `app/Home.py`'s sidebar has a
+**Loading** (`app/lib/results_bundle.py`): the landing page's (`app/pages/00_Landing.py`) sidebar has a
 "Load pre-computed results (.zip)" uploader next to the existing portfolio
 upload (the sample-portfolio button stays first). On load, the bundle is
 validated — manifest present and schema version supported; every manifest-
@@ -534,7 +565,7 @@ export/load time, and peak load memory at both 5,000 and 50,000 customers.
 
 **Known limitations**: `ml_fairness["score_fairness"]`,
 `["score_fairness_by_product_tier"]`, and `["score_any_failure"]` are not
-carried in the bundle (no page reads them - `25_ML_Credit_Limit.py` only
+carried in the bundle (no page reads them - the L2 page's ML tab and Governance & Fairness only
 reads `proxy_method`, `treatment_fairness`, and `treatment_any_failure`) and
 come back `None` on a bundle-loaded result; `result["suppressed"].frame` on
 a bundle-loaded result holds the post-routing `customer_view`, not the
@@ -565,6 +596,56 @@ own reference to whatever was loaded before, so two large results can't sit
 in memory at once. See STATUS.md for the measured effect and the honest
 trade-off (cache-clearing affects every session on that instance, not just
 the one loading the bundle).
+
+## 8b. App structure after the lever rebuild (per-lever pages)
+
+`app/Home.py` is now only the entrypoint: `set_page_config` plus
+`st.navigation(nav.sections()).run()`. The page list, groups and URL paths
+live in `app/lib/nav.py`, and every page has an explicit `url_path`. The
+former Home content is `app/pages/00_Landing.py`.
+
+| Group | Page | File |
+|---|---|---|
+| Overview | Home, Portfolio Economics | `00_Landing.py`, `10_Portfolio_Economics.py` |
+| Strategies | Strategy Overview | `20_Strategy_Overview.py` (formerly Levers & Strategy) |
+| | L1–L6 | `31_L1_Rewards.py` … `36_L6_Channel_Quality.py` |
+| Governance & Outputs | Governance & Fairness, Downloads | `30_Governance_and_Fairness.py`, `40_Downloads.py` |
+| Reference | Lever Playbook | `21_Lever_Playbook.py` |
+
+**Moved, not deleted.** The bodies of the former Liquidity, ML Credit Limit
+and Acquisition Cost pages are in `app/lib/sections/`. They are rendered as
+tabs on L2 (liquidity, ML second opinion) and L6 (acquisition). The ML
+fairness block moved to Governance & Fairness. The former Leverage Capital
+page's content is the L2 "Unused-line carrying cost" tab. Pages 22–25 no
+longer exist.
+
+**One layout for every lever page.** `app/lib/lever_page.py` renders a
+lever from a `LeverSpec`: overview, scope, value (low/base/high),
+assumptions, a what-if explorer, "How it's calculated", regulation, and the
+customer drill-down. Each page file only supplies its spec and any
+lever-specific extras.
+
+The drill-down calls the lever module's additive explanation functions
+(`selection_rules`, `customer_contributions`, `customer_trace`,
+`calculation_steps`), so a per-customer figure is always computed by the
+engine, never by the page. "Review together" pairs are listed in
+`lever_page.JOINT_REVIEW` and carry no prioritisation rule. Review notes are
+session-only.
+
+**Memory** (measured; see STATUS.md and
+`specs/lever_valuation_rebuild/EVALUATION_GUIDE.md` §5):
+- Bundle Parquet tables are read with `to_pandas(self_destruct=True,
+  split_blocks=True)`, and the Arrow pool is released after the load.
+- Pages that filter the ledger copy only `charts.WATERFALL_COLUMNS`.
+- Downloads builds files on click; the ledger is a chunked, zipped CSV.
+- The bundled sample is cached once per server (`_shared_sample_bundle`).
+- The bundle uploader gets a fresh key after each load, so the uploaded zip
+  is released.
+- `_cached_pipeline` has `max_entries=2`.
+
+Two approaches were measured and rejected because they raise the peak:
+reading the ledger in column batches (`pd.concat` copies), and smaller
+Parquet row groups (chunked columns are concatenated on conversion).
 
 ## 9. Open items — real gaps, not yet built
 
