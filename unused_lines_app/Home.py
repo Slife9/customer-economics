@@ -19,7 +19,7 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from unused_lines_app.lib import state as S, style  # noqa: E402
+from unused_lines_app.lib import other_systems as OS, state as S, style  # noqa: E402
 
 st.set_page_config(page_title="Unused Credit Line Management", page_icon="💳", layout="wide")
 style.apply()
@@ -61,4 +61,5 @@ with st.sidebar:
     st.caption(f"{i['label']} · {i['card_accounts']:,} card accounts · trailing 12 months to {i['to']}")
     st.divider()
     st.caption(f"⚖️ {S.LABEL}")
+OS.sidebar()
 nav.run()

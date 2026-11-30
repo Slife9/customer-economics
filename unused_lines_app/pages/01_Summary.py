@@ -5,9 +5,10 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from unused_lines_app.lib import state as S, style as Y, guide as G, results as R  # noqa: E402
+from unused_lines_app.lib import state as S, style as Y, guide as G, results as R, other_systems as OS  # noqa: E402
 
 S.header("🏠 Executive summary")
+OS.buttons()
 cfg = S.cfg()
 f = S.frame()
 pb = R.problem(f)
