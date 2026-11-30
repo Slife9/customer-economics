@@ -18,12 +18,14 @@ governance/negative-control gate.
    ```bash
    streamlit run app/Home.py
    ```
-4. It opens at `http://localhost:8501`. Upload a portfolio zip in the
-   sidebar — `samples/demo_portfolio.zip` is ready to go — or click **"Try
-   it with the bundled sample portfolio"** to load
-   `samples/demo_portfolio_50k_bundle.zip`, a pre-computed 50,000-customer
-   results bundle, instantly (see ARCHITECTURE.md §8a). Neither of these
-   two one-click paths currently demos the negative-control gate; to see
+4. It opens at `http://localhost:8501` on the bundled **100,000-customer**
+   sample: `samples/demo_portfolio_100k_bundle.zip.part*`, a pre-computed
+   results bundle stored in parts (GitHub refuses single files over 100 MB),
+   joined and loaded once per server (`app/lib/sample.py`; see
+   ARCHITECTURE.md §8a). To analyse another portfolio, switch to the
+   **Analyst view** and upload a zip in the sidebar —
+   `samples/demo_portfolio.zip` is ready to go. Neither the sample nor the
+   5k upload currently demos the negative-control gate; to see
    that, run `python -m engine.run --compare-to <control_dir>` or export a
    bundle with `--compare-to` and load it (`samples/negative_control_portfolio.zip`
    is the matching control for the raw `demo_portfolio.zip`).
@@ -50,8 +52,12 @@ negative control gate's "zero planted defects" assertion.
 
 ## Pages
 
-The sidebar is grouped (`app/Home.py` is the entrypoint and only builds the
-navigation; the page registry is `app/lib/nav.py`):
+Two views (sidebar switch). The **Executive view** (default) shows four
+pages: Home, Portfolio Economics, Strategy Overview, Governance & Fairness.
+The **Analyst view** shows every page below, grouped, and the upload / bundle
+controls on Home. `app/Home.py` is the entrypoint: it builds the sidebar
+(view switch, links to the other systems), loads the 100k sample when nothing
+else is loaded, and runs the navigation from `app/lib/nav.py`:
 
 **Overview**
 - **Home** — upload, run, executive summary (KPIs, revenue/cost waterfall,
@@ -100,6 +106,17 @@ Compress-Archive -Path generator/out/negative_control/* -DestinationPath samples
 
 ## Other ProfitInsight systems
 
-The home page links to the other systems, each its own deployed app (`app/lib/other_systems.py`):
-the Rewards system (https://profitinsight-l1-rewards.streamlit.app) and the Unused Credit Line
-system (https://profitinsight-unused-lines.streamlit.app). Branch `feature/system-hub`.
+Every page's sidebar, and the Home page, link to the other systems, each its own deployed app
+(`app/lib/other_systems.py`): the Rewards system (https://profitinsight-l1-rewards.streamlit.app)
+and the Unused Credit Line system (https://profitinsight-unused-lines.streamlit.app), both on
+100,000-customer books of their own. This combined entry point is deployed from branch
+`feature/system-hub` at https://profitinsight-customer-economics.streamlit.app.
+
+To rebuild the 100k sample:
+
+```bash
+python -m generator.run --profile demo --n 100000 --out <dir>/demo_100k
+python -m engine.export_bundle --data <dir>/demo_100k --out <dir>/demo_portfolio_100k_bundle.zip --leverage-policy case_a_slr_category_iii --label "ProfitInsight 100,000-customer synthetic demo" --data-source synthetic
+```
+
+then split it into parts under 95 MB named `samples/demo_portfolio_100k_bundle.zip.part01`, `.part02`, ...

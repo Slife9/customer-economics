@@ -34,25 +34,32 @@ def lever_page(code: str) -> str | None:
     return LEVER_PAGES[code][0] if code in BUILT_LEVER_PAGES else None
 
 
+VIEWS = {"executive": "Executive view", "analyst": "Analyst view"}
+
+
+def analyst() -> bool:
+    """Executive view (default): the four summary pages. Analyst view: every
+    page, plus the upload and bundle controls on Home."""
+    return st.session_state.get("view", "executive") == "analyst"
+
+
 def sections() -> dict:
     # Explicit url_path on every page: Streamlit would otherwise infer "Home"
     # for several pages; and the landing page is 00_Landing.py, not 00_Home.py,
     # because a page inferring "Home" collides with the Home.py entrypoint.
-    return {
-        "Overview": [
-            st.Page(HOME, title="Home", icon="💳", default=True),
+    home = [st.Page(HOME, title="Home", icon="💳", default=True),
             st.Page(PORTFOLIO_ECONOMICS, title="Portfolio Economics", icon="📊",
-                    url_path="portfolio-economics"),
-        ],
-        "Strategies": [st.Page(STRATEGY_OVERVIEW, title="Strategy Overview", icon="🎯",
-                               url_path="strategy-overview")]
+                    url_path="portfolio-economics")]
+    strategy = st.Page(STRATEGY_OVERVIEW, title="Strategy Overview", icon="🎯", url_path="strategy-overview")
+    governance = st.Page(GOVERNANCE, title="Governance & Fairness", icon="🛡️", url_path="governance-and-fairness")
+    if not analyst():
+        return {"Customer Economics": home + [strategy, governance]}
+    return {
+        "Overview": home,
+        "Strategies": [strategy]
         + [st.Page(path, title=title, icon=icon, url_path=url)
            for code, (path, title, icon, url) in LEVER_PAGES.items() if code in BUILT_LEVER_PAGES],
-        "Governance & Outputs": [
-            st.Page(GOVERNANCE, title="Governance & Fairness", icon="🛡️",
-                    url_path="governance-and-fairness"),
-            st.Page(DOWNLOADS, title="Downloads", icon="⬇️", url_path="downloads"),
-        ],
+        "Governance & Outputs": [governance, st.Page(DOWNLOADS, title="Downloads", icon="⬇️", url_path="downloads")],
         "Reference": [st.Page(PLAYBOOK, title="Lever Playbook", icon="📖",
                               url_path="lever-playbook")],
     }

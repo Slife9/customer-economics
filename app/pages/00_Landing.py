@@ -12,6 +12,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from app.lib import pipeline_runner as PR, charts as C, presentation as P
 from app.lib import results_bundle as RB
+from app.lib import nav, other_systems as OS, sample
 from engine.core.contract import DataContractViolation
 
 # This deployment runs under one fixed leverage regime rather than letting
@@ -22,77 +23,57 @@ from engine.core.contract import DataContractViolation
 # leverage_capital_policy.case_a_slr_category_iii.json for the policy itself.
 LEVERAGE_POLICY_NAME = "case_a_slr_category_iii"
 
-@st.cache_resource(show_spinner=False, max_entries=1)
-def _shared_sample_bundle(path: str, mtime_ns: int):
-    """One copy of the bundled sample for every session on this server. A
-    bundle is read-only and no page mutates a result, so sessions can share
-    it; loaded per session, each visitor's 'Try it' held its own ~550 MB copy.
-    mtime_ns is in the key so a re-exported sample file is picked up."""
-    p = Path(path)
-    return RB.load_bundle_from_bytes(p.read_bytes(), p.name)
-
-
 st.set_page_config(page_title="ProfitInsight — Customer Economics System",
                   page_icon="💳", layout="wide")
 
 st.title("💳 ProfitInsight Customer Economics System")
 st.caption("What is each customer worth, after every cost — and which of six "
           "levers actually fixes it.")
+st.markdown("**Other ProfitInsight systems** — each opens in a new tab:")
+OS.buttons()
 st.markdown(P.legend(), unsafe_allow_html=True)
 
-with st.sidebar:
-    st.header("1 · Load a portfolio")
-    demo_zip = st.file_uploader(
-        "Portfolio to analyze (zip of the table CSVs)", type="zip", key="demo_zip")
-    st.caption("e.g. `generator/out/demo` zipped up")
+# The app opens on the bundled 100,000-customer sample (loaded by app/Home.py).
+# Uploading another portfolio or bundle is an analyst task.
+run_clicked = sample_clicked = load_bundle_clicked = False
+demo_zip = bundle_zip = None
+if nav.analyst():
+    with st.sidebar:
+        st.header("Load another portfolio")
+        demo_zip = st.file_uploader(
+            "Portfolio to analyze (zip of the table CSVs)", type="zip", key="demo_zip")
+        st.caption("e.g. `generator/out/demo` zipped up")
+        run_clicked = st.button("Run analysis", type="primary", width="stretch",
+                                disabled=demo_zip is None)
 
-    run_clicked = st.button("Run analysis", type="primary", width="stretch",
-                            disabled=demo_zip is None)
+        st.divider()
+        sample_clicked = st.button(
+            f"Back to the bundled sample ({sample.CUSTOMERS:,} customers)", width="stretch",
+            disabled=not sample.available(),
+            help=f"Reloads samples/{sample.NAME} - a pre-computed results bundle, not a live "
+                 "engine run. (No negative-control gate on this sample; see the Governance "
+                 "page's own note.)")
 
-    st.divider()
-    sample_dir = Path(__file__).resolve().parents[2] / "samples"
-    sample_bundle_path = sample_dir / "demo_portfolio_50k_bundle.zip"
-    sample_available = sample_bundle_path.exists()
-    sample_clicked = st.button(
-        "Try it with the bundled sample portfolio (50,000 customers)", width="stretch",
-        disabled=not sample_available,
-        help="Loads samples/demo_portfolio_50k_bundle.zip from this project - "
-            "a pre-computed results bundle, not a live engine run - no file "
-            "picker needed. (No negative-control gate demo on this path; see "
-            "the Governance page's own note.)")
-
-    st.divider()
-    st.header("2 · Or load pre-computed results")
-    st.caption("For a portfolio too large to upload or re-analyse on this "
-              "instance — export one locally with "
-              "`python -m engine.export_bundle`, then load the bundle here.")
-    # The key changes after each successful load, so Streamlit drops the
-    # uploaded zip (~180 MB at 100k customers) instead of holding it in memory
-    # next to the result built from it for the rest of the session.
-    bundle_zip = st.file_uploader(
-        "Load pre-computed results (.zip)", type="zip",
-        key=f"bundle_zip_{st.session_state.get('bundle_loads', 0)}")
-    load_bundle_clicked = st.button(
-        "Load bundle", width="stretch", disabled=bundle_zip is None)
+        st.divider()
+        st.header("Or load pre-computed results")
+        st.caption("For a portfolio too large to upload or re-analyse on this "
+                  "instance — export one locally with "
+                  "`python -m engine.export_bundle`, then load the bundle here.")
+        # The key changes after each successful load, so Streamlit drops the
+        # uploaded zip (~180 MB at 100k customers) instead of holding it in memory
+        # next to the result built from it for the rest of the session.
+        bundle_zip = st.file_uploader(
+            "Load pre-computed results (.zip)", type="zip",
+            key=f"bundle_zip_{st.session_state.get('bundle_loads', 0)}")
+        load_bundle_clicked = st.button(
+            "Load bundle", width="stretch", disabled=bundle_zip is None)
 
 if sample_clicked:
-    with st.spinner("Loading the bundled sample portfolio…"):
-        # This is a pre-computed results bundle (see ARCHITECTURE.md §8a),
-        # not a live engine run - the same reasoning that motivated the
-        # whole bundle feature (a 50,000-customer live run needs ~7GB of
-        # memory) applies here too, so the "try it" demo uses a bundle at
-        # this size rather than running the engine in-process. Drop any
-        # previously-loaded result first so it doesn't stack in memory.
-        st.session_state.pop("result", None)
-        st.session_state.pop("control_result", None)
-        PR._cached_pipeline.clear()
-        result, bundle_meta, gate_report = _shared_sample_bundle(
-            str(sample_bundle_path), sample_bundle_path.stat().st_mtime_ns)
-        st.session_state["result"] = result
-        st.session_state["result_root"] = f"<bundle: {sample_bundle_path.name}>"
-        st.session_state["demo_label"] = f"{bundle_meta.portfolio_label} (pre-computed)"
-        st.session_state["bundle_metadata"] = bundle_meta
-        st.session_state.pop("gate_report", None)  # no negative control for this sample
+    # The shared, pre-computed sample (one copy per server); drop any other
+    # result first so two don't stack in memory.
+    st.session_state.pop("result", None)
+    PR._cached_pipeline.clear()
+    sample.load_into_session()
 
 if run_clicked and demo_zip is not None:
     with st.spinner("Validating data contract, building the ledger, routing levers…"):
@@ -143,8 +124,9 @@ if load_bundle_clicked and bundle_zip is not None:
     st.rerun()
 
 if "result" not in st.session_state:
-    st.info("👈 Upload a zipped portfolio in the sidebar and click **Run analysis** "
-           "to get started. Try `generator/out/demo` from this project, zipped.")
+    st.info("No portfolio is loaded and the bundled sample is not available. Switch to the "
+           "**Analyst view** (sidebar) to upload a zipped portfolio and click **Run analysis**, "
+           "or load a pre-computed results bundle.")
     st.markdown("""
 ### What happens when you run it
 

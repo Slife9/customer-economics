@@ -166,12 +166,16 @@ for code in ["L1", "L2", "L3", "L4", "L5", "L6"]:
 st.dataframe(pd.DataFrame(glance_rows)[["Lever", "Customers", "Recommended actions", "Base value",
                                         "Low - high", "Value types", "Evidence", "Readiness"]],
              hide_index=True, width="stretch")
-link_cols = st.columns(6)
-for col, code in zip(link_cols, ["L1", "L2", "L3", "L4", "L5", "L6"]):
-    path = nav.lever_page(code)
-    with col:
-        if path:
-            UI.page_link(path, label=f"{code} page", icon=LEVER_META[code]["icon"])
+if nav.analyst():
+    link_cols = st.columns(6)
+    for col, code in zip(link_cols, ["L1", "L2", "L3", "L4", "L5", "L6"]):
+        path = nav.lever_page(code)
+        with col:
+            if path:
+                UI.page_link(path, label=f"{code} page", icon=LEVER_META[code]["icon"])
+else:
+    st.caption("Each lever has its own page in the **Analyst view** (sidebar). For a deeper look at "
+               "L1 and L2, open the **Rewards** and **Unused Credit Line** systems (sidebar buttons).")
 
 st.divider()
 st.header("Customer lookup, across every lever")
