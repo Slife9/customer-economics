@@ -13,6 +13,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.lib import pipeline_runner as PR, charts as C, presentation as P
 from app.lib import results_bundle as RB
+from app.lib import other_systems as OS
 from engine.core.contract import DataContractViolation
 
 # This deployment runs under one fixed leverage regime rather than letting
@@ -30,6 +31,10 @@ st.title("💳 ProfitInsight Customer Economics System")
 st.caption("What is each customer worth, after every cost — and which of six "
           "levers actually fixes it.")
 st.markdown(P.legend(), unsafe_allow_html=True)
+
+st.markdown("**Other ProfitInsight systems** — each opens in a new tab:")
+OS.buttons()
+st.divider()
 
 with st.sidebar:
     st.header("1 · Load a portfolio")
@@ -61,6 +66,9 @@ with st.sidebar:
         "Load pre-computed results (.zip)", type="zip", key="bundle_zip")
     load_bundle_clicked = st.button(
         "Load bundle", width="stretch", disabled=bundle_zip is None)
+
+    st.divider()
+OS.sidebar()
 
 if sample_clicked:
     with st.spinner("Loading the bundled sample portfolio…"):

@@ -99,3 +99,9 @@ cd ..
 Compress-Archive -Path generator/out/demo/* -DestinationPath samples/demo_portfolio.zip -Force
 Compress-Archive -Path generator/out/negative_control/* -DestinationPath samples/negative_control_portfolio.zip -Force
 ```
+
+## Other ProfitInsight systems
+
+The home page links to the other systems, each its own deployed app (`app/lib/other_systems.py`):
+the Rewards system (https://profitinsight-l1-rewards.streamlit.app) and the Unused Credit Line
+system (https://profitinsight-unused-lines.streamlit.app). Branch `feature/system-hub`.
