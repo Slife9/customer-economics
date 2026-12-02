@@ -74,8 +74,10 @@ in `.streamlit/config.toml` (16 x SCALE). Change both together.
 - **Portfolio economics** (mock-up page 2) — the three measured rates, product
   mix, products held, product ownership vs. profitability, value by segment,
   average NEP by credit score band and the customer economics table (every
-  customer in one scrolling grid, 20 rows in view). Clicking a cell in the
-  grid:
+  customer in one scrolling table, 20 rows in view, drawn by a small
+  `st.components.v2` component, `app/lib/customer_grid.py`, so the design's
+  value-band pills and colours stay and the clickable cells look like links).
+  In the table:
   - a **customer ID** opens "Why is this customer profitable or
     unprofitable?" for that customer (`app/lib/customer_detail.py`),
     followed by the lever pages' Full Economic Workup in full (monthly P&L,

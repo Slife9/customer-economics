@@ -28,6 +28,8 @@ GRID = "#e9edf3"
 TINT = "#eef2f8"
 PAGE = "#fbfbfc"
 NAV_TEXT = "#c9d5ea"
+# Clickable text (customer IDs, routed strategies): underlined, orange on hover.
+LINK = "#2c5c9c"
 BAND_GRADIENT = ["#a9c3e6", "#8fb0dc", "#7299cf", "#487ec6", "#33609f", "#1c3c7e", "#132a5a"]
 FONT = 'Arial, "Liberation Sans", "Helvetica Neue", Helvetica, sans-serif'
 

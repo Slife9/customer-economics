@@ -7,7 +7,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from app.lib import customer_detail as CD, strategy_detail as SD, theme as T
+from app.lib import customer_detail as CD, customer_grid as GRID, strategy_detail as SD, theme as T
 
 ALL = "All"
 NOT_ROUTED = "Not routed"
@@ -54,53 +54,19 @@ def showing(n: int, total: int) -> None:
             "see why it was chosen, how to carry it out and what it could be worth.</div>")
 
 
-NEP = "trailing_12m_net_economic_profit"
-ID, STRATEGY, PROFIT = "Customer ID", "Routed strategy", "Net profit, 12 months ($)"
-ROW_HEIGHT = T.fs(35)
-
-
-def _view(rows: pd.DataFrame) -> pd.DataFrame:
-    return pd.DataFrame({
-        ID: rows["Masked Customer Number"].astype(str).to_numpy(),
-        "Segment": rows["Segment"].astype(str).to_numpy(),
-        "Credit score band": rows["Credit Score Band"].astype(str).map(T.band_label).to_numpy(),
-        "Value band": rows["cev_band"].astype(str).to_numpy(),
-        STRATEGY: rows["routed_lever"].map(T.strategy).to_numpy(),
-        PROFIT: rows[NEP].astype(float).round(0).to_numpy()})
-
-
 def table(rows: pd.DataFrame, result: dict, key: str, visible_rows: int = 20) -> None:
-    """Every matching customer in one scrolling grid (only the rows on screen
-    are drawn, so the whole book fits; no pandas Styler colours, which take
-    seconds to compute for 97k rows on every rerun). Clicking a customer ID
-    opens the customer's details (app/lib/customer_detail.py); clicking a
-    routed strategy opens what it would do for them (app/lib/strategy_detail.py)."""
+    """Every matching customer in one scrolling table (app/lib/customer_grid.py).
+    A customer ID opens the customer's details (app/lib/customer_detail.py);
+    a routed strategy opens what it would do for them (app/lib/strategy_detail.py)."""
     showing(len(rows), len(result["customer_view"]))
     if rows.empty:
         T.html('<div class="pi-note">No customers match these filters.</div>')
         return
-    view = _view(rows)
-    # A new grid (and a fresh selection) whenever the filters change the rows.
-    grid = f"{key}_grid_{len(view)}_{view[ID].iat[0]}"
-    event = st.dataframe(
-        view, key=grid, on_select="rerun", selection_mode="single-cell", hide_index=True,
-        width="stretch", height=ROW_HEIGHT * (visible_rows + 1) + 3, row_height=ROW_HEIGHT,
-        column_config={
-            ID: st.column_config.TextColumn(ID, help="Click to see why this customer is profitable or unprofitable"),
-            STRATEGY: st.column_config.TextColumn(
-                STRATEGY, help="Click to see why this strategy, how to carry it out and what it could be worth"),
-            PROFIT: st.column_config.NumberColumn(PROFIT, format="localized")})
-    cells = event.selection.cells if event else []
-    last = f"{key}_last_cell"
-    if not cells:
-        st.session_state[last] = None
+    clicked = GRID.render(rows, f"{key}_grid", visible_rows)
+    if not clicked:
         return
-    i, col = cells[0]
-    if st.session_state.get(last) == (grid, i, col):
-        return          # already opened; a rerun must not reopen it
-    st.session_state[last] = (grid, i, col)
-    cid = view[ID].iat[i]
-    if col == ID:
+    kind, cid = clicked.split(":", 1)
+    if kind == "c":
         CD.open_dialog(result, cid)
-    elif col == STRATEGY and view[STRATEGY].iat[i]:
+    elif kind == "s":
         SD.open_dialog(result, cid)
