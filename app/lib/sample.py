@@ -39,5 +39,8 @@ def load_into_session() -> None:
     st.session_state["result_root"] = f"<bundle: {NAME}>"
     st.session_state["demo_label"] = f"{meta.portfolio_label} (pre-computed)"
     st.session_state["bundle_metadata"] = meta
+    # The "Data loaded" strip and the footer (app/lib/theme.py).
+    st.session_state["data_label"] = f"{CUSTOMERS:,}-customer synthetic demo"
+    st.session_state["data_is_sample"] = True
     st.session_state.pop("gate_report", None)  # no negative control for this sample
     st.session_state.pop("control_result", None)

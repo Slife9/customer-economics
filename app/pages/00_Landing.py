@@ -1,7 +1,8 @@
-"""ProfitInsight Customer Economics System — landing page (the Home entry
-in the grouped navigation defined by app/Home.py, which is the entrypoint:
-    streamlit run app/Home.py
-"""
+"""Executive summary - the landing page (the default page of the hidden
+navigation built by app/Home.py, the entrypoint: streamlit run app/Home.py).
+Layout, colours and wording follow the design mock-up
+(Customer_Economics_Dashboard_Mockup.pdf, page 1); every figure is computed
+from the loaded results."""
 
 from __future__ import annotations
 import sys
@@ -10,253 +11,140 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from app.lib import pipeline_runner as PR, charts as C, presentation as P
-from app.lib import results_bundle as RB
-from app.lib import nav, other_systems as OS, sample
-from engine.core.contract import DataContractViolation
+from app.lib import charts as C, theme as T  # noqa: E402
 
-# This deployment runs under one fixed leverage regime rather than letting
-# each session pick one: Case A, the Supplementary Leverage Ratio (SLR),
-# Category III - unused card lines ARE charged capital here, unlike under
-# risk-based capital's 0% CCF or the basic Tier 1 leverage ratio (Case B),
-# which doesn't charge them at all. See engine/config/
-# leverage_capital_policy.case_a_slr_category_iii.json for the policy itself.
-LEVERAGE_POLICY_NAME = "case_a_slr_category_iii"
-
-st.set_page_config(page_title="ProfitInsight — Customer Economics System",
-                  page_icon="💳", layout="wide")
-
-st.title("💳 ProfitInsight Customer Economics System")
-st.caption("What is each customer worth, after every cost — and which of six "
-          "levers actually fixes it.")
-st.markdown("**Other ProfitInsight systems** — each opens in a new tab:")
-OS.buttons()
-st.markdown(P.legend(), unsafe_allow_html=True)
-
-# The app opens on the bundled 100,000-customer sample (loaded by app/Home.py).
-# Uploading another portfolio or bundle is an analyst task.
-run_clicked = sample_clicked = load_bundle_clicked = False
-demo_zip = bundle_zip = None
-if nav.analyst():
-    with st.sidebar:
-        st.header("Load another portfolio")
-        demo_zip = st.file_uploader(
-            "Portfolio to analyze (zip of the table CSVs)", type="zip", key="demo_zip")
-        st.caption("e.g. `generator/out/demo` zipped up")
-        run_clicked = st.button("Run analysis", type="primary", width="stretch",
-                                disabled=demo_zip is None)
-
-        st.divider()
-        sample_clicked = st.button(
-            f"Back to the bundled sample ({sample.CUSTOMERS:,} customers)", width="stretch",
-            disabled=not sample.available(),
-            help=f"Reloads samples/{sample.NAME} - a pre-computed results bundle, not a live "
-                 "engine run. (No negative-control gate on this sample; see the Governance "
-                 "page's own note.)")
-
-        st.divider()
-        st.header("Or load pre-computed results")
-        st.caption("For a portfolio too large to upload or re-analyse on this "
-                  "instance — export one locally with "
-                  "`python -m engine.export_bundle`, then load the bundle here.")
-        # The key changes after each successful load, so Streamlit drops the
-        # uploaded zip (~180 MB at 100k customers) instead of holding it in memory
-        # next to the result built from it for the rest of the session.
-        bundle_zip = st.file_uploader(
-            "Load pre-computed results (.zip)", type="zip",
-            key=f"bundle_zip_{st.session_state.get('bundle_loads', 0)}")
-        load_bundle_clicked = st.button(
-            "Load bundle", width="stretch", disabled=bundle_zip is None)
-
-if sample_clicked:
-    # The shared, pre-computed sample (one copy per server); drop any other
-    # result first so two don't stack in memory.
-    st.session_state.pop("result", None)
-    PR._cached_pipeline.clear()
-    sample.load_into_session()
-
-if run_clicked and demo_zip is not None:
-    with st.spinner("Validating data contract, building the ledger, routing levers…"):
-        try:
-            result, root = PR.run_pipeline_for_upload(demo_zip, "demo", LEVERAGE_POLICY_NAME)
-            st.session_state["result"] = result
-            st.session_state["result_root"] = str(root)
-            st.session_state["demo_label"] = demo_zip.name
-        except DataContractViolation as e:
-            st.error(f"**Data contract violation — refusing to run.**\n\n{e}")
-            st.stop()
-    # No negative-control upload for a user-supplied portfolio (the sidebar
-    # control for that was removed) - clear any stale gate from a previous
-    # sample-portfolio run so the Governance page doesn't show a gate that
-    # belongs to a different portfolio.
-    st.session_state.pop("control_result", None)
-    st.session_state.pop("gate_report", None)
-    st.session_state.pop("bundle_metadata", None)
-
-if load_bundle_clicked and bundle_zip is not None:
-    with st.spinner("Validating and loading the pre-computed results bundle…"):
-        # Drop this session's own reference to whatever was loaded before
-        # (a live run or an earlier bundle), and clear the engine's shared
-        # result cache, BEFORE building the new one - a bundle load doesn't
-        # need either, and on a memory-constrained host, leaving a previous
-        # multi-hundred-MB result resident while loading a new one is
-        # exactly what pushes total memory over the instance's limit.
-        st.session_state.pop("result", None)
-        st.session_state.pop("control_result", None)
-        PR._cached_pipeline.clear()
-        try:
-            result, bundle_meta, gate_report = RB.load_bundle_from_bytes(
-                bundle_zip.getvalue(), bundle_zip.name)
-            st.session_state["result"] = result
-            st.session_state["result_root"] = f"<bundle: {bundle_zip.name}>"
-            st.session_state["demo_label"] = f"{bundle_meta.portfolio_label} (pre-computed)"
-            st.session_state["bundle_metadata"] = bundle_meta
-            if gate_report is not None:
-                st.session_state["gate_report"] = gate_report
-            else:
-                st.session_state.pop("gate_report", None)
-        except RB.BundleValidationError as e:
-            st.error(f"**Could not load this bundle — refusing to load.**\n\n{e}")
-            st.stop()
-    # Rerun with a fresh uploader key (see above) before rendering anything
-    # heavy, so the uploaded zip is released first.
-    st.session_state["bundle_loads"] = st.session_state.get("bundle_loads", 0) + 1
-    st.rerun()
-
-if "result" not in st.session_state:
-    st.info("No portfolio is loaded and the bundled sample is not available. Switch to the "
-           "**Analyst view** (sidebar) to upload a zipped portfolio and click **Run analysis**, "
-           "or load a pre-computed results bundle.")
-    st.markdown("""
-### What happens when you run it
-
-1. **Data contract** — every table and column is validated; anything shaped
-   like a latent trait or a planted defect answer key is refused, not warned about.
-2. **Economic ledger** — one row per account per month: interest, interchange,
-   fees and deposit margin, less rewards (at *measured* cost), funding, expected
-   credit loss, cost to serve, and cost of capital.
-3. **Customer view** — rolled up across every product a customer holds, scored
-   and banded.
-4. **Suppression** — hardship, accommodation-plan, and SCRA customers are
-   removed *before* anything else runs.
-5. **Routing** — every below-cost customer is attributed to whichever cost
-   dominates their account, then sent to the one lever that addresses it.
-6. **Six levers** — each priced where the data honestly supports it, and left
-   `None` — never a fabricated number — where it doesn't.
-7. **Governance** — a four-fifths fairness test on both the score and the
-   treatment, plus (when a run is paired with its own negative control -
-   see `engine/export_bundle.py --compare-to`) the circularity gate against
-   it.
-    """)
-    st.stop()
-
-result = st.session_state["result"]
+T.heading("Executive summary", "What each customer is worth after every cost, and which lever fixes it.")
+result = T.require_result()
 cv = result["customer_view"]
 # result["ledger"]["card"] is built BEFORE suppression and still includes
 # hardship/accommodation/SCRA customers; cv does not. Restricting led to
-# cv's own customers keeps the cost waterfall's "Net Economic Profit" total
-# reconciled to the headline NEP metric below, exactly as
+# cv's own customers keeps the card waterfall reconciled to cv, exactly as
 # charts.py:revenue_cost_waterfall's own docstring requires.
 led = result["ledger"]["card"]
 led = led.loc[led["Masked Customer Number"].isin(cv["Masked Customer Number"]), C.WATERFALL_COLUMNS]
+routing = result["routing_summary"]
 
-st.success(f"Loaded **{st.session_state['demo_label']}** — "
-          f"{cv['Masked Customer Number'].nunique():,} customers, "
-          f"{led['Cycle Month'].nunique()} monthly cycles.")
-
-st.header("Executive summary")
-
-n_years = max(led["Cycle Month"].nunique() / 12.0, 1e-9)
 total_customers = len(cv)
 suppressed_n = len(result["suppressed"].suppressed)
 below_cost = int(cv["is_below_cost"].sum())
-below_cost_share = below_cost / max(total_customers, 1)
 total_nep = cv["trailing_12m_net_economic_profit"].sum()
 total_loss = -cv.loc[cv["is_below_cost"], "trailing_12m_net_economic_profit"].sum()
-total_managed_limit = cv["current_limit"].sum()
-total_card_balance = cv["latest_purchase_balance"].sum()
-
-c1, c2, c3, c4, c5 = st.columns(5)
-c1.metric("Customers scored", f"{total_customers:,}",
-         help="How large the portfolio is, by relationship count.")
-c2.metric("Suppressed (protected)", f"{suppressed_n:,}",
-         help="Hardship, accommodation plan, or SCRA — removed before any lever runs.")
-c3.metric("Trailing-12mo portfolio NEP", f"${total_nep:,.0f}",
-         help="Net Economic Profit: everything the portfolio earned (interest, "
-             "interchange, fees, deposit and loan margin) minus everything it cost "
-             "(rewards, funding, credit losses, servicing, capital) over the last "
-             "12 months. The single bottom-line number every other chart explains.")
-c4.metric("Below-cost customers", f"{below_cost:,}", f"{below_cost_share:.1%} of book",
-         help="Customers whose trailing-12mo NEP is negative — they currently cost "
-             "the bank more than they earn.")
-c5.metric("Total loss to route", f"${total_loss:,.0f}",
-         help="The combined annual loss from every below-cost customer, before any "
-             "lever is applied — the size of the problem the six levers exist to fix.")
-st.markdown(
-    f"{P.tag('measured')} Managed card credit lines: **\\${total_managed_limit:,.0f}** "
-    f"carrying **\\${total_card_balance:,.0f}** in balances as of the latest cycle — "
-    f"the portfolio's scale in dollars, not just headcount.",
-    unsafe_allow_html=True)
-
-left, right = st.columns([3, 2])
-with left:
-    st.plotly_chart(C.revenue_cost_waterfall(led), width="stretch")
-    st.caption("This waterfall covers **card economics only**. The headline "
-              "Trailing-12mo portfolio NEP above also adds each customer's "
-              "deposit and loan relationship value, so the two totals differ "
-              "on purpose — see **Portfolio Economics** for the full breakdown.")
-with right:
-    st.plotly_chart(C.cev_band_distribution(cv), width="stretch")
-
-st.plotly_chart(C.relationship_view_chart(cv), width="stretch")
 covers_n = int(cv["relationship_covers_card_loss"].sum())
-if covers_n:
-    st.caption(f"**{covers_n} customers** lose money on their card alone but are "
-              f"profitable once deposits and loans are counted — none of them "
-              f"should ever be recommended for exit.")
+card_loss_n = int((cv["card_only_net_economic_profit"] < 0).sum())
+structural_n = int(routing.loc["STRUCTURAL", "customers"]) if "STRUCTURAL" in routing.index else 0
 
-st.plotly_chart(C.routing_bar(result["routing_summary"]), width="stretch")
+# 1. KPI cards
+T.kpis([
+    ("Customers scored", f"{total_customers:,}", "After data checks, all products", "navy"),
+    ("Protected customers", f"{suppressed_n:,}", "Hardship, accommodation or SCRA; no lever applied", "navy"),
+    ("Portfolio NEP, trailing 12 months", T.short(total_nep), "Card, deposit and loan relationships combined",
+     "navy"),
+    ("Below-cost customers", f"{below_cost:,}", f"{below_cost / max(total_customers, 1):.1%} of the book",
+     "orange"),
+    ("Annual loss to route", T.short(total_loss, 2), "Below-cost loss assigned to a lever", "orange"),
+])
 
-structural = result["routing_summary"]
-if "STRUCTURAL" in structural.index:
-    s_n = int(structural.loc["STRUCTURAL", "customers"])
-    st.caption(f"**{s_n} customers ({s_n/max(below_cost,1):.1%} of loss-makers)** "
-              f"have no single dominant fixable cost — a structural floor no "
-              f"lever removes. Reporting this honestly is itself a finding: any "
-              f"plan promising to recover the *entire* loss pool is wrong.")
+# 2. The book in dollars
+st.html(f'<div class="pi-box">{T.pill("measured")}<span>Managed card credit lines of '
+        f'<b>{T.short(cv["current_limit"].sum())}</b> carry <b>{T.short(cv["latest_purchase_balance"].sum())}</b> '
+        f'in balances as of the latest cycle.</span></div>')
 
-st.divider()
-st.subheader("📍 Where to look next")
-routing_tbl = result["routing_summary"]
-actionable = routing_tbl[routing_tbl.index.notna() & (routing_tbl.index != "STRUCTURAL")]
+# 3. Card economics waterfall | customers by value band
+left, right = st.columns([866, 472], gap="small")
+with left, T.card("waterfall"):
+    st.html(T.card_head("Card economics, trailing 12 months", "measured",
+                        "Where card revenue goes before it becomes profit")
+            + f'<div class="pi-legend-row" style="margin-top:16px"><span><i style="background:{T.BLUE}"></i>Revenue'
+              f'</span><span><i style="background:{T.ORANGE}"></i>Cost</span><span><i style="background:{T.NAVY}">'
+              f'</i>Net economic profit</span></div>')
+    T.chart(C.card_economics_waterfall(led))
+    st.html(f'<div class="pi-note">Card economics only. The {T.short(total_nep)} portfolio NEP above also counts '
+            "each customer's deposit and loan value, so the two totals differ by design.</div>")
+with right, T.card("bands"):
+    counts = cv["cev_band"].astype(str).value_counts().reindex(T.VALUE_BANDS).fillna(0).astype(int)
+    top = max(int(counts.max()), 1)
+    rows = "".join(
+        f'<div class="lab">{b}</div><div class="bar" style="width:{n / top * 100:.1f}%;'
+        f'background:{T.VALUE_BAND_COLOURS[b]}"></div><div class="val"><b>{n:,}</b> '
+        f'{n / max(total_customers, 1):.1%}</div>' for b, n in counts.items())
+    st.html(T.card_head("Customers by value band", "measured", f"{total_customers:,} customers scored")
+            + f'<div class="pi-bars" style="grid-template-columns:122px 187px auto;margin-top:22px;row-gap:12px">'
+              f'{rows}</div><div class="pi-note" style="margin-top:22px">Customer Economic Value bands rank every '
+              "customer from the largest drain on profit to the most valuable.</div>")
+
+# 4. Card-only loss vs. full relationship | below-cost loss by lever
+left, right = st.columns([767, 767], gap="small")
+with left, T.card("relationship"):
+    still = card_loss_n - covers_n
+    still_w = still / max(card_loss_n, 1) * 100
+
+    def seg(width, colour, text):
+        return (f'<div style="width:{width:.2f}%;background:{colour};color:#fff;font-size:13px;font-weight:700;'
+                f'display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden">'
+                f'{text}</div>' if width > 0 else "")
+
+    def row(label, count, segments):
+        return (f'<div style="display:flex;justify-content:space-between;font-size:13px;color:{T.INK};'
+                f'margin-top:18px"><span>{label}</span><b>{count:,} customers</b></div>'
+                f'<div style="display:flex;height:29px;margin-top:7px;border-radius:2px;overflow:hidden">'
+                f'{segments}</div>')
+
+    st.html(T.card_head("Card-only loss vs. full relationship", "measured",
+                        "Customers who lose money on the card, before and after deposits and loans")
+            + row("Card-only view", card_loss_n, seg(100, T.BURNT, f"{card_loss_n:,} below cost"))
+            + row("Full relationship view", card_loss_n,
+                  seg(still_w, T.BURNT, f"{still:,} still below cost")
+                  + seg(100 - still_w, T.NAVY, f"{covers_n:,} covered by deposits and loans"))
+            + f'<div class="pi-callout" style="margin-top:20px;font-size:15px;line-height:24px"><b>{covers_n:,} '
+              "customers</b> lose money on the card alone but are profitable once deposits and loans are "
+              "counted. None of them should be recommended for exit.</div>")
+with right, T.card("levers"):
+    rs = routing[routing.index.notna()]
+    top = max(float(rs["total_loss"].max()), 1.0) if len(rs) else 1.0
+
+    def lever_label(code):
+        return "Structural, no lever" if code == "STRUCTURAL" else f"{code} {T.LEVER_NAMES.get(code, (code,))[0]}"
+
+    rows = "".join(
+        f'<div class="lab">{lever_label(code)}</div>'
+        f'<div class="bar" style="width:{r.total_loss / top * 100:.1f}%;min-width:3px;'
+        f'background:{T.GREY if code == "STRUCTURAL" else T.NAVY}"></div>'
+        f'<div class="val"><b>{T.short(r.total_loss)}</b> {int(r.customers):,} customers</div>'
+        for code, r in rs.iterrows())
+    note = ""
+    if structural_n:
+        note = (f'<div class="pi-note" style="margin-top:20px">Each below-cost customer is routed to the lever '
+                f"that fixes their largest cost. {structural_n:,} customers ({structural_n / max(below_cost, 1):.1%} "
+                "of loss-makers) have no single fixable cost, so no plan should promise to recover the whole loss "
+                "pool.</div>")
+    st.html(T.card_head("Below-cost loss by lever", "recommendation",
+                        "Annual loss, routed by each customer's dominant cost")
+            + f'<div class="pi-bars" style="grid-template-columns:151px 300px auto;margin-top:22px;row-gap:12px">'
+              f'{rows}</div>{note}')
+
+# 5. Where to look next
 findings = []
+actionable = routing[routing.index.notna() & (routing.index != "STRUCTURAL")]
 if len(actionable):
-    top_lever = actionable.index[0]
-    top_loss = actionable.loc[top_lever, "total_loss"]
-    top_n = int(actionable.loc[top_lever, "customers"])
-    findings.append(f"**{top_lever}** carries this run's single largest below-cost loss "
-                    f"pool — **${top_loss:,.0f}/yr** across **{top_n:,} customers**. "
-                    f"Open **Strategy Overview** and that lever's own page for the business "
-                    f"case and a customer-level drill-down.")
-if "STRUCTURAL" in routing_tbl.index:
-    s_n = int(routing_tbl.loc["STRUCTURAL", "customers"])
-    findings.append(f"**{s_n} customers ({s_n/max(below_cost,1):.1%} of loss-makers)** "
-                    f"have no single dominant fixable cost — a structural floor no "
-                    f"lever removes. Any plan promising to recover the entire loss "
-                    f"pool is wrong.")
+    code = actionable["total_loss"].idxmax()
+    name, verb = T.LEVER_NAMES.get(code, (code, "carries"))
+    findings.append(("recommendation",
+                     f"{name} {verb} the largest loss pool: <b>{T.short(actionable.loc[code, 'total_loss'], 2)} a "
+                     f"year</b> across {int(actionable.loc[code, 'customers']):,} customers. Open the {code} page "
+                     "for the business case and customer list."))
+if structural_n:
+    findings.append(("diagnostic", f"<b>{structural_n:,} customers</b> sit on a structural floor that no lever "
+                                   "removes. Report it rather than promise full recovery."))
 if covers_n:
-    findings.append(f"**{covers_n} customers** look unprofitable on their card alone "
-                    f"but are profitable across the full relationship — never route "
-                    f"these for exit.")
+    findings.append(("measured", f"<b>{covers_n:,} customers</b> look unprofitable on the card alone but are "
+                                 "profitable across the relationship. Never route them for exit."))
 if suppressed_n:
-    findings.append(f"**{suppressed_n} customers** were removed before any lever ran "
-                    f"(hardship/accommodation/SCRA) — protected, not ignored.")
-for f in findings:
-    st.markdown(f"- {f}")
-
-st.caption("Other pages: **Portfolio Economics** for the full cost breakdown; "
-          "**Strategy Overview** for all six levers at a glance, with one page per "
-          "lever (L2 also covers the regulatory carrying cost of unused credit lines "
-          "and the ML credit-limit second opinion; L6 covers acquisition cost and "
-          "payback); **Governance & Fairness** for the fairness and negative-control "
-          "results.")
+    findings.append(("measured", f"<b>{suppressed_n:,} customers</b> were set aside before any lever ran "
+                                 "(hardship, accommodation, SCRA). Protected, not ignored."))
+rows = "".join(
+    f'<div style="display:grid;grid-template-columns:146px 1fr;align-items:center;padding:15px 0;'
+    f'border-bottom:1px solid {T.LINE}"><div>{T.pill(kind)}</div><div style="font-size:15px;color:{T.INK}">'
+    f'{text}</div></div>' for kind, text in findings)
+st.html(f'<div class="pi-section" style="border-bottom:1px solid {T.LINE};padding-bottom:14px">Where to look '
+        f'next</div><div style="border-top:1px solid {T.LINE};margin-top:6px">{rows}</div>')
+T.footer()

@@ -11,16 +11,12 @@ from engine.levers import summary as LSUMMARY
 from app.lib import customer_workup as CW
 from app.lib import lever_ui as UI
 from app.lib import nav
+from app.lib import theme as T
 
 
-st.set_page_config(page_title="Strategy Overview", page_icon="🎯", layout="wide")
-st.title("🎯 Strategy Overview")
-
-if "result" not in st.session_state:
-    st.warning("Run an analysis from the **Home** page first.")
-    st.stop()
-
-result = st.session_state["result"]
+T.heading("Strategy overview", "The six levers at a glance: what each is worth, how fast it pays and how much "
+          "permission it needs.", legend=None)
+result = T.require_result()
 cv = result["customer_view"]
 sizes = result["sizes"]
 worklists = result["worklists"]
@@ -166,16 +162,14 @@ for code in ["L1", "L2", "L3", "L4", "L5", "L6"]:
 st.dataframe(pd.DataFrame(glance_rows)[["Lever", "Customers", "Recommended actions", "Base value",
                                         "Low - high", "Value types", "Evidence", "Readiness"]],
              hide_index=True, width="stretch")
-if nav.analyst():
-    link_cols = st.columns(6)
-    for col, code in zip(link_cols, ["L1", "L2", "L3", "L4", "L5", "L6"]):
-        path = nav.lever_page(code)
-        with col:
-            if path:
-                UI.page_link(path, label=f"{code} page", icon=LEVER_META[code]["icon"])
-else:
-    st.caption("Each lever has its own page in the **Analyst view** (sidebar). For a deeper look at "
-               "L1 and L2, open the **Rewards** and **Unused Credit Line** systems (sidebar buttons).")
+link_cols = st.columns(6)
+for col, code in zip(link_cols, ["L1", "L2", "L3", "L4", "L5", "L6"]):
+    path = nav.lever_page(code)
+    with col:
+        if path:
+            UI.page_link(path, label=f"{code} page", icon=LEVER_META[code]["icon"])
+st.caption("For a deeper look at L1 and L2, open the **Rewards** and **Unused credit line** systems "
+           "(buttons under the header).")
 
 st.divider()
 st.header("Customer lookup, across every lever")
@@ -191,3 +185,4 @@ if picked:
     CW.render_relationship(result, picked)
     CW.render_actions_across_levers(result, picked)
     CW.render_full_workup(result, picked)
+T.footer()

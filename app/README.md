@@ -22,8 +22,8 @@ governance/negative-control gate.
    sample: `samples/demo_portfolio_100k_bundle.zip.part*`, a pre-computed
    results bundle stored in parts (GitHub refuses single files over 100 MB),
    joined and loaded once per server (`app/lib/sample.py`; see
-   ARCHITECTURE.md §8a). To analyse another portfolio, switch to the
-   **Analyst view** and upload a zip in the sidebar —
+   ARCHITECTURE.md §8a). To analyse another portfolio, open **Levers** →
+   **Load another portfolio** and upload a zip —
    `samples/demo_portfolio.zip` is ready to go. Neither the sample nor the
    5k upload currently demos the negative-control gate; to see
    that, run `python -m engine.run --compare-to <control_dir>` or export a
@@ -37,8 +37,8 @@ change), run `python -m engine.ml.train_credit_limit_model` - see
 `engine/ml/MODEL_CARD.md`.
 
 For a portfolio too large to upload or re-run here (see ARCHITECTURE.md
-§8a), use **"Load pre-computed results (.zip)"** in the sidebar instead,
-below the normal upload — it loads a bundle exported locally with
+§8a), use **Load pre-computed results** on the same page instead — it
+loads a bundle exported locally with
 `python -m engine.export_bundle`, with no re-analysis needed.
 
 ## What to upload
@@ -52,23 +52,34 @@ negative control gate's "zero planted defects" assertion.
 
 ## Pages
 
-Two views (sidebar switch). The **Executive view** (default) shows four
-pages: Home, Portfolio Economics, Strategy Overview, Governance & Fairness.
-The **Analyst view** shows every page below, grouped, and the upload / bundle
-controls on Home. `app/Home.py` is the entrypoint: it builds the sidebar
-(view switch, links to the other systems), loads the 100k sample when nothing
-else is loaded, and runs the navigation from `app/lib/nav.py`:
+The look follows the design mock-up `Customer_Economics_Dashboard_Mockup.pdf`
+(Dec 2026): a navy header with the page links, a "Data loaded" strip with the
+buttons to the other systems, and no sidebar. Colours, type sizes, cards,
+the Measured / Diagnostic / Recommendation pills, number formats and the
+footer are in `app/lib/theme.py`. `app/Home.py` is the entrypoint: it loads
+the 100k sample when nothing else is loaded, draws the header and strip, and
+runs the (hidden) navigation from `app/lib/nav.py`.
 
-**Overview**
-- **Home** — upload, run, executive summary (KPIs, revenue/cost waterfall,
-  CEV band distribution, the card-only-vs-relationship-view finding).
-- **Portfolio Economics** — the three measured-not-assumed quantities, cost
-  waterfall, product mix, NEP by segment and score band, full customer table.
+**Header pages**
+- **Executive summary** (`pages/00_Landing.py`, mock-up page 1) — five KPI
+  cards, the book in dollars, the card economics waterfall, customers by value
+  band, card-only loss vs. full relationship, below-cost loss by lever, and
+  "Where to look next" built from this run's findings.
+- **Portfolio economics** (mock-up page 2) — the three measured rates, product
+  mix, products held, product ownership vs. profitability, value by segment,
+  average NEP by credit score band, the single-customer drill-down ("Why is
+  this customer profitable or unprofitable?") and the first rows of the
+  customer economics table.
+- **Strategy overview** — all six levers at a glance with base value and
+  low–high range, the sequencing roadmap, and a customer lookup across every
+  lever. (Not yet in the mock-up; shown in the new header and colours.)
+- **Levers** — one card per lever with its value and worklist, linking to the
+  lever pages, Governance & fairness, Downloads, the Lever playbook and Load
+  data (upload a portfolio or a results bundle).
+- **Customer table** — every scored customer with the five filters, 50 a page,
+  and a CSV download.
 
-**Strategies**
-- **Strategy Overview** (formerly Levers & Strategy) — all six levers at a
-  glance with base value and low–high range, the sequencing roadmap, and a
-  customer lookup across every lever.
+**Opened from Levers**
 - **L1–L6 lever pages** — one page per lever (what it does, who is in scope,
   what it could be worth, assumptions, what-if explorer, how it's calculated,
   regulation, and a customer drill-down with admin review notes).
@@ -82,15 +93,12 @@ else is loaded, and runs the navigation from `app/lib/nav.py`:
     **Acquisition Cost** page (CAC payback, a lifetime view kept separate from
     CEV; needs `Table23_Acquisition.csv` with `Acquisition Cost USD`).
 
-**Governance & Outputs**
 - **Governance & Fairness** — the negative-control gate chart and table, the
   four-fifths test on score and treatment, the ML treatment fairness check
   (moved here from the ML page), and the suppression breakdown.
 - **Downloads** — the five outputs (score file, worklist, leakage register,
   governance pack, ledger) as CSV/JSON, each built when its button is
   clicked. The ledger comes as a zipped CSV.
-
-**Reference**
 - **Lever Playbook** — what each lever is, how it is sized, and its gates.
 
 ## Regenerating the sample zips
@@ -106,7 +114,7 @@ Compress-Archive -Path generator/out/negative_control/* -DestinationPath samples
 
 ## Other ProfitInsight systems
 
-Every page's sidebar, and the Home page, link to the other systems, each its own deployed app
+The "Data loaded" strip under the header on every page links to the other systems, each its own deployed app
 (`app/lib/other_systems.py`): the Rewards system (https://profitinsight-l1-rewards.streamlit.app)
 and the Unused Credit Line system (https://profitinsight-unused-lines.streamlit.app), both on
 100,000-customer books of their own. This combined entry point is deployed from branch

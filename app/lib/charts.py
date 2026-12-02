@@ -59,6 +59,47 @@ def revenue_cost_waterfall(ledger_card: pd.DataFrame, trailing_months: int = 12)
     return fig
 
 
+WATERFALL_STEPS = [("Interest", "interest_revenue", 1), ("Interchange", "interchange_revenue", 1),
+                   ("Fees", "fee_revenue", 1), ("Rewards", "reward_expense", -1),
+                   ("Funding", "funding_cost", -1), ("Credit loss", "credit_cost", -1),
+                   ("Cost to serve", "cost_to_serve", -1), ("Capital", "capital_cost", -1)]
+
+
+def card_economics_waterfall(ledger_card: pd.DataFrame, trailing_months: int = 12) -> go.Figure:
+    """The Executive summary's card waterfall in the design mock-up's style:
+    floating bars (revenue blue, costs orange, net economic profit navy),
+    the value above each bar, $M axis. Same trailing window and sums as
+    revenue_cost_waterfall, so it reconciles to the same totals."""
+    from app.lib import theme as T
+
+    window = sorted(ledger_card["Cycle Month"].unique())[-trailing_months:]
+    led = ledger_card[ledger_card["Cycle Month"].isin(window)]
+    steps = [(label, sign * float(led[col].sum())) for label, col, sign in WATERFALL_STEPS]
+    net = sum(v for _, v in steps)
+    x, base, height, colour, text, top = [], [], [], [], [], []
+    level = 0.0
+    for label, v in steps:
+        lo, hi = sorted((level, level + v))
+        x.append(label); base.append(lo / 1e6); height.append((hi - lo) / 1e6)
+        colour.append(T.BLUE if v >= 0 else T.ORANGE); text.append(T.short(v)); top.append(hi / 1e6)
+        level += v
+    lo, hi = sorted((0.0, net))
+    x.append("Net economic profit"); base.append(lo / 1e6); height.append((hi - lo) / 1e6)
+    colour.append(T.NAVY if net >= 0 else T.BURNT); text.append(T.short(net)); top.append(hi / 1e6)
+
+    fig = go.Figure(go.Bar(x=x, y=height, base=base, marker=dict(color=colour, cornerradius=2),
+                           width=0.72, hovertemplate="%{x}: %{customdata}<extra></extra>", customdata=text))
+    for xi, yi, t, last in zip(x, top, text, [False] * 8 + [True]):
+        fig.add_annotation(x=xi, y=yi, text=f"<b>{t}</b>", showarrow=False, yanchor="bottom", yshift=4,
+                           font=dict(size=12, color=T.NAVY if last else T.INK))
+    ticks = [f"<b><span style='color:{T.NAVY}'>Net economic<br>profit</span></b>" if l == x[-1] else l for l in x]
+    T.plotly_layout(fig, 345, top=22)
+    fig.update_xaxes(tickvals=x, ticktext=ticks, showline=False)
+    fig.update_yaxes(tickprefix="$", ticksuffix="M", rangemode="tozero", zeroline=True,
+                     zerolinecolor=T.LINE, range=[min(0, min(base)) * 1.1, max(top) * 1.12])
+    return fig
+
+
 def routing_bar(routing_summary: pd.DataFrame) -> go.Figure:
     df = routing_summary.reset_index()
     colors = [LEVER_COLORS.get(r, COLORS["neutral"]) for r in df["routed_lever"]]
