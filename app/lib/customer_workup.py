@@ -11,7 +11,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.lib.results_bundle import BundleTableUnavailable
-from engine.core import ledger as ENGINE_LEDGER
+from engine.core import customer_view as CUSTOMER_VIEW, ledger as ENGINE_LEDGER
 
 ACTIVITY_LABELS = {
     "contact_center_call": "Contact center calls",
@@ -143,7 +143,13 @@ def render_workup_body(result: dict, picked: str) -> None:
     (app/lib/customer_detail.py)."""
     portfolio = result["portfolio"]
     led = result["ledger"]["card"]
-    cust_ledger = led[led["Masked Customer Number"] == picked].sort_values("Cycle Month")
+    # The same trailing window as the customer view's 12-month figures (the
+    # book's last cycles, engine/core/customer_view.py), so the workup adds up
+    # to the net economic profit shown above it, not a full-history average.
+    window = CUSTOMER_VIEW._trailing_window([str(m) for m in led["Cycle Month"].unique()])
+    cust_ledger = led[led["Masked Customer Number"] == picked].copy()
+    cust_ledger["Cycle Month"] = cust_ledger["Cycle Month"].astype(str)
+    cust_ledger = cust_ledger[cust_ledger["Cycle Month"].isin(window)].sort_values("Cycle Month")
     # A pre-computed results bundle never carries raw portfolio tables
     # (Table2/Table5/Table11/Table12 - see ARCHITECTURE.md's "Results
     # bundle" section) to keep bundles small - this degrades the two
@@ -155,8 +161,8 @@ def render_workup_body(result: dict, picked: str) -> None:
         cust_accts = set(accounts.loc[
             accounts["Masked Customer Number"] == picked, "Masked Account Number"])
         tx_all = portfolio["Table5_Transaction.csv"]
-        cust_tx = tx_all[tx_all["Masked Account Number"].isin(cust_accts)].sort_values(
-            "Cycle Month")
+        cust_tx = tx_all[tx_all["Masked Account Number"].isin(cust_accts)
+                         & tx_all["Cycle Month"].astype(str).isin(window)].sort_values("Cycle Month")
         portfolio_detail_available = True
     except BundleTableUnavailable:
         cust_accts = set()
@@ -180,7 +186,10 @@ def render_workup_body(result: dict, picked: str) -> None:
                 cost_to_serve_fixed_allocated=("cost_to_serve_fixed_allocated", "sum"),
                 capital_cost=("capital_cost", "sum"),
                 net_economic_profit=("net_economic_profit", "sum"),
-            ).reset_index()
+            )
+            # Every month of the window, $0 where the account had no row (e.g.
+            # after a charge-off), so the average month x 12 = the 12-month total.
+            monthly = monthly.reindex(window, fill_value=0.0).rename_axis("Cycle Month").reset_index()
             monthly["total_revenue"] = (monthly["interest_revenue"]
                                        + monthly["interchange_revenue"]
                                        + monthly["fee_revenue"])
@@ -202,7 +211,8 @@ def render_workup_body(result: dict, picked: str) -> None:
                               yaxis_title="USD/month", margin=dict(t=50, b=20))
             st.plotly_chart(fig, width="stretch")
 
-            st.markdown("**Average per month, by individual line item:**")
+            st.markdown(f"**Average per month over the last {len(window)} months "
+                        f"({window[0]} to {window[-1]}), by individual line item:**")
             avg_row = monthly.drop(columns=["Cycle Month"]).mean()
 
             line_items = [
@@ -241,6 +251,18 @@ def render_workup_body(result: dict, picked: str) -> None:
             n1.metric("Total revenue / month", f"${avg_row['total_revenue']:,.2f}")
             n2.metric("Total cost / month", f"-${avg_row['total_cost']:,.2f}")
             n3.metric("Net economic profit / month", f"${avg_row['net_economic_profit']:,.2f}")
+            cv = result["customer_view"]
+            row = cv[cv["Masked Customer Number"] == picked]
+            card_12 = float(monthly["net_economic_profit"].sum())
+            if len(row):
+                other = float(row["deposit_net_12m"].iloc[0]) + float(row["loan_net_12m"].iloc[0])
+                def usd(v: float) -> str:
+                    # "\$": two plain "$" in one caption would render as LaTeX.
+                    return f"{'-' if v < 0 else ''}\\${abs(v):,.2f}"
+                st.caption(f"Over these {len(window)} months the card's net economic profit is "
+                           f"{usd(card_12)}; with deposits and loans ({usd(other)}) that is the "
+                           f"{usd(card_12 + other)} 12-month net economic profit shown for this customer. "
+                           "Months with no activity (for example after a charge-off) count as \\$0.")
 
             st.caption("**Cost to serve is split into two rows above** — this is what "
                       "usually explains a 'dormant card still costs us money' finding. "
@@ -278,7 +300,8 @@ def render_workup_body(result: dict, picked: str) -> None:
                 drv_all = portfolio["Table12_Cost_Drivers.csv"]
                 pools_all = portfolio["Table11_Cost_Pools.csv"]
                 by_activity = ENGINE_LEDGER.cost_to_serve_by_activity(drv_all, pools_all)
-                cust_drv_mask = drv_all["Masked Account Number"].isin(cust_accts)
+                cust_drv_mask = (drv_all["Masked Account Number"].isin(cust_accts)
+                                 & drv_all["Cycle Month"].astype(str).isin(window))
 
                 for activity, (marg, fixed) in by_activity.items():
                     m_sum = float(marg.loc[cust_drv_mask].sum())
