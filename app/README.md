@@ -68,7 +68,8 @@ runs the (hidden) navigation from `app/lib/nav.py`.
 - **Portfolio economics** (mock-up page 2) — the three measured rates, product
   mix, products held, product ownership vs. profitability, value by segment,
   average NEP by credit score band and the customer economics table (every
-  customer, 20 a page). In the table, here or on the Customer table page:
+  customer in one scrolling grid, 20 rows in view). Clicking a cell in the
+  grid, here or on the Customer table page:
   - a **customer ID** opens "Why is this customer profitable or
     unprofitable?" for that customer (`app/lib/customer_detail.py`);
   - a **routed strategy** opens what that strategy would do for that customer
@@ -84,7 +85,7 @@ runs the (hidden) navigation from `app/lib/nav.py`.
 - **Levers** — one card per lever with its value and worklist, linking to the
   lever pages, Governance & fairness, Downloads, the Lever playbook and Load
   data (upload a portfolio or a results bundle).
-- **Customer table** — every scored customer with the five filters, 50 a page,
+- **Customer table** — every scored customer with the five filters in one scrolling grid,
   and a CSV download.
 
 **Opened from Levers**

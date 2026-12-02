@@ -1,11 +1,9 @@
 """The customer economics table (design mock-up, page 2): five filters
 (Segment, Credit score band, Value band, Profit or loss, Routed strategy), the
-"Showing N of M customers, largest loss first" line and the styled table.
-Used on Portfolio economics (first rows) and on the Customer table page
-(every row, a page at a time)."""
+"Showing N customers, largest loss first" line and the table: every matching
+customer in one scrolling grid. Used on Portfolio economics and on the
+Customer table page."""
 from __future__ import annotations
-
-from html import escape
 
 import pandas as pd
 import streamlit as st
@@ -50,66 +48,60 @@ def filters(cv: pd.DataFrame, key: str) -> pd.DataFrame:
     return cv.loc[mask, COLUMNS].sort_values("trailing_12m_net_economic_profit")
 
 
-def showing(n: int, total: int, first: int, last: int) -> None:
-    which = f"{first:,}–{last:,} of " if last else "0 of "
-    which += f"{n:,} matching customers ({total:,} in all)" if n < total else f"{total:,} customers"
-    st.html(f'<div class="pi-note">Showing {which}, largest loss first. '
+def showing(n: int, total: int) -> None:
+    which = f"{n:,} matching customers ({total:,} in all)" if n < total else f"all {total:,} customers"
+    st.html(f'<div class="pi-note">Showing {which}, largest loss first. Scroll the table to see more. '
             "Click a customer ID to see why they are profitable or unprofitable, or a routed strategy to "
             "see why it was chosen, how to carry it out and what it could be worth.</div>")
 
 
-def paged(shown: pd.DataFrame, result: dict, key: str, per_page: int) -> None:
-    """The "Showing" line, a page picker and one page of the table."""
-    pages = max((len(shown) - 1) // per_page + 1, 1)
-    info, pick = st.columns([4, 1], vertical_alignment="bottom")
-    page = pick.number_input(f"Page (of {pages:,})", min_value=1, max_value=pages, value=1, step=1,
-                             key=f"{key}_page")
-    start = (page - 1) * per_page
-    rows = shown.iloc[start: start + per_page]
-    with info:
-        showing(len(shown), len(result["customer_view"]), start + 1 if len(rows) else 0, start + len(rows))
-    table(rows, result, key)
+NEP = "trailing_12m_net_economic_profit"
+ID, STRATEGY, PROFIT = "Customer ID", "Routed strategy", "Net profit, 12 months ($)"
+ROW_HEIGHT = 35
 
 
-# Column widths: Customer ID, Segment, Credit score band, Value band, Routed
-# strategy, Net profit (Routed strategy is wider than the mock-up's lever
-# column, to fit the strategy names).
-WIDTHS = [15.7, 15, 15, 13.7, 21.6, 19]
-HEADERS = ["Customer ID", "Segment", "Credit score band", "Value band", "Routed strategy", "Net profit, 12 months"]
+def _view(rows: pd.DataFrame) -> pd.DataFrame:
+    return pd.DataFrame({
+        ID: rows["Masked Customer Number"].astype(str).to_numpy(),
+        "Segment": rows["Segment"].astype(str).to_numpy(),
+        "Credit score band": rows["Credit Score Band"].astype(str).map(T.band_label).to_numpy(),
+        "Value band": rows["cev_band"].astype(str).to_numpy(),
+        STRATEGY: rows["routed_lever"].map(T.strategy).to_numpy(),
+        PROFIT: rows[NEP].astype(float).round(0).to_numpy()})
 
 
-def table(rows: pd.DataFrame, result: dict, key: str) -> None:
-    """The table, one row per customer. The customer ID opens the customer's
-    details (app/lib/customer_detail.py); the routed strategy opens what the
-    strategy would do for that customer (app/lib/strategy_detail.py)."""
-    cv = result["customer_view"]
-
-    def band_pill(b):
-        fill, ink = T.VALUE_BAND_PILL.get(b, (T.TINT, T.INK))
-        return (f'<span class="pi-pill" style="background:{fill};border-color:{fill};color:{ink};'
-                f'font-size:12px;padding:3px 8px">{escape(b)}</span>')
-
-    with st.container(key=f"pi_ctable_{key}"):
-        with st.container(key=f"pi_cthead_{key}"):
-            for col, h in zip(st.columns(WIDTHS, gap="small", vertical_alignment="center"), HEADERS):
-                col.html(f'<div class="pi-th{" r" if h == HEADERS[-1] else ""}">{h}</div>')
-        if rows.empty:
-            st.html('<div class="pi-note" style="padding:11px 14px">No customers match these filters.</div>')
-        for _, r in rows.iterrows():
-            cid = str(r["Masked Customer Number"])
-            nep = r["trailing_12m_net_economic_profit"]
-            with st.container(key=f"pi_ctrow_{key}_{cid}"):
-                c = st.columns(WIDTHS, gap="small", vertical_alignment="center")
-                if c[0].button(cid, key=f"{key}_open_{cid}", type="tertiary",
-                               help="Why is this customer profitable or unprofitable?"):
-                    CD.open_dialog(cv, cid)
-                c[1].html(f'<div class="pi-td">{escape(str(r["Segment"]))}</div>')
-                c[2].html(f'<div class="pi-td">{T.band_label(r["Credit Score Band"])}</div>')
-                c[3].html(f'<div class="pi-td">{band_pill(str(r["cev_band"]))}</div>')
-                if T.is_na(r["routed_lever"]):
-                    c[4].html('<div class="pi-td"></div>')
-                elif c[4].button(T.strategy(r["routed_lever"]), key=f"{key}_strat_{cid}", type="tertiary",
-                                 help="Why this strategy, how to carry it out, and what it could be worth"):
-                    SD.open_dialog(result, cid)
-                c[5].html(f'<div class="pi-td r"><span class="{"neg" if nep < 0 else "pos"}">'
-                          f'{T.whole(nep)}</span></div>')
+def table(rows: pd.DataFrame, result: dict, key: str, visible_rows: int = 20) -> None:
+    """Every matching customer in one scrolling grid (only the rows on screen
+    are drawn, so the whole book fits; no pandas Styler colours, which take
+    seconds to compute for 97k rows on every rerun). Clicking a customer ID
+    opens the customer's details (app/lib/customer_detail.py); clicking a
+    routed strategy opens what it would do for them (app/lib/strategy_detail.py)."""
+    showing(len(rows), len(result["customer_view"]))
+    if rows.empty:
+        st.html('<div class="pi-note">No customers match these filters.</div>')
+        return
+    view = _view(rows)
+    # A new grid (and a fresh selection) whenever the filters change the rows.
+    grid = f"{key}_grid_{len(view)}_{view[ID].iat[0]}"
+    event = st.dataframe(
+        view, key=grid, on_select="rerun", selection_mode="single-cell", hide_index=True,
+        width="stretch", height=ROW_HEIGHT * (visible_rows + 1) + 3, row_height=ROW_HEIGHT,
+        column_config={
+            ID: st.column_config.TextColumn(ID, help="Click to see why this customer is profitable or unprofitable"),
+            STRATEGY: st.column_config.TextColumn(
+                STRATEGY, help="Click to see why this strategy, how to carry it out and what it could be worth"),
+            PROFIT: st.column_config.NumberColumn(PROFIT, format="localized")})
+    cells = event.selection.cells if event else []
+    last = f"{key}_last_cell"
+    if not cells:
+        st.session_state[last] = None
+        return
+    i, col = cells[0]
+    if st.session_state.get(last) == (grid, i, col):
+        return          # already opened; a rerun must not reopen it
+    st.session_state[last] = (grid, i, col)
+    cid = view[ID].iat[i]
+    if col == ID:
+        CD.open_dialog(result["customer_view"], cid)
+    elif col == STRATEGY and view[STRATEGY].iat[i]:
+        SD.open_dialog(result, cid)

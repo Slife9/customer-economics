@@ -172,26 +172,6 @@ header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSideb
 .stApp [data-baseweb="select"] > div {{ background: #fff; border: 1px solid {LINE}; border-radius: 4px; min-height: 44px; }}
 .stApp [data-baseweb="select"] div {{ font-size: 14px; color: {INK}; }}
 
-/* customer table: one container per row; the customer ID is a button */
-[class*="st-key-pi_ctable_"] {{ background: #fff; border: 1px solid {LINE}; border-radius: 6px; overflow: hidden;
-  gap: 0; }}
-[class*="st-key-pi_cthead_"] {{ background: {TINT}; }}
-[class*="st-key-pi_ctrow_"] {{ border-top: 1px solid {LINE}; }}
-[class*="st-key-pi_cthead_"] [data-testid="stHorizontalBlock"],
-[class*="st-key-pi_ctrow_"] [data-testid="stHorizontalBlock"] {{ padding: 0 14px; gap: 0; }}
-[class*="st-key-pi_cthead_"] [data-testid="stHorizontalBlock"] {{ min-height: 38px; }}
-[class*="st-key-pi_ctrow_"] [data-testid="stHorizontalBlock"] {{ min-height: 43px; }}
-.pi-th {{ color: {NAVY}; font-size: 12px; font-weight: 700; }}
-.pi-td {{ font-size: 14px; color: {INK}; }}
-.pi-th.r, .pi-td.r {{ text-align: right; }}
-.pi-td .neg {{ color: {BURNT}; font-weight: 700; }}
-.pi-td .pos {{ color: {NAVY}; font-weight: 700; }}
-[class*="st-key-"][class*="_strat_"] button p {{ font-weight: 400 !important; text-decoration: underline;
-  text-decoration-color: {BLUE_LIGHT}; text-underline-offset: 3px; text-align: left; }}
-[class*="st-key-pi_ctrow_"] [data-testid="stButton"] button {{ padding: 0; min-height: 0; height: auto; }}
-[class*="st-key-pi_ctrow_"] [data-testid="stButton"] button p {{ color: {NAVY}; font-size: 14px; font-weight: 700; }}
-[class*="st-key-pi_ctrow_"] [data-testid="stButton"] button:hover p {{ color: {ORANGE}; text-decoration: underline; }}
-[class*="st-key-pi_ctrow_"]:hover {{ background: #f7f9fc; }}
 /* the customer pop-up is drawn outside .stApp, so it needs the font and title style of its own */
 div[role="dialog"] *:not([data-testid="stIconMaterial"]) {{ font-family: {FONT}; }}
 [data-baseweb="popover"] li, [data-baseweb="popover"] li * {{ font-family: {FONT}; font-size: 14px; color: {INK}; }}
