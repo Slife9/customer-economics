@@ -63,7 +63,8 @@ def _extras(size, result):
     st.dataframe(pd.DataFrame(rows).style.format({
         "Annual fee": "${:,.0f}", "Customers offered": "{:,.0f}", "Base total": "${:,.0f}",
         "If closers leave the bank": "${:,.0f}"}), hide_index=True, width="stretch")
-    st.caption("Computed with the engine's own L1 valuation for each fee - exploration only, the "
+    st.caption("Computed with the engine's own Rewards and promotions review valuation for each fee - "
+               "exploration only, the "
                "configured fee is unchanged.")
 
 
@@ -91,7 +92,7 @@ SPEC = LP.LeverSpec(
         "that value; reward-driven loss-makers get a programme-level reward cost review. How many "
         "accept, downgrade or close is an assumption that needs a pilot."),
     scope_rules=[
-        "**Group 1:** below-cost relationships whose dominant cost is reward expense (routed to L1).",
+        "**Group 1:** below-cost relationships whose dominant cost is reward expense (routed to this strategy).",
         "**Group 2:** profitable relationships with no annual fee and at least $100 a year of reward cost.",
         "**Group 2a (offered the fee):** Group 2 with reward cost at least the configured multiple of the fee.",
         "**Group 2b (not offered):** the rest of Group 2.",
@@ -117,8 +118,8 @@ SPEC = LP.LeverSpec(
     notices=["Fee offer: 45-day advance notice and the right to reject (Reg Z)."],
 )
 
-st.set_page_config(page_title="L1 Rewards", page_icon="🎁", layout="wide")
-st.title("🎁 L1 Rewards & Promo Economics")
+st.set_page_config(page_title="Rewards and promotions review", page_icon="🎁", layout="wide")
+st.title("🎁 Rewards and promotions review")
 result = UI.require_result()
 tab_value, tab_dd = st.tabs(["Overview & value", "Customer drill-down"])
 with tab_value:

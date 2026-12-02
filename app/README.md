@@ -2,8 +2,8 @@
 
 A Streamlit front end over `engine/`. Upload a zipped portfolio, it runs the
 full pipeline (data contract → ledger → customer view → suppression →
-routing → six levers → governance), and shows the result as an executive
-summary, a per-lever strategy section, a per-customer drill-down, and the
+routing → six strategies → governance), and shows the result as an executive
+summary, a per-strategy section, a per-customer drill-down, and the
 governance/negative-control gate.
 
 ## Run it in VS Code
@@ -22,7 +22,7 @@ governance/negative-control gate.
    sample: `samples/demo_portfolio_100k_bundle.zip.part*`, a pre-computed
    results bundle stored in parts (GitHub refuses single files over 100 MB),
    joined and loaded once per server (`app/lib/sample.py`; see
-   ARCHITECTURE.md §8a). To analyse another portfolio, open **Levers** →
+   ARCHITECTURE.md §8a). To analyse another portfolio, open **Strategies** →
    **Load another portfolio** and upload a zip —
    `samples/demo_portfolio.zip` is ready to go. Neither the sample nor the
    5k upload currently demos the negative-control gate; to see
@@ -30,7 +30,7 @@ governance/negative-control gate.
    bundle with `--compare-to` and load it (`samples/negative_control_portfolio.zip`
    is the matching control for the raw `demo_portfolio.zip`).
 
-The **ML second opinion** tab of the L2 page needs a trained model bundle to populate -
+The **ML second opinion** tab of the Credit line management page needs a trained model bundle to populate -
 `engine/ml/artifacts/credit_limit_model_bundle.joblib` is already committed,
 so no extra step is needed to try it. To retrain (e.g. after a feature
 change), run `python -m engine.ml.train_credit_limit_model` - see
@@ -69,7 +69,7 @@ in `.streamlit/config.toml` (16 x SCALE). Change both together.
 **Header pages**
 - **Executive summary** (`pages/00_Landing.py`, mock-up page 1) — five KPI
   cards, the book in dollars, the card economics waterfall, customers by value
-  band, card-only loss vs. full relationship, below-cost loss by lever, and
+  band, card-only loss vs. full relationship, below-cost loss by strategy, and
   "Where to look next" built from this run's findings.
 - **Portfolio economics** (mock-up page 2) — the three measured rates, product
   mix, products held, product ownership vs. profitability, value by segment,
@@ -80,30 +80,31 @@ in `.streamlit/config.toml` (16 x SCALE). Change both together.
   In the table:
   - a **customer ID** opens "Why is this customer profitable or
     unprofitable?" for that customer (`app/lib/customer_detail.py`),
-    followed by the lever pages' Full Economic Workup in full (monthly P&L,
+    followed by the strategy pages' Full Economic Workup in full (monthly P&L,
     transaction detail, full ledger; `customer_workup.render_workup_body`);
   - a **routed strategy** opens what that strategy would do for that customer
     (`app/lib/strategy_detail.py`): why it was recommended (the engine's
     routing reason), what makes the customer unprofitable, how the strategy
     fixes it, how to put it in place (with the regulatory safeguards from the
-    lever page), and what it could be worth. The value is the lever module's
+    strategy page), and what it could be worth. The value is the lever module's
     own `customer_contributions()` for that customer under the low, base and
     high assumptions, next to the strategy's whole-book value.
-- **Levers** — one card per lever with its value and worklist, linking to the
-  lever pages, Governance & fairness, Downloads, the Lever playbook and Load
+- **Strategies** — one card per strategy with its value and worklist, linking to the
+  strategy pages, Governance & fairness, Downloads, the Strategy playbook and Load
   data (upload a portfolio or a results bundle).
 
-**Opened from Levers**
-- **L1–L6 lever pages** — one page per lever (what it does, who is in scope,
+**Opened from Strategies**
+- **Strategy pages** (Rewards and promotions review, Credit line management, Value-based pricing,
+  Lower-cost servicing, Retention targeting, Acquisition channel review) — one page per strategy (what it does, who is in scope,
   what it could be worth, assumptions, what-if explorer, how it's calculated,
   regulation, and a customer drill-down with admin review notes).
-  - **L2 Credit Lines & Unused-Line Cost** also holds what used to be the
+  - **Credit line management** also holds what used to be the
     **Liquidity** page (regulatory liquidity cost of unused lines, 12 CFR 249,
     policy inputs in `engine/config/liquidity_policy.json`) and the
     **ML Credit Limit** page (CES's machine-learning second opinion, trained
     offline with `python -m engine.ml.train_credit_limit_model`, plus the
-    L2-vs-ML agreement view). Full ML detail in `engine/ml/MODEL_CARD.md`.
-  - **L6 Channel Quality Review** also holds what used to be the
+    credit line management vs. ML agreement view). Full ML detail in `engine/ml/MODEL_CARD.md`.
+  - **Acquisition channel review** also holds what used to be the
     **Acquisition Cost** page (CAC payback, a lifetime view kept separate from
     CEV; needs `Table23_Acquisition.csv` with `Acquisition Cost USD`).
 
@@ -113,7 +114,7 @@ in `.streamlit/config.toml` (16 x SCALE). Change both together.
 - **Downloads** — the five outputs (score file, worklist, leakage register,
   governance pack, ledger) as CSV/JSON, each built when its button is
   clicked. The ledger comes as a zipped CSV.
-- **Lever Playbook** — what each lever is, how it is sized, and its gates.
+- **Strategy playbook** — what each strategy is, how it is sized, and its gates.
 
 ## Regenerating the sample zips
 

@@ -64,7 +64,7 @@ if sample_clicked:
     st.rerun()
 
 if run_clicked and demo_zip is not None:
-    with st.spinner("Validating data contract, building the ledger, routing levers…"):
+    with st.spinner("Validating data contract, building the ledger, routing strategies…"):
         try:
             result, root = PR.run_pipeline_for_upload(demo_zip, "demo", LEVERAGE_POLICY_NAME)
             st.session_state["result"] = result
@@ -122,8 +122,8 @@ less rewards (at measured cost), funding, expected credit loss, cost to serve an
 <b>3. Customer view.</b> Rolled up across every product a customer holds, scored and banded.<br>
 <b>4. Suppression.</b> Hardship, accommodation-plan and SCRA customers are removed before anything else runs.<br>
 <b>5. Routing.</b> Every below-cost customer is attributed to whichever cost dominates their account, then
-sent to the one lever that addresses it.<br>
-<b>6. Six levers.</b> Each priced where the data honestly supports it, and left empty, never a fabricated
+sent to the one strategy that addresses it.<br>
+<b>6. Six strategies.</b> Each priced where the data honestly supports it, and left empty, never a fabricated
 number, where it doesn't.<br>
 <b>7. Governance.</b> A four-fifths fairness test on both the score and the treatment, plus (when a run is
 paired with its own negative control, see engine/export_bundle.py --compare-to) the circularity gate.

@@ -9,6 +9,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from app.lib import lever_page as LP  # noqa: E402
 from app.lib import lever_ui as UI  # noqa: E402
+from app.lib import theme as T  # noqa: E402
 from engine.levers import assumptions as ASSUME  # noqa: E402
 from engine.levers import l5_retention as L5  # noqa: E402
 
@@ -22,7 +23,7 @@ def _pct(v):
 
 
 def _extras(size, result):
-    st.warning("**Unpriced.** L5 is never part of a portfolio total. The figures below are value at "
+    st.warning("**Unpriced.** Retention targeting is never part of a portfolio total. The figures below are value at "
              "risk (a fact about today) and a conditional estimate under assumed leave and keep "
              "rates - not a forecast, and not recoverable value until a pilot proves it.")
     ex = size.scenarios["base"]["extras"]
@@ -45,9 +46,9 @@ def _extras(size, result):
              "Rate": _pct(h["after_closure_request_valued_premier_rate"]),
              "Based on": f"{h['after_closure_request_valued_premier_customers']:,} customers"},
         ]), hide_index=True, width="stretch")
-        st.caption(h["definition"])
+        st.caption(T.wording(h["definition"]))
     else:
-        st.caption(f"Not available: {h.get('reason', 'no data')}")
+        st.caption(f"Not available: {T.wording(h.get('reason', 'no data'))}")
 
     st.markdown("**Conditional range**")
     st.dataframe(pd.DataFrame([{
@@ -84,7 +85,7 @@ SPEC = LP.LeverSpec(
     what_it_does=(
         "Spends the retention budget according to what customers are worth: only high-value "
         "customers showing an observable warning sign are contacted. The value at risk is a fact; "
-        "how many would leave and how many outreach would keep are assumptions, so L5 is "
+        "how many would leave and how many outreach would keep are assumptions, so this strategy is "
         "reported as a conditional estimate with a break-even test, never priced."),
     scope_rules=[
         "**High value:** CEV band Valued or Premier.",
@@ -109,8 +110,8 @@ SPEC = LP.LeverSpec(
     notices=["Outreach itself needs no notice; an offer that changes terms needs a Reg Z notice."],
 )
 
-st.set_page_config(page_title="L5 Retention", page_icon="🛟", layout="wide")
-st.title("🛟 L5 Retention Targeting")
+st.set_page_config(page_title="Retention targeting", page_icon="🛟", layout="wide")
+st.title("🛟 Retention targeting")
 result = UI.require_result()
 tab_value, tab_dd = st.tabs(["Overview & value", "Customer drill-down"])
 with tab_value:

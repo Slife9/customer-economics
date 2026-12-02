@@ -60,7 +60,7 @@ SPEC = LP.LeverSpec(
         "down - all assumptions a champion/challenger test must confirm."),
     scope_rules=[
         "**Flagged:** charged APR at least 2 points below the median of the same credit-score "
-        "band, or routed to L3 (credit-cost loss priced below peers).",
+        "band, or routed to this strategy (credit-cost loss priced below peers).",
         "**Excluded:** accounts in their first 12 months (CARD Act), including routed ones.",
         "**Targeted:** flagged accounts that revolve (revolving balance > $0).",
     ],
@@ -82,8 +82,8 @@ SPEC = LP.LeverSpec(
     notices=["Rate increase: 45-day change-in-terms notice (Reg Z); new transactions only."],
 )
 
-st.set_page_config(page_title="L3 Pricing", page_icon="💲", layout="wide")
-st.title("💲 L3 Value-Based Pricing")
+st.set_page_config(page_title="Value-based pricing", page_icon="💲", layout="wide")
+st.title("💲 Value-based pricing")
 result = UI.require_result()
 tab_value, tab_dd = st.tabs(["Overview & value", "Customer drill-down"])
 with tab_value:

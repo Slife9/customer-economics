@@ -94,7 +94,7 @@ def render_actions_across_levers(result: dict, picked: str) -> None:
     if row["Masked Customer Number"] in set(result["suppressed"].suppressed["Masked Customer Number"]):
         reason = result["suppressed"].suppressed.set_index(
             "Masked Customer Number").loc[picked, "suppression_reason"]
-        st.warning(f"**Suppressed from every lever: {reason}.** No action is "
+        st.warning(f"**Suppressed from every strategy: {reason}.** No action is "
                   f"assigned to this customer regardless of their economics — "
                   f"high servicing cost driven by vulnerability is an "
                   f"obligation, not leakage.")
@@ -109,17 +109,18 @@ def render_actions_across_levers(result: dict, picked: str) -> None:
             for code, r in matches:
                 action = r.get("action", "—")
                 reason = r.get("reason", "—")
-                st.markdown(f"- {LEVER_ICONS.get(code, '')} **{code} · {action}** — {reason}")
+                st.markdown(f"- {LEVER_ICONS.get(code, '')} **{T.strategy(code)} · {action}** — "
+                            f"{T.wording(reason)}")
                 tactics = r.get("suggested_engagement_tactics", "")
                 if isinstance(tactics, str) and tactics:
-                    st.caption(f"　→ {tactics}")
+                    st.caption(f"　→ {T.wording(tactics)}")
         else:
             if bool(row["is_below_cost"]):
-                st.info(f"Below cost, routed to **{row.get('routed_lever', 'STRUCTURAL')}** "
-                       f"but did not clear that lever's population threshold. "
-                       f"Reason: {row.get('routing_reason', 'n/a')}")
+                st.info(f"Below cost, routed to **{T.strategy(row.get('routed_lever', 'STRUCTURAL'))}** "
+                       f"but did not clear that strategy's population threshold. "
+                       f"Reason: {T.wording(row.get('routing_reason', 'n/a'))}")
             else:
-                st.caption("Profitable, and not flagged by any lever's opportunity criteria.")
+                st.caption("Profitable, and not flagged by any strategy's opportunity criteria.")
 
 
 

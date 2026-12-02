@@ -173,26 +173,27 @@ def render(result: dict):
               "upside case; a future version could model incremental spend response directly.")
 
     st.divider()
-    st.subheader("L2 vs. ML — do the two recommendation engines agree?")
-    st.caption("L2 (this page's Overview tab) decides credit-line changes from pure rules on observed "
-              "trailing-12m behavior. This page decides from a trained model's forecasts. They are "
-              "two independent engines over the same lever surface — agreement is a sanity check, "
+    st.subheader("Credit line management vs. ML — do the two recommendation engines agree?")
+    st.caption("Credit line management (this page's Overview tab) decides credit-line changes from pure rules "
+              "on observed trailing-12m behavior. This page decides from a trained model's forecasts. They are "
+              "two independent engines over the same strategy surface — agreement is a sanity check, "
               "not a requirement.")
     l2_worklist = result["worklists"].get("L2")
     if l2_worklist is not None and len(l2_worklist):
         l2_actions = l2_worklist[["Masked Customer Number", "action"]].rename(
-            columns={"action": "L2 action"})
+            columns={"action": "Credit line management action"})
         compare = cv.loc[has_ml, ["Masked Customer Number", "ml_action"]].merge(
             l2_actions, on="Masked Customer Number", how="left")
-        compare["L2 action"] = compare["L2 action"].fillna("No L2 action")
-        cross = pd.crosstab(compare["ml_action"], compare["L2 action"])
+        compare["Credit line management action"] = compare["Credit line management action"].fillna(
+            "No credit line management action")
+        cross = pd.crosstab(compare["ml_action"], compare["Credit line management action"])
         st.dataframe(cross, width="stretch")
     else:
-        st.caption("No L2 worklist available this run.")
+        st.caption("No credit line management worklist available this run.")
 
     st.divider()
     st.subheader("Fairness (ML treatment)")
-    st.caption("The four-fifths test on who receives an actionable ML recommendation now lives on the **Governance & Fairness** page, next to the score and lever-treatment tests.")
+    st.caption("The four-fifths test on who receives an actionable ML recommendation now lives on the **Governance & Fairness** page, next to the score and strategy-treatment tests.")
     UI.page_link("pages/30_Governance_and_Fairness.py", label="Open ML treatment fairness", icon="🛡️")
 
     st.divider()

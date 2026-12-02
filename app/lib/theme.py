@@ -41,12 +41,8 @@ VALUE_BAND_PILL = {"Detractor": ("#fdebdf", "#9a4a14"), "Underperforming": ("#fd
                    "Core": ("#efeff1", MUTED), "Valued": ("#e9f1fa", "#2c5c9c"),
                    "Premier": ("#e6ecf6", NAVY)}
 
-# Lever names as the business reads them, and the verb that agrees with each.
-LEVER_NAMES = {"L1": ("Rewards", "carry"), "L2": ("Credit lines", "carry"),
-               "L3": ("Pricing", "carries"), "L4": ("Cost to serve", "carries"),
-               "L5": ("Retention", "carries"), "L6": ("Channel quality", "carries")}
-
-# The strategy each routed lever stands for, in plain words (customer table and pop-up).
+# The strategy each routed lever stands for, in plain words. Every screen shows
+# these names, never the engine's L1-L6 codes.
 STRATEGY_NAMES = {"L1": "Rewards and promotions review", "L2": "Credit line management",
                   "L3": "Value-based pricing", "L4": "Lower-cost servicing",
                   "L5": "Retention targeting", "L6": "Acquisition channel review",
@@ -57,10 +53,71 @@ def strategy(code) -> str:
     """Plain name of a routed lever; blank when the customer is not routed."""
     return "" if is_na(code) else STRATEGY_NAMES.get(str(code), str(code))
 
+
+# The engine's own names that follow a code in its text ("L2 Credit lines",
+# "L4 Cost-to-Serve Migration"): with the code, they read as the one strategy name.
+_CODE_ALIASES = {
+    "L1": ["Rewards & Promo Economics", "Rewards and promo economics", "Rewards Profitability", "Rewards"],
+    "L2": ["Credit Lines & Unused-Line Cost", "Line management by value", "Credit lines"],
+    "L3": ["Value-Based Pricing", "Pricing"],
+    "L4": ["Cost-to-Serve Migration", "Cost to serve"],
+    "L5": ["Retention Targeting", "Retention"],
+    "L6": ["Channel Quality Review", "Channel quality"],
+}
+
+
+def _alias(names: list[str]) -> str:
+    return "|".join(re.escape(n).replace(r"\ ", r"[\s-]+").replace(r"\-", r"[\s-]+")
+                    for n in sorted(names, key=len, reverse=True))
+
+
+_WORDING = (
+    # "routed_lever = L1" (engine rule text) -> "routed strategy = Rewards and promotions review"
+    [(re.compile(r"\brouted_lever\b"), "routed strategy")]
+    # "L2 Credit Lines & Unused-Line Cost", "L6 Channel quality" -> the strategy name alone
+    + [(re.compile(rf"\b{c}\s+(?:{_alias(a)})\b(?:\s+(?:lever|strategy)\b)?", re.I), STRATEGY_NAMES[c])
+       for c, a in _CODE_ALIASES.items()]
+    # "Channel Quality Review lever (L6)", "Pricing (L3)" -> the strategy name alone
+    + [(re.compile(rf"\b(?:{_alias(a)})(?:\s+(?:lever|strategy))?\s*\({c}\)", re.I), STRATEGY_NAMES[c])
+       for c, a in _CODE_ALIASES.items()]
+    # "L3 lever", "lever L3" -> the strategy name
+    + [(re.compile(rf"\b(?:[Ll]ever\s+{c}|{c}\s+[Ll]ever)\b"), STRATEGY_NAMES[c]) for c in _CODE_ALIASES]
+    # any other code on its own
+    + [(re.compile(r"\bL([1-6])\b"), lambda m: STRATEGY_NAMES[f"L{m[1]}"])]
+    + [(re.compile(rf"\b{w}\b"), s) for w, s in (
+        ("Levers", "Strategies"), ("levers", "strategies"), ("LEVERS", "STRATEGIES"),
+        ("Lever", "Strategy"), ("lever", "strategy"), ("LEVER", "STRATEGY"))]
+)
+
+_ANY_LEVER = re.compile(r"[Ll]ever|LEVER|\bL[1-6]\b")
+
+
+def wording(text):
+    """Engine text as the app shows it: 'lever' reads 'strategy', and an L1-L6
+    code reads as its strategy name. The engine's own strings are not changed;
+    anything that is not a string is returned as it is."""
+    if not isinstance(text, str) or not _ANY_LEVER.search(text):
+        return text
+    for pattern, repl in _WORDING:
+        text = pattern.sub(repl, text)
+    return text
+
+
+def wording_frame(df: pd.DataFrame) -> pd.DataFrame:
+    """A display copy of `df` with wording() applied to its column names and
+    text cells (the frame passed in is not changed)."""
+    out = df.rename(columns=lambda c: wording(c) if isinstance(c, str) else c)
+    for c in out.columns:
+        if out[c].dtype == object:
+            out[c] = out[c].map(wording)
+        elif isinstance(out[c].dtype, pd.CategoricalDtype) and out[c].cat.categories.dtype == object:
+            out[c] = out[c].astype(object).map(wording)
+    return out
+
 # Top navigation: (label, page path relative to app/).
 TOP_NAV = [("Executive summary", "pages/00_Landing.py"),
            ("Portfolio economics", "pages/10_Portfolio_Economics.py"),
-           ("Levers", "pages/25_Levers.py")]
+           ("Strategies", "pages/25_Levers.py")]
 
 # Size of everything inside the pages (text, cards, bar lists, charts, table
 # rows, pop-ups) relative to the mock-up's sizes. The header bar and the
@@ -101,7 +158,7 @@ PILLS = {"measured": ("Measured", "#e6ecf6", "#b9c7e2", NAVY),
          "recommendation": ("Recommendation", "#e9f1fa", "#a9c3e6", "#2c5c9c")}
 LEGEND = [("measured", "from the bank's uploaded data"),
           ("diagnostic", "policy-based estimate"),
-          ("recommendation", "lever or routing output")]
+          ("recommendation", "strategy or routing output")]
 
 CSS = f"""
 <style>
@@ -390,7 +447,7 @@ def footer() -> None:
 
 def require_result():
     if "result" not in st.session_state:
-        st.html('<div class="pi-box">No portfolio is loaded. Open <b>Levers</b> &rarr; <b>Load another '
+        st.html('<div class="pi-box">No portfolio is loaded. Open <b>Strategies</b> &rarr; <b>Load another '
                 'portfolio</b> to upload one.</div>')
         footer()
         st.stop()

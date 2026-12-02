@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 from app.lib import lever_page as LP  # noqa: E402
 from app.lib import lever_ui as UI  # noqa: E402
 from app.lib import nav  # noqa: E402
+from app.lib import theme as T  # noqa: E402
 from app.lib.sections import liquidity, ml_credit_limit  # noqa: E402
 from engine.levers import l2_lines as L2  # noqa: E402
 
@@ -26,7 +27,8 @@ ML_FOR_L2 = {"INCREASE_LIMIT": "INCREASE", "DECREASE_LIMIT": "DECREASE_UNUSED_EX
 
 def _extras(size, result):
     ex = size.scenarios["base"]["extras"]
-    st.markdown("**Carrying cost of unused lines, by L2 group** (the core of the L2 story - "
+    st.markdown("**Carrying cost of unused lines, by credit line management group** (the core of this "
+                "strategy's story - "
                 "an idle line is not free to keep open)")
     _carrying_table(ex["carrying_cost_by_group"])
     st.caption(
@@ -39,7 +41,7 @@ def _extras(size, result):
 
 def _carrying_table(rows):
     t = pd.DataFrame(rows).rename(columns={
-        "action": "L2 group", "customers": "Customers", "unused_lines_usd": "Unused lines",
+        "action": "Credit line management group", "customers": "Customers", "unused_lines_usd": "Unused lines",
         "required_hqla_usd": "Required HQLA", "liquidity_cost_usd": "Liquidity cost / yr",
         "slr_cost_usd": "SLR cost / yr", "card_net_usd": "Card net / yr",
         "card_net_after_carrying_cost_usd": "Card net after carrying cost / yr"})
@@ -54,7 +56,7 @@ def _change(row, size, a):
     c1.metric("Current limit", f"${ch['current_limit']:,.0f}")
     c2.metric("Proposed limit", f"${ch['proposed_limit']:,.0f}",
               f"{ch['proposed_limit'] - ch['current_limit']:+,.0f}")
-    c3.caption(f"Rule: {ch['rule']}")
+    c3.caption(f"Rule: {T.wording(ch['rule'])}")
 
 
 def _ml_compare(row, result):
@@ -66,7 +68,7 @@ def _ml_compare(row, result):
     expected = ML_FOR_L2.get(str(row["action"]))
     agree = expected is not None and ml == expected
     no_change = str(row["action"]) in ("REACTIVATION_CAMPAIGN", "DEEPEN_RELATIONSHIP_NO_LIMIT_CHANGE")
-    msg = (f"L2: `{row['action']}` · ML: `{ml}` (recommended limit "
+    msg = (f"Credit line management: `{row['action']}` · ML: `{ml}` (recommended limit "
            f"${row.get('ml_recommended_limit', float('nan')):,.0f}; reason: {row.get('ml_primary_reason', 'n/a')})")
     if agree or (no_change and ml in ("MAINTAIN", "FREEZE_NO_INCREASE")):
         st.success("✅ **Agree.** " + msg)
@@ -123,8 +125,8 @@ SPEC = LP.LeverSpec(
 )
 
 
-st.set_page_config(page_title="L2 Credit Lines", page_icon="📈", layout="wide")
-st.title("📈 L2 Credit Lines & Unused-Line Cost")
+st.set_page_config(page_title="Credit line management", page_icon="📈", layout="wide")
+st.title("📈 Credit line management")
 result = UI.require_result()
 UI.regime_label(result)
 size = result["sizes"]["L2"]
@@ -165,10 +167,11 @@ with tab_carry:
         st.markdown(f"**Leverage capital.** Under `{policy_name}` the bank is assessed on the Tier 1 "
                     f"leverage ratio, which counts on-balance-sheet assets only (R-01) - unused "
                     f"lines carry **no** leverage capital, so the SLR components are $0.")
-    st.caption("Both are diagnostics, kept out of NEP and CEV on purpose; L2 uses each customer's "
+    st.caption("Both are diagnostics, kept out of NEP and CEV on purpose; credit line management uses "
+               "each customer's "
                "own already-computed rate (cost per undrawn dollar) when it values a decrease or "
                "an increase. Citations to be confirmed by compliance.")
-    st.subheader("Carrying cost by L2 group")
+    st.subheader("Carrying cost by credit line management group")
     if size.has_scenarios:
         _carrying_table(size.scenarios["base"]["extras"]["carrying_cost_by_group"])
     else:

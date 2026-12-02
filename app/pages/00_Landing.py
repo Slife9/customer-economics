@@ -13,7 +13,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from app.lib import charts as C, theme as T  # noqa: E402
 
-T.heading("Executive summary", "What each customer is worth after every cost, and which lever fixes it.")
+T.heading("Executive summary", "What each customer is worth after every cost, and which strategy fixes it.")
 result = T.require_result()
 cv = result["customer_view"]
 # result["ledger"]["card"] is built BEFORE suppression and still includes
@@ -36,12 +36,12 @@ structural_n = int(routing.loc["STRUCTURAL", "customers"]) if "STRUCTURAL" in ro
 # 1. KPI cards
 T.kpis([
     ("Customers scored", f"{total_customers:,}", "After data checks, all products", "navy"),
-    ("Protected customers", f"{suppressed_n:,}", "Hardship, accommodation or SCRA; no lever applied", "navy"),
+    ("Protected customers", f"{suppressed_n:,}", "Hardship, accommodation or SCRA; no strategy applied", "navy"),
     ("Portfolio NEP, trailing 12 months", T.short(total_nep), "Card, deposit and loan relationships combined",
      "navy"),
     ("Below-cost customers", f"{below_cost:,}", f"{below_cost / max(total_customers, 1):.1%} of the book",
      "orange"),
-    ("Annual loss to route", T.short(total_loss, 2), "Below-cost loss assigned to a lever", "orange"),
+    ("Annual loss to route", T.short(total_loss, 2), "Below-cost loss assigned to a strategy", "orange"),
 ])
 
 # 2. The book in dollars
@@ -72,7 +72,7 @@ with right, T.card("bands"):
               f'{rows}</div><div class="pi-note" style="margin-top:22px">Customer Economic Value bands rank every '
               "customer from the largest drain on profit to the most valuable.</div>")
 
-# 4. Card-only loss vs. full relationship | below-cost loss by lever
+# 4. Card-only loss vs. full relationship | below-cost loss by strategy
 left, right = st.columns([767, 767], gap="small")
 with left, T.card("relationship"):
     still = card_loss_n - covers_n
@@ -102,24 +102,21 @@ with right, T.card("levers"):
     rs = routing[routing.index.notna()]
     top = max(float(rs["total_loss"].max()), 1.0) if len(rs) else 1.0
 
-    def lever_label(code):
-        return "Structural, no lever" if code == "STRUCTURAL" else f"{code} {T.LEVER_NAMES.get(code, (code,))[0]}"
-
     rows = "".join(
-        f'<div class="lab">{lever_label(code)}</div>'
+        f'<div class="lab">{T.strategy(code)}</div>'
         f'<div class="bar" style="width:{r.total_loss / top * 100:.1f}%;min-width:3px;'
         f'background:{T.GREY if code == "STRUCTURAL" else T.NAVY}"></div>'
         f'<div class="val"><b>{T.short(r.total_loss)}</b> {int(r.customers):,} customers</div>'
         for code, r in rs.iterrows())
     note = ""
     if structural_n:
-        note = (f'<div class="pi-note" style="margin-top:20px">Each below-cost customer is routed to the lever '
+        note = (f'<div class="pi-note" style="margin-top:20px">Each below-cost customer is routed to the strategy '
                 f"that fixes their largest cost. {structural_n:,} customers ({structural_n / max(below_cost, 1):.1%} "
                 "of loss-makers) have no single fixable cost, so no plan should promise to recover the whole loss "
                 "pool.</div>")
-    T.html(T.card_head("Below-cost loss by lever", "recommendation",
+    T.html(T.card_head("Below-cost loss by strategy", "recommendation",
                         "Annual loss, routed by each customer's dominant cost")
-            + f'<div class="pi-bars" style="grid-template-columns:151px minmax(0,1fr) auto;margin-top:22px;row-gap:12px">'
+            + f'<div class="pi-bars" style="grid-template-columns:200px minmax(0,1fr) auto;margin-top:22px;row-gap:12px">'
               f'{rows}</div>{note}')
 
 # 5. Where to look next
@@ -127,19 +124,19 @@ findings = []
 actionable = routing[routing.index.notna() & (routing.index != "STRUCTURAL")]
 if len(actionable):
     code = actionable["total_loss"].idxmax()
-    name, verb = T.LEVER_NAMES.get(code, (code, "carries"))
+    name = T.strategy(code)
     findings.append(("recommendation",
-                     f"{name} {verb} the largest loss pool: <b>{T.short(actionable.loc[code, 'total_loss'], 2)} a "
-                     f"year</b> across {int(actionable.loc[code, 'customers']):,} customers. Open the {code} page "
+                     f"{name} carries the largest loss pool: <b>{T.short(actionable.loc[code, 'total_loss'], 2)} a "
+                     f"year</b> across {int(actionable.loc[code, 'customers']):,} customers. Open the {name} page "
                      "for the business case and customer list."))
 if structural_n:
-    findings.append(("diagnostic", f"<b>{structural_n:,} customers</b> sit on a structural floor that no lever "
+    findings.append(("diagnostic", f"<b>{structural_n:,} customers</b> sit on a structural floor that no strategy "
                                    "removes. Report it rather than promise full recovery."))
 if covers_n:
     findings.append(("measured", f"<b>{covers_n:,} customers</b> look unprofitable on the card alone but are "
                                  "profitable across the relationship. Never route them for exit."))
 if suppressed_n:
-    findings.append(("measured", f"<b>{suppressed_n:,} customers</b> were set aside before any lever ran "
+    findings.append(("measured", f"<b>{suppressed_n:,} customers</b> were set aside before any strategy ran "
                                  "(hardship, accommodation, SCRA). Protected, not ignored."))
 rows = "".join(
     f'<div style="display:grid;grid-template-columns:146px 1fr;align-items:center;padding:15px 0;'

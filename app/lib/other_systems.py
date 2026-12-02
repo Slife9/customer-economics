@@ -7,7 +7,7 @@ from __future__ import annotations
 
 SYSTEMS = [
     ("Rewards system", "https://profitinsight-l1-rewards.streamlit.app",
-     "L1 Rewards Profitability: the unprofitable reward accounts and what each rewards lever is worth."),
+     "Rewards profitability: the unprofitable reward accounts and what each rewards strategy is worth."),
     ("Unused credit line system", "https://profitinsight-unused-lines.streamlit.app",
      "Which unused card lines cost money, and the four strategies to manage them."),
 ]

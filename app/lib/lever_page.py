@@ -29,6 +29,7 @@ import streamlit as st
 from app.lib import customer_workup as CW
 from app.lib import lever_ui as UI
 from app.lib import nav
+from app.lib import theme as T
 from engine.levers import assumptions as ASSUME
 
 K = "Masked Customer Number"
@@ -118,15 +119,15 @@ def contributions(spec: LeverSpec, result: dict, size) -> pd.DataFrame | None:
     if memo.get(("missing", spec.code)):
         st.info(f"Per-customer figures need a field this results bundle does not carry "
                 f"({memo[('missing', spec.code)]}). Re-export the bundle with the current "
-                f"engine to see them; the lever totals above are unaffected.")
+                f"engine to see them; the strategy totals above are unaffected.")
     return memo[key]
 
 
 # ---------------------------------------------------------------- sections 1-7
 
 def render_header(spec: LeverSpec, result: dict) -> None:
-    st.markdown(f"**What this lever does.** {spec.what_it_does}")
-    UI.page_link(nav.PLAYBOOK, label=f"{spec.code} in the Lever Playbook", icon="📖")
+    st.markdown(f"**What this strategy does.** {spec.what_it_does}")
+    UI.page_link(nav.PLAYBOOK, label=f"{T.strategy(spec.code)} in the Strategy playbook", icon="📖")
 
 
 def render_scope(spec: LeverSpec, result: dict) -> None:
@@ -139,7 +140,7 @@ def render_scope(spec: LeverSpec, result: dict) -> None:
     with c2:
         st.markdown("**Selection rules, in plain English**")
         for r in spec.scope_rules:
-            st.markdown(f"- {r}")
+            st.markdown(f"- {T.wording(r)}")
 
 
 def render_value(spec: LeverSpec, result: dict, size) -> None:
@@ -182,7 +183,7 @@ def render_assumptions(spec: LeverSpec, result: dict, size) -> None:
 def render_whatif(spec: LeverSpec, result: dict, size) -> None:
     st.subheader("What-if explorer")
     st.caption("⚠️ **Exploration only; does not change the configured assumptions.** Moves "
-               "recompute this lever with the engine's own valuation function, in this session only.")
+               "recompute this strategy with the engine's own valuation function, in this session only.")
     if not size.has_scenarios or not spec.sliders:
         st.caption("Not available for this result.")
         return
@@ -248,7 +249,7 @@ def render_calculation(spec: LeverSpec, result: dict, size) -> None:
         if not steps:
             st.caption("Not computable for this portfolio - see the value section for why.")
             return
-        st.dataframe(_steps_table(steps, "Component", "With this portfolio's numbers"),
+        st.dataframe(T.wording_frame(_steps_table(steps, "Component", "With this portfolio's numbers")),
                      hide_index=True, width="stretch")
         st.caption(f"Base total = sum of components = **${size.scenarios['base']['total_usd']:,.2f}**. "
                    f"Each row is computed by the engine; `audit/audit_lever_estimates.py` checks that "
@@ -295,28 +296,31 @@ def _joint_flags(hits: list) -> list:
     flags = []
     for (c1, a1), (c2, a2), why in JOINT_REVIEW:
         if c1 in have and c2 in have and (a1 is None or have[c1] == a1) and (a2 is None or have[c2] == a2):
-            flags.append(f"**{c1} + {c2}: review together.** {why}")
+            flags.append(f"**{T.strategy(c1)} + {T.strategy(c2)}: review together.** {why}")
     return flags
 
 
 def _rules_table(sr) -> None:
     if isinstance(sr, dict) and "rule_sets" in sr:
-        st.markdown(f"**Matched group:** `{sr['matched'] or 'none'}`")
+        st.markdown(f"**Matched group:** `{T.wording(sr['matched']) or 'none'}`")
         for name, rules in sr["rule_sets"].items():
             if name != sr["matched"]:
                 continue
-            st.dataframe(pd.DataFrame(rules).assign(met=lambda d: d["met"].map({True: "✅ met", False: "❌ not met"}))
+            st.dataframe(T.wording_frame(pd.DataFrame(rules))
+                         .assign(met=lambda d: d["met"].map({True: "✅ met", False: "❌ not met"}))
                          .rename(columns={"rule": "Rule", "threshold": "Threshold",
                                           "actual": "This customer", "met": "Result"}),
                          hide_index=True, width="stretch")
-        st.caption(sr.get("precedence", ""))
-        with st.expander("All rule sets for this lever, against this customer"):
+        st.caption(T.wording(sr.get("precedence", "")))
+        with st.expander("All rule sets for this strategy, against this customer"):
             for name, rules in sr["rule_sets"].items():
-                st.markdown(f"*{name}*")
-                st.dataframe(pd.DataFrame(rules).assign(met=lambda d: d["met"].map({True: "✅", False: "❌"})),
+                st.markdown(f"*{T.wording(name)}*")
+                st.dataframe(T.wording_frame(pd.DataFrame(rules))
+                             .assign(met=lambda d: d["met"].map({True: "✅", False: "❌"})),
                              hide_index=True, width="stretch")
     else:
-        st.dataframe(pd.DataFrame(sr).assign(met=lambda d: d["met"].map({True: "✅ met", False: "❌ not met"}))
+        st.dataframe(T.wording_frame(pd.DataFrame(sr))
+                     .assign(met=lambda d: d["met"].map({True: "✅ met", False: "❌ not met"}))
                      .rename(columns={"rule": "Rule", "threshold": "Threshold",
                                       "actual": "This customer", "met": "Result"}),
                      hide_index=True, width="stretch")
@@ -325,16 +329,16 @@ def _rules_table(sr) -> None:
 def _protections(spec: LeverSpec, result: dict, row) -> None:
     st.markdown("**Protections and gates**")
     items = ["✅ Not suppressed: no hardship, accommodation plan or SCRA flag (suppressed "
-             "customers never reach a lever)."]
+             "customers never reach a strategy)."]
     tenure_m = row.get("Customer Tenure Years", float("nan")) * 12
     if pd.notna(tenure_m) and tenure_m < 12:
         items.append(f"🛑 In the first year ({tenure_m:.0f} months): CARD Act blocks a rate "
-                     f"increase (L3 excludes the account).")
+                     f"increase (Value-based pricing excludes the account).")
     for n in spec.notices:
         items.append(f"📨 {n}")
     lever = result["levers"].get(spec.code)
     for g in getattr(lever, "gates", []) or []:
-        items.append(f"🔒 {g}")
+        items.append(f"🔒 {T.wording(g)}")
     items.append("⚖️ Fair lending: the recommendation must be consistent with how similar "
                  "customers are treated; see Governance & Fairness for the four-fifths tests.")
     for i in items:
@@ -348,7 +352,7 @@ def _limitations() -> None:
                 "and account tables are not in the bundle, so the Full Economic Workup's "
                 "Transaction Detail and per-activity cost breakdown show a notice instead. "
                 "Everything else is the same analysis the bundle was exported with"
-                + (f" ({meta.valuation_label})." if getattr(meta, "valuation_label", "") else "."))
+                + (f" ({T.wording(meta.valuation_label)})." if getattr(meta, "valuation_label", "") else "."))
     else:
         st.caption("Data: live engine run - every table is available.")
 
@@ -373,8 +377,8 @@ def _review_notes(spec: LeverSpec, cid: str, recommendation: str) -> None:
     notes = pd.DataFrame(st.session_state.get(REVIEW_KEY, []))
     if len(notes):
         mine = notes[notes["lever"] == spec.code]
-        st.dataframe(mine, hide_index=True, width="stretch")
-        st.download_button("Download review log (all levers, this session) as CSV",
+        st.dataframe(T.wording_frame(mine), hide_index=True, width="stretch")
+        st.download_button("Download review log (all strategies, this session) as CSV",
                            notes.to_csv(index=False), "review_notes.csv", "text/csv",
                            key=f"dl_notes_{spec.code}_{cid}")
         st.caption("Kept in this browser session only - not stored, shared or approved anywhere.")
@@ -384,14 +388,14 @@ def render_customer(spec: LeverSpec, result: dict, size, cid: str) -> None:
     supp = result["suppressed"].suppressed
     if cid in set(supp[K]):
         reason = supp.set_index(K).loc[cid, "suppression_reason"]
-        st.warning(f"**{cid} is a protected customer: {reason}.** Suppressed before any lever "
+        st.warning(f"**{cid} is a protected customer: {reason}.** Suppressed before any strategy "
                    f"runs - no recommendation, no action, regardless of their economics.")
         return
     rows = drill_rows(spec, result)
     hit = rows[rows[K] == cid]
     if not len(hit):
-        st.info(f"{cid} is not in {spec.code}'s population. Levers this customer does appear in: "
-                + (", ".join(f"{c} ({a})" for c, a in _other_levers(result, cid)) or "none") + ".")
+        st.info(f"{cid} is not in this strategy's population. Strategies this customer does appear in: "
+                + (", ".join(f"{T.strategy(c)} ({a})" for c, a in _other_levers(result, cid)) or "none") + ".")
         return
     row = hit.iloc[0]
     st.markdown(f"### {cid}")
@@ -404,7 +408,7 @@ def render_customer(spec: LeverSpec, result: dict, size, cid: str) -> None:
     st.markdown("**Why this customer is here**")
     _rules_table(spec.rules(row, result) if spec.rules else spec.module.selection_rules(row))
 
-    st.markdown(f"**Recommended action:** `{row['action']}` - {row.get('reason', '')}")
+    st.markdown(f"**Recommended action:** `{row['action']}` - {T.wording(row.get('reason', ''))}")
     if spec.change:
         a = size.assumptions_used
         if not a:
@@ -427,15 +431,15 @@ def render_customer(spec: LeverSpec, result: dict, size, cid: str) -> None:
             st.info(f"This customer's trace needs a field this results bundle does not carry "
                     f"({e}). Re-export the bundle with the current engine.")
     if trace is not None:
-        st.dataframe(_steps_table(trace, "Step", "With this customer's inputs"),
+        st.dataframe(T.wording_frame(_steps_table(trace, "Step", "With this customer's inputs")),
                      hide_index=True, width="stretch")
     elif not size.has_scenarios:
         UI.pre_rebuild_notice(size)
 
     hits = _other_levers(result, cid)
-    st.markdown("**Other levers this customer appears in**")
+    st.markdown("**Other strategies this customer appears in**")
     others = [(c, a) for c, a in hits if c != spec.code]
-    st.markdown(", ".join(f"`{c}` {a}" for c, a in others) if others else "None.")
+    st.markdown(", ".join(f"{T.strategy(c)}: `{a}`" for c, a in others) if others else "None.")
     for f in _joint_flags(hits):
         st.warning(f)
 
@@ -458,7 +462,7 @@ def render_drilldown(spec: LeverSpec, result: dict) -> None:
         "Score band": rows.get("Credit Score Band").astype(str) if "Credit Score Band" in rows else None,
         "CEV band": rows.get("cev_band").astype(str) if "cev_band" in rows else None,
         "Recommended action": rows["action"],
-        "Reason": rows.get("reason"),
+        "Reason": rows.get("reason").map(T.wording) if "reason" in rows else None,
     })
     if contrib is not None:
         table["Expected contribution (base)"] = contrib["total"].to_numpy()
@@ -467,7 +471,7 @@ def render_drilldown(spec: LeverSpec, result: dict) -> None:
 
     st.subheader("Worklist")
     if not spec.per_customer:
-        st.caption("This lever is valued at channel level - there is no per-customer "
+        st.caption("This strategy is valued at channel level - there is no per-customer "
                    "contribution figure; the selected customer's inputs are shown against "
                    "the channel averages instead.")
     f1, f2, f3 = st.columns(3)
@@ -508,7 +512,7 @@ def render_drilldown(spec: LeverSpec, result: dict) -> None:
         sort = st.selectbox("Sort by", sort_opts, key=f"dd_sort_{spec.code}")
         col = sort.rsplit(",", 1)[0]
         view = view.sort_values(col, ascending=sort.endswith("low to high"))
-    st.caption(f"Showing **{len(view):,}** of {len(table):,} customers in {spec.code}'s worklist.")
+    st.caption(f"Showing **{len(view):,}** of {len(table):,} customers on this strategy's worklist.")
     fmt = {c: "${:,.2f}" for c in ("Expected contribution (base)",) if c in view.columns}
     st.dataframe(view.style.format(fmt) if len(view) <= 5000 else view,
                  hide_index=True, width="stretch", height=360)

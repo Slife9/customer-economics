@@ -57,7 +57,7 @@ def render(result: dict):
 
     st.divider()
     st.subheader("By acquisition channel")
-    st.caption("Complements the Channel Quality Review lever (L6): L6 ranks channels by net "
+    st.caption("Complements the Acquisition channel review strategy, which ranks channels by net "
               "customer value after CAC; this shows what share of each channel's own cohort "
               "has actually earned its acquisition cost back, and how long that took.")
     by_channel = C.cac_by_channel_table(cv)

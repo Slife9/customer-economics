@@ -94,8 +94,8 @@ SPEC = LP.LeverSpec(
     notices=["No customer notice: a budget decision, no customer contact."],
 )
 
-st.set_page_config(page_title="L6 Channel Quality", page_icon="🧭", layout="wide")
-st.title("🧭 L6 Channel Quality Review")
+st.set_page_config(page_title="Acquisition channel review", page_icon="🧭", layout="wide")
+st.title("🧭 Acquisition channel review")
 result = UI.require_result()
 
 tab_value, tab_cac, tab_dd = st.tabs(

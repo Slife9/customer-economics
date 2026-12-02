@@ -9,6 +9,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from app.lib import lever_page as LP  # noqa: E402
 from app.lib import lever_ui as UI  # noqa: E402
+from app.lib import theme as T  # noqa: E402
 from engine.levers import assumptions as ASSUME  # noqa: E402
 from engine.levers import l4_cost_to_serve as L4  # noqa: E402
 
@@ -33,7 +34,7 @@ def _extras(size, result):
     if bridge:
         st.markdown("**Correction bridge** - from the pre-rebuild system figure to the corrected "
                     "year-1 value, one correction at a time (base scenario)")
-        st.dataframe(pd.DataFrame(bridge).rename(columns={
+        st.dataframe(T.wording_frame(pd.DataFrame(bridge)).rename(columns={
             "step": "Step", "what": "What changes", "value": "Running figure"}).style.format(
             {"Running figure": "${:,.0f}"}), hide_index=True, width="stretch")
     st_ = ex["staffing_step"]
@@ -42,7 +43,7 @@ def _extras(size, result):
         f"{st_['monthly_calls_before']:,.0f}/month before → {st_['monthly_calls_after']:,.0f}/month "
         f"after (base). Fixed capacity cost {UI_money(st_['fixed_cost_monthly_before_usd'])} → "
         f"{UI_money(st_['fixed_cost_monthly_after_usd'])} a month: annual step saving "
-        f"**{UI_money(st_['annual_step_saving_usd'])}**. {st_['note']}")
+        f"**{UI_money(st_['annual_step_saving_usd'])}**. {T.wording(st_['note'])}")
     st.caption("Unit costs: " + ", ".join(f"{k} ${v:.2f} ({inp['unit_cost_sources'][k]})"
                                           for k, v in inp["unit_costs"].items()) + ".")
 
@@ -77,7 +78,7 @@ SPEC = LP.LeverSpec(
     scope_rules=[
         "**Self-service:** at least 3 avoidable calls (billing, rewards, rate) in the data window.",
         "**Digital statements:** at least 6 paper statements in the data window.",
-        "**Review:** below-cost relationships routed to L4 because servicing cost they caused dominates.",
+        "**Review:** below-cost relationships routed to this strategy because servicing cost they caused dominates.",
         "Valuation uses only the **trailing 12 cycles** of each customer's activity.",
     ],
     regulation=[
@@ -97,8 +98,8 @@ SPEC = LP.LeverSpec(
     notices=["No customer notice for self-service steering; e-statements need E-SIGN consent."],
 )
 
-st.set_page_config(page_title="L4 Cost to Serve", page_icon="⚙️", layout="wide")
-st.title("⚙️ L4 Cost-to-Serve Migration")
+st.set_page_config(page_title="Lower-cost servicing", page_icon="⚙️", layout="wide")
+st.title("⚙️ Lower-cost servicing")
 result = UI.require_result()
 tab_value, tab_dd = st.tabs(["Overview & value", "Customer drill-down"])
 with tab_value:

@@ -6,14 +6,14 @@ live numbers; this page explains the machinery underneath them.
 from __future__ import annotations
 import streamlit as st
 
-st.set_page_config(page_title="Lever Playbook", page_icon="📖", layout="wide")
-st.title("📖 Lever Playbook")
-st.caption("How each lever thinks, why it's built that way, and how it maps "
+st.set_page_config(page_title="Strategy playbook", page_icon="📖", layout="wide")
+st.title("📖 Strategy playbook")
+st.caption("How each strategy thinks, why it's built that way, and how it maps "
           "to real US banking practice. This page doesn't depend on any "
           "uploaded data — it's the reference, not the report.")
 
 st.divider()
-st.header("Core concepts, before the six levers")
+st.header("Core concepts, before the six strategies")
 
 with st.expander("What does 'net economic profit' actually mean?", expanded=True):
     st.markdown("""
@@ -35,9 +35,9 @@ with st.expander("Why does suppression happen before anything else?"):
     st.markdown("""
 Customers in **hardship, on an accommodation plan, or covered by SCRA**
 (the Servicemembers Civil Relief Act) are removed from the population
-**before** any lever, any score, or any routing decision touches the data —
+**before** any strategy, any score, or any routing decision touches the data —
 not flagged and reviewed afterward. This is enforced in the code itself: a
-lever physically cannot receive a customer list that hasn't been through
+strategy physically cannot receive a customer list that hasn't been through
 suppression first.
 
 The reasoning: a customer in genuine financial difficulty often *does*
@@ -47,9 +47,9 @@ away. Treating vulnerability as a cost-cutting opportunity is exactly the
 kind of finding this system is built to never produce.
 """)
 
-with st.expander("How is each lever valued, and what does 'assumption-based' mean?"):
+with st.expander("How is each strategy valued, and what does 'assumption-based' mean?"):
     st.markdown("""
-Every lever (except L5) is valued as a **low / base / high** range, built
+Every strategy (except retention targeting) is valued as a **low / base / high** range, built
 from named components. Each component carries two labels:
 
 - **Value type** — what kind of money it is: a cost saving, revenue,
@@ -63,22 +63,22 @@ from named components. Each component carries two labels:
     never tried on them (would they accept a fee? use a higher line? stay
     after a call?). These response rates are stated openly in one
     configuration file, never hidden in code, and the low/high range shows
-    how much the answer moves with them. Any lever with an assumption-based
+    how much the answer moves with them. Any strategy with an assumption-based
     component is marked **pilot required**.
 
-**L5 (retention) is never priced.** Its value at risk is a fact; what
+**Retention targeting is never priced.** Its value at risk is a fact; what
 outreach would keep is shown only as a conditional estimate with a
 break-even test, and it is never added to a portfolio total.
 
 The only way to turn an assumption into a measured number is to run the
 test: a **champion/challenger pilot**, where a small group gets the new
 treatment and a control group doesn't, and you measure the real difference.
-The full method per lever is in `docs/LEVER_METHODOLOGY.md`.
+The full method per strategy is in `docs/LEVER_METHODOLOGY.md`.
 """)
 
 with st.expander("What do 'Fast', 'Slow', and 'Pilot required' mean?"):
     st.markdown("""
-This is about how soon a lever could realistically go into production — not
+This is about how soon a strategy could realistically go into production — not
 how good the finding is.
 
 - **Fast** — no customer contact is needed, or if there is, no mandatory
@@ -92,19 +92,19 @@ how good the finding is.
   treatment that's never been tried. The only responsible path is a small
   controlled test before scaling anything.
 
-**Why sequence by this instead of by lever number:** the fast levers prove
+**Why sequence by speed:** the fast strategies prove
 real, verified savings within a quarter with almost no friction, which is
 exactly the track record that makes it easier to get sign-off later for the
-slower, higher-permission levers. Starting with the slowest lever first is
+slower, higher-permission strategies. Starting with the slowest strategy first is
 faster on paper and stalls in legal review in practice.
 """)
 
 st.divider()
-st.header("The six levers")
+st.header("The six strategies")
 
 LEVERS = [
     {
-        "code": "L4", "icon": "⚙️", "name": "Cost-to-Serve Migration",
+        "code": "L4", "icon": "⚙️", "name": "Lower-cost servicing",
         "speed": "Fast", "gate": "None",
         "problem": "Some customers generate avoidable servicing cost - calls "
                   "that a self-service option could have handled, paper "
@@ -128,17 +128,17 @@ LEVERS = [
                        "their account terms changes.",
         "analog": "Every large bank runs 'digital deflection' programs for "
                  "exactly this reason - it's usually the single largest, "
-                 "fastest-to-prove cost lever in retail banking.",
+                 "fastest-to-prove cost strategy in retail banking.",
     },
     {
-        "code": "L2", "icon": "📈", "name": "Credit Lines & Unused-Line Cost",
+        "code": "L2", "icon": "📈", "name": "Credit line management",
         "speed": "Fast (decreases) / Moderate (increases)",
         "gate": "Reg B adverse action notice on any decrease",
         "problem": "A credit line can be wrong in either direction: far more "
                   "than a customer will ever use (unnecessary risk exposure "
                   "we don't need to carry), or too tight for a customer who "
                   "would spend more given room.",
-        "population": "This is the lever with the most domain nuance built "
+        "population": "This is the strategy with the most domain nuance built "
                       "in, because a single month's utilization snapshot "
                       "lies: a disciplined customer who spends heavily and "
                       "pays to zero every month looks identical to a "
@@ -176,7 +176,7 @@ LEVERS = [
                  "would actually build this internally.",
     },
     {
-        "code": "L6", "icon": "🧭", "name": "Channel Quality Review",
+        "code": "L6", "icon": "🧭", "name": "Acquisition channel review",
         "speed": "Fast", "gate": "None",
         "problem": "Not every acquisition channel brings in equally valuable "
                   "customers - a channel can look cheap per account and "
@@ -203,7 +203,7 @@ LEVERS = [
                  "alone) is the upgrade most teams haven't made yet.",
     },
     {
-        "code": "L1", "icon": "🎁", "name": "Rewards & Promo Economics",
+        "code": "L1", "icon": "🎁", "name": "Rewards and promotions review",
         "speed": "Slow", "gate": "Reg Z: 45 days notice + right to reject",
         "problem": "Some customers take out more reward value every year "
                   "than the relationship earns back - and the strongest "
@@ -233,7 +233,7 @@ LEVERS = [
                  "makes a healthy premium program look broken.",
     },
     {
-        "code": "L5", "icon": "🛟", "name": "Retention Targeting",
+        "code": "L5", "icon": "🛟", "name": "Retention targeting",
         "speed": "Pilot required",
         "gate": "None to flag risk; a pilot before acting on it",
         "problem": "Retention budget is a scarce resource and should go to "
@@ -261,7 +261,7 @@ LEVERS = [
                  "test has actually measured one.",
     },
     {
-        "code": "L3", "icon": "💲", "name": "Value-Based Pricing",
+        "code": "L3", "icon": "💲", "name": "Value-based pricing",
         "speed": "Slowest",
         "gate": "CARD Act (no year-1 increase, new-transactions-only, 45 "
                "days notice) + fair lending review + a pilot",
@@ -282,7 +282,7 @@ LEVERS = [
                   "notice. Pay-in-full customers are flagged but not targeted; first-"
                   "year accounts are excluded. A steady-state figure shows the value "
                   "once all balances turn over.",
-        "gate_detail": "The most regulated lever here: CARD Act bars any "
+        "gate_detail": "The most regulated strategy here: CARD Act bars any "
                        "rate increase in a customer's first year, requires "
                        "45 days' notice, applies only to future charges "
                        "(never the existing balance), and needs a fair "
@@ -294,7 +294,7 @@ LEVERS = [
 ]
 
 for lever in LEVERS:
-    with st.expander(f"{lever['icon']}  **{lever['code']} — {lever['name']}**  "
+    with st.expander(f"{lever['icon']}  **{lever['name']}**  "
                      f"·  {lever['speed']}", expanded=False):
         st.markdown(f"**The problem it solves:** {lever['problem']}")
         st.markdown(f"**Who ends up in scope:** {lever['population']}")
@@ -304,5 +304,5 @@ for lever in LEVERS:
 
 st.divider()
 st.caption("For this quarter's actual numbers against these definitions, see "
-          "**Strategy Overview** and each lever's own page. This page is the "
+          "**Strategies** and each strategy's own page. This page is the "
           "reference; those pages are the report.")

@@ -106,7 +106,7 @@ def routing_bar(routing_summary: pd.DataFrame) -> go.Figure:
     df = routing_summary.reset_index()
     colors = [LEVER_COLORS.get(r, COLORS["neutral"]) for r in df["routed_lever"]]
     fig = go.Figure(go.Bar(
-        x=df["routed_lever"], y=df["total_loss"], marker_color=colors,
+        x=[T.strategy(r) for r in df["routed_lever"]], y=df["total_loss"], marker_color=colors,
         text=[f"${v:,.0f}<br>{n} customers" for v, n in zip(df["total_loss"], df["customers"])],
         textposition="outside"))
     fig.update_layout(title="Below-Cost Loss, Routed by Dominant Cause",
@@ -150,9 +150,9 @@ def gate_chart(gate_report: pd.DataFrame) -> go.Figure:
     df = gate_report[gate_report["lever"] != "DEFECTS"].copy()
     status_color = {"PASS": "#16a34a", "FAIL": "#dc2626", "INCONCLUSIVE": "#94a3b8"}
     fig = go.Figure()
-    fig.add_trace(go.Bar(name="Driver ratio (control/demo)", x=df["lever"],
+    fig.add_trace(go.Bar(name="Driver ratio (control/demo)", x=[T.wording(l) for l in df["lever"]],
                          y=df["driver_ratio"], marker_color="#94a3b8"))
-    fig.add_trace(go.Bar(name="Value ratio (control/demo)", x=df["lever"],
+    fig.add_trace(go.Bar(name="Value ratio (control/demo)", x=[T.wording(l) for l in df["lever"]],
                          y=df["value_ratio"],
                          marker_color=[status_color.get(s, "#94a3b8") for s in df["status"]]))
     fig.add_hline(y=1.0, line_dash="dot", line_color="#334155")
@@ -339,11 +339,11 @@ def leakage_bar(leakage_df: pd.DataFrame) -> go.Figure:
     df.loc[df["kind"] == "Unpriced context", "value"] = df["unpriced_context_usd"].fillna(0.0)
     colors = [LEVER_COLORS.get(l, COLORS["neutral"]) for l in df["lever"]]
     patterns = ["" if k == "Priced" else "/" for k in df["kind"]]
-    fig = go.Figure(go.Bar(x=df["lever"], y=df["value"], marker_color=colors,
+    fig = go.Figure(go.Bar(x=[T.strategy(l) for l in df["lever"]], y=df["value"], marker_color=colors,
                           marker_pattern_shape=patterns,
                           text=[f"${v:,.0f}<br>{k}" for v, k in zip(df["value"], df["kind"])],
                           textposition="outside"))
-    fig.update_layout(title="Value by Lever (solid = priced, hatched = unpriced context only)",
+    fig.update_layout(title="Value by Strategy (solid = priced, hatched = unpriced context only)",
                       yaxis_title="USD / year", height=T.fs(420), margin=dict(t=60, b=20))
     return fig
 

@@ -19,16 +19,16 @@ def plain_reason(lever, reason) -> tuple[str, str]:
     """The routing decision in plain words: (title, sentence). Reads the
     engine's own reason (engine/core/routing.py), so nothing is re-derived."""
     if T.is_na(lever):
-        return "No lever needed", "This customer is not below cost, so no lever is recommended."
+        return "No strategy needed", "This customer is not below cost, so no strategy is recommended."
     reason = "" if T.is_na(reason) else str(reason)
     if lever == "STRUCTURAL":
         m = re.search(r"exceeds (\d+%).*largest: (.+?) at (\d+%)", reason)
         if m:
             return ("No single fixable cost",
                     f"No cost line is more than {m[1]} of this customer's cost (the largest, "
-                    f"{FRIENDLY.get(m[2], m[2]).lower()}, is {m[3]}), so no lever fixes it.")
-        return "No single fixable cost", reason
-    title = f"Route to {T.strategy(lever).lower()} ({lever})"
+                    f"{FRIENDLY.get(m[2], m[2]).lower()}, is {m[3]}), so no single strategy fixes it.")
+        return "No single fixable cost", T.wording(reason)
+    title = f"Route to {T.strategy(lever).lower()}"
     m = re.match(r"credit-cost dominant \((\d+%)\), priced in line with peers", reason)
     if m:
         return title, (f"Credit loss is {m[1]} of this customer's cost and pricing is in line with peers, so "
@@ -41,7 +41,7 @@ def plain_reason(lever, reason) -> tuple[str, str]:
     m = re.match(r"(.+?) dominant at (\d+%) of total cost", reason)
     if m:
         return title, f"{FRIENDLY.get(m[1], m[1])} is {m[2]} of this customer's cost."
-    return title, reason
+    return title, T.wording(reason)
 
 
 def render(cv: pd.DataFrame, customer_id: str) -> None:

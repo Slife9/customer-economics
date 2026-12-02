@@ -18,7 +18,8 @@ ABOUT = {
     "L6": "Acquisition channels ranked by the value they produce, net of cost to acquire.",
 }
 
-T.heading("Levers", "Six levers, each with its business case, assumptions, regulation and customer list.",
+T.heading("Strategies", "Six strategies, each with its business case, assumptions, regulation and "
+          "customer list.",
           legend=None)
 result = T.require_result()
 routing = result["routing_summary"]
@@ -42,19 +43,19 @@ for row in (codes[:3], codes[3:]):
                   f"{T.short(routing.loc[code, 'total_loss'])} a year" if code in routing.index
                   else "No below-cost customers routed here")
         with col, T.card(f"lever_{code}"):
-            T.html(f'<div class="pi-card-title">{code} {T.LEVER_NAMES[code][0]}</div>'
+            T.html(f'<div class="pi-card-title">{T.strategy(code)}</div>'
                     f'<div class="pi-card-sub">{ABOUT[code]}</div>'
                     f'<div style="font-size:20px;font-weight:700;color:{T.NAVY};margin-top:14px">'
                     f'{value_line(code)}</div>'
                     f'<div class="pi-note" style="margin-top:4px">{len(worklists[code]):,} customers on the '
                     f'worklist. {routed}.</div>')
-            UI.page_link(path, label=f"Open the {code} page")
+            UI.page_link(path, label=f"Open the {T.strategy(code)} page")
 
 T.html('<div class="pi-section">More</div>')
 for col, (path, label, about) in zip(st.columns(4, gap="small"), [
         (nav.GOVERNANCE, "Governance & fairness", "The four-fifths fairness test and the negative-control gate."),
         (nav.DOWNLOADS, "Downloads", "Worklists and results as files."),
-        (nav.PLAYBOOK, "Lever playbook", "How each lever works, in plain language."),
+        (nav.PLAYBOOK, "Strategy playbook", "How each strategy works, in plain language."),
         (nav.LOAD_DATA, "Load another portfolio", "Upload a portfolio or a pre-computed results bundle.")]):
     with col, T.card(f"more_{label[:4].lower()}"):
         T.html(f'<div class="pi-card-title">{label}</div><div class="pi-card-sub">{about}</div>')

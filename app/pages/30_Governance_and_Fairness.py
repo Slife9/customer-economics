@@ -6,6 +6,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from app.lib import charts as C
+from app.lib import theme as T
 from app.lib.sections import ml_credit_limit
 
 st.set_page_config(page_title="Governance & Fairness", page_icon="🛡️", layout="wide")
@@ -27,23 +28,23 @@ if "gate_report" in st.session_state:
     badge = "✅" if defect_row["status"] == "PASS" else "❌"
     st.markdown(f"{badge} **Planted defects in the control:** {defect_row['detail']}")
 
-    st.dataframe(gate_report, width="stretch")
+    st.dataframe(T.wording_frame(gate_report), width="stretch")
 
     st.markdown("""
-**How to read this:** each lever's mechanism-varied test compares how much a
-lever's driver (the portfolio quantity it claims to act on) fell in the
-negative control against how much the lever's priced value fell. A lever
+**How to read this:** each strategy's mechanism-varied test compares how much a
+strategy's driver (the portfolio quantity it claims to act on) fell in the
+negative control against how much the strategy's priced value fell. A strategy
 **passes** if value fell at least as fast as its driver — evidence the
-finding tracks its cause rather than firing regardless. A lever the control
+finding tracks its cause rather than firing regardless. A strategy the control
 doesn't vary the mechanism for is reported **inconclusive**, not a pass.
     """)
     for _, r in gate_report.iterrows():
         icon = {"PASS": "✅", "FAIL": "❌", "INCONCLUSIVE": "⚪"}[r["status"]]
-        st.markdown(f"{icon} **{r['lever']}** — {r['detail']}")
+        st.markdown(f"{icon} **{T.wording(r['lever'])}** — {T.wording(r['detail'])}")
 else:
     st.info("No negative-control gate for this run — neither the hosted app's "
            "live-upload path nor its bundled sample currently run one. It's "
-           "the strongest available evidence that a lever's finding tracks "
+           "the strongest available evidence that a strategy's finding tracks "
            "its real cause rather than the generator that produced the demo "
            "data. To see it: export a results bundle locally with "
            "`python -m engine.export_bundle --data <dir> --compare-to "
@@ -56,7 +57,7 @@ st.subheader("Fairness — four-fifths test")
 st.caption(fairness["proxy_method"])
 
 tab1, tab2 = st.tabs(["Score fairness (who gets a high value band)",
-                     "Treatment fairness (who gets a lever action)"])
+                     "Treatment fairness (who gets a strategy action)"])
 with tab1:
     if fairness["score_any_failure"]:
         st.error("⚠️ At least one geography group fails the four-fifths test on "
@@ -71,7 +72,7 @@ with tab1:
 with tab2:
     if fairness["treatment_any_failure"]:
         st.error("⚠️ At least one geography group fails the four-fifths test on "
-                 "the TREATMENT — who actually receives a lever action. A score "
+                 "the TREATMENT — who actually receives a strategy action. A score "
                  "can pass while the treatment built on it fails, and the "
                  "treatment is what a customer experiences.")
     else:
@@ -95,7 +96,7 @@ supp = result["suppressed"].suppressed
 if len(supp):
     reason_counts = supp["suppression_reason"].value_counts()
     st.bar_chart(reason_counts)
-    st.caption(f"{len(supp):,} customers suppressed before any lever ran — "
+    st.caption(f"{len(supp):,} customers suppressed before any strategy ran — "
               f"never flagged, never scored, never actioned.")
 else:
     st.caption("No customers were suppressed in this portfolio.")

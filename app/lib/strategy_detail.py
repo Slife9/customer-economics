@@ -137,7 +137,7 @@ def why(code: str, r: pd.Series, wrow: pd.Series | None) -> str:
         if m:
             return (f"{rule} For this customer the largest cost is {CD.FRIENDLY.get(m[1], m[1]).lower()} "
                     f"at {m[2]}, and no strategy targets that cost for a single customer.")
-        return f"{rule} {reason}"
+        return f"{rule} {T.wording(reason)}"
     m = re.match(r"credit-cost dominant \((\d+%)\), priced in line with peers", reason)
     if m:
         return (f"{rule} Credit loss is {m[1]} of this customer's cost, and their rate is in line with "
@@ -153,7 +153,7 @@ def why(code: str, r: pd.Series, wrow: pd.Series | None) -> str:
     if m:
         what = CD.FRIENDLY.get(m[1], m[1])
         return f"{rule} {what} is {m[2]} of this customer's cost, the largest single cost line."
-    return f"{rule} {reason}"
+    return f"{rule} {T.wording(reason)}"
 
 
 def fix(code: str, r: pd.Series, wrow: pd.Series | None, result: dict) -> str:
@@ -226,7 +226,7 @@ def fix(code: str, r: pd.Series, wrow: pd.Series | None, result: dict) -> str:
                 f"crosses the self-service or e-statement thresholds ({calls} avoidable calls, {paper} paper "
                 "statements over the data window). The account needs a servicing review to find what is "
                 "driving the contacts." + recent)
-    return str(wrow.get("reason", ""))
+    return T.wording(str(wrow.get("reason", "")))
 
 
 def steps(code: str, r: pd.Series, wrow: pd.Series | None) -> list[str]:
@@ -274,7 +274,7 @@ def steps(code: str, r: pd.Series, wrow: pd.Series | None) -> list[str]:
                 "Check who is raised against the fair-lending tests on Governance & fairness."]
     if action == "REACTIVATION_CAMPAIGN":
         tactics = str(wrow.get("suggested_engagement_tactics", "") or "")
-        return [t.strip() for t in tactics.split(";") if t.strip()] or ["Run a reactivation campaign."]
+        return [T.wording(t.strip()) for t in tactics.split(";") if t.strip()] or ["Run a reactivation campaign."]
     if action == "REPRICE_TO_PEER_MEDIAN":
         return ["Confirm the account is past its first year (Reg Z, 12 CFR 1026.55).",
                 f"Send a {int(wrow.get('notice_days_required', 45))}-day change-in-terms notice "

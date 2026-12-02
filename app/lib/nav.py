@@ -26,12 +26,12 @@ DOWNLOADS = "pages/40_Downloads.py"
 # code -> (path, title, icon, url path). A lever is listed only once its page
 # exists, so the Levers page never shows a placeholder.
 LEVER_PAGES = {
-    "L1": ("pages/31_L1_Rewards.py", "L1 Rewards & Promo Economics", "🎁", "l1-rewards"),
-    "L2": ("pages/32_L2_Credit_Lines.py", "L2 Credit Lines & Unused-Line Cost", "📈", "l2-credit-lines"),
-    "L3": ("pages/33_L3_Pricing.py", "L3 Value-Based Pricing", "💲", "l3-pricing"),
-    "L4": ("pages/34_L4_Cost_to_Serve.py", "L4 Cost-to-Serve Migration", "⚙️", "l4-cost-to-serve"),
-    "L5": ("pages/35_L5_Retention.py", "L5 Retention Targeting", "🛟", "l5-retention"),
-    "L6": ("pages/36_L6_Channel_Quality.py", "L6 Channel Quality Review", "🧭", "l6-channel-quality"),
+    "L1": ("pages/31_L1_Rewards.py", "Rewards and promotions review", "🎁", "rewards-and-promotions-review"),
+    "L2": ("pages/32_L2_Credit_Lines.py", "Credit line management", "📈", "credit-line-management"),
+    "L3": ("pages/33_L3_Pricing.py", "Value-based pricing", "💲", "value-based-pricing"),
+    "L4": ("pages/34_L4_Cost_to_Serve.py", "Lower-cost servicing", "⚙️", "lower-cost-servicing"),
+    "L5": ("pages/35_L5_Retention.py", "Retention targeting", "🛟", "retention-targeting"),
+    "L6": ("pages/36_L6_Channel_Quality.py", "Acquisition channel review", "🧭", "acquisition-channel-review"),
 }
 BUILT_LEVER_PAGES = ("L1", "L2", "L3", "L4", "L5", "L6")
 
@@ -53,10 +53,10 @@ def pages() -> dict[str, st.Page]:
         HOME: st.Page(HOME, title="Executive summary", default=True),
         PORTFOLIO_ECONOMICS: st.Page(PORTFOLIO_ECONOMICS, title="Portfolio economics",
                                      url_path="portfolio-economics"),
-        LEVERS: st.Page(LEVERS, title="Levers", url_path="levers"),
+        LEVERS: st.Page(LEVERS, title="Strategies", url_path="strategies"),
         GOVERNANCE: st.Page(GOVERNANCE, title="Governance & fairness", url_path="governance-and-fairness"),
         DOWNLOADS: st.Page(DOWNLOADS, title="Downloads", url_path="downloads"),
-        PLAYBOOK: st.Page(PLAYBOOK, title="Lever playbook", url_path="lever-playbook"),
+        PLAYBOOK: st.Page(PLAYBOOK, title="Strategy playbook", url_path="strategy-playbook"),
         LOAD_DATA: st.Page(LOAD_DATA, title="Load data", url_path="load-data"),
     }
     for code, (path, title, icon, url) in LEVER_PAGES.items():
