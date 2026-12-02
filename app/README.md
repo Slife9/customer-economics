@@ -67,9 +67,10 @@ runs the (hidden) navigation from `app/lib/nav.py`.
   "Where to look next" built from this run's findings.
 - **Portfolio economics** (mock-up page 2) — the three measured rates, product
   mix, products held, product ownership vs. profitability, value by segment,
-  average NEP by credit score band, the single-customer drill-down ("Why is
-  this customer profitable or unprofitable?") and the first rows of the
-  customer economics table.
+  average NEP by credit score band and the first rows of the customer
+  economics table. Clicking a customer ID in the table (here or on the
+  Customer table page) opens "Why is this customer profitable or
+  unprofitable?" for that customer in a pop-up (`app/lib/customer_detail.py`).
 - **Strategy overview** — all six levers at a glance with base value and
   low–high range, the sequencing roadmap, and a customer lookup across every
   lever. (Not yet in the mock-up; shown in the new header and colours.)

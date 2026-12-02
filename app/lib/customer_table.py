@@ -10,7 +10,7 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
-from app.lib import theme as T
+from app.lib import customer_detail as CD, theme as T
 
 ALL = "All"
 NOT_ROUTED = "Not routed"
@@ -50,26 +50,44 @@ def filters(cv: pd.DataFrame, key: str) -> pd.DataFrame:
 
 
 def showing(n: int, total: int) -> None:
-    st.html(f'<div class="pi-note">Showing {n:,} of {total:,} customers, largest loss first</div>')
+    st.html(f'<div class="pi-note">Showing {n:,} of {total:,} customers, largest loss first. '
+            "Click a customer ID to see why that customer is profitable or unprofitable.</div>")
 
 
-def table(rows: pd.DataFrame) -> None:
+# Column widths as in the mock-up: Customer ID, then the other five.
+ID_WIDTH = 15.7
+REST = "17.4fr 18.2fr 13.7fr 13.1fr 21.9fr"
+
+
+def table(rows: pd.DataFrame, cv: pd.DataFrame, key: str) -> None:
+    """The table, one row per customer. Each customer ID is a button that
+    opens the customer's details (app/lib/customer_detail.py)."""
     def band_pill(b):
         fill, ink = T.VALUE_BAND_PILL.get(b, (T.TINT, T.INK))
         return (f'<span class="pi-pill" style="background:{fill};border-color:{fill};color:{ink};'
                 f'font-size:12px;padding:3px 8px">{escape(b)}</span>')
 
-    body = "".join(
-        f'<tr><td class="id">{escape(str(r["Masked Customer Number"]))}</td><td>{escape(str(r["Segment"]))}</td>'
-        f'<td>{T.band_label(r["Credit Score Band"])}</td><td>{band_pill(str(r["cev_band"]))}</td>'
-        f'<td>{"" if T.is_na(r["routed_lever"]) else escape(str(r["routed_lever"]))}</td>'
-        f'<td class="r {"neg" if r["trailing_12m_net_economic_profit"] < 0 else "pos"}">'
-        f'{T.whole(r["trailing_12m_net_economic_profit"])}</td></tr>'
-        for _, r in rows.iterrows())
-    if not body:
-        body = '<tr><td colspan="6" style="color:#5e5e62">No customers match these filters.</td></tr>'
-    st.html('<table class="pi-table"><colgroup><col style="width:15.7%"><col style="width:17.4%">'
-            '<col style="width:18.2%"><col style="width:13.7%"><col style="width:13.1%"><col></colgroup>'
-            '<thead><tr><th>Customer ID</th><th>Segment</th><th>Credit score band</th><th>Value band</th>'
-            '<th>Routed lever</th><th class="r">Net profit, 12 months</th></tr></thead>'
-            f'<tbody>{body}</tbody></table>')
+    def cells(values: list[str]) -> str:
+        return (f'<div class="pi-trow" style="grid-template-columns:{REST}">'
+                + "".join(f"<div>{v}</div>" for v in values) + "</div>")
+
+    with st.container(key=f"pi_ctable_{key}"):
+        with st.container(key=f"pi_cthead_{key}"):
+            a, b = st.columns([ID_WIDTH, 100 - ID_WIDTH], gap="small", vertical_alignment="center")
+            a.html('<div class="pi-th">Customer ID</div>')
+            b.html(cells([f'<span class="pi-th">{h}</span>' for h in
+                          ("Segment", "Credit score band", "Value band", "Routed lever", "Net profit, 12 months")]))
+        if rows.empty:
+            st.html('<div class="pi-note" style="padding:11px 14px">No customers match these filters.</div>')
+        for _, r in rows.iterrows():
+            cid = str(r["Masked Customer Number"])
+            nep = r["trailing_12m_net_economic_profit"]
+            with st.container(key=f"pi_ctrow_{key}_{cid}"):
+                a, b = st.columns([ID_WIDTH, 100 - ID_WIDTH], gap="small", vertical_alignment="center")
+                if a.button(cid, key=f"{key}_open_{cid}", type="tertiary",
+                            help="See why this customer is profitable or unprofitable"):
+                    CD.open_dialog(cv, cid)
+                b.html(cells([escape(str(r["Segment"])), T.band_label(r["Credit Score Band"]),
+                              band_pill(str(r["cev_band"])),
+                              "" if T.is_na(r["routed_lever"]) else escape(str(r["routed_lever"])),
+                              f'<span class="{"neg" if nep < 0 else "pos"}">{T.whole(nep)}</span>']))

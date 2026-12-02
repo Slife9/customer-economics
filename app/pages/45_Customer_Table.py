@@ -21,7 +21,7 @@ info, pick = st.columns([4, 1], vertical_alignment="bottom")
 with info:
     CT.showing(len(shown), len(cv))
 page = pick.number_input(f"Page (of {pages:,})", min_value=1, max_value=pages, value=1, step=1, key="ct_page")
-CT.table(shown.iloc[(page - 1) * PER_PAGE: page * PER_PAGE])
+CT.table(shown.iloc[(page - 1) * PER_PAGE: page * PER_PAGE], cv, "ct")
 st.download_button("Download these customers (CSV)",
                    shown[CT.COLUMNS]
                    .rename(columns={"Masked Customer Number": "Customer ID", "cev_band": "Value band",

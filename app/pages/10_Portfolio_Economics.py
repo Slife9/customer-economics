@@ -2,7 +2,6 @@
 (Customer_Economics_Dashboard_Mockup.pdf, page 2); every figure is computed
 from the loaded results."""
 from __future__ import annotations
-import re
 import sys
 from pathlib import Path
 
@@ -143,95 +142,10 @@ with right, T.card("scoreband"):
                      range=[min(0, min(vals)) * 1.15, max(ticks[-1], max(vals) * 1.14)])
     T.chart(fig)
 
-# 5. Why is this customer profitable or unprofitable?
-FRIENDLY = {"reward_expense": "Rewards", "funding_cost": "Funding", "credit_cost": "Credit loss",
-            "capital_cost": "Capital", "servicing cost this customer caused": "Servicing this customer caused"}
-
-
-def plain_reason(lever, reason) -> tuple[str, str]:
-    """The routing decision in plain words: (title, sentence). Reads the
-    engine's own reason (engine/core/routing.py), so nothing is re-derived."""
-    if T.is_na(lever):
-        return "No lever needed", "This customer is not below cost, so no lever is recommended."
-    reason = "" if T.is_na(reason) else str(reason)
-    if lever == "STRUCTURAL":
-        m = re.search(r"exceeds (\d+%).*largest: (.+?) at (\d+%)", reason)
-        if m:
-            return ("No single fixable cost",
-                    f"No cost line is more than {m[1]} of this customer's cost (the largest, "
-                    f"{FRIENDLY.get(m[2], m[2]).lower()}, is {m[3]}), so no lever fixes it.")
-        return "No single fixable cost", reason
-    title = f"Route to {lever} {T.LEVER_NAMES.get(lever, (lever,))[0]}"
-    m = re.match(r"credit-cost dominant \((\d+%)\), priced in line with peers", reason)
-    if m:
-        return title, (f"Credit loss is {m[1]} of this customer's cost and pricing is in line with peers, so "
-                       "the exposure itself is the issue.")
-    m = re.match(r"credit-cost dominant \((\d+%)\) and charged APR is ([\d.]+) pts below the (.+?) peer median",
-                 reason)
-    if m:
-        return title, (f"Credit loss is {m[1]} of this customer's cost and their rate is {m[2]} points below "
-                       f"the {T.band_label(m[3])} peer median, so pricing is the gap, not just the exposure.")
-    m = re.match(r"(.+?) dominant at (\d+%) of total cost", reason)
-    if m:
-        return title, f"{FRIENDLY.get(m[1], m[1])} is {m[2]} of this customer's cost."
-    return title, reason
-
-
-with T.card("drill"):
-    st.html(f'<div class="pi-section" style="padding-bottom:16px">Why is this customer profitable or '
-            f'unprofitable?</div>')
-    ids = cv[["Masked Customer Number", NEP]].sort_values(NEP)["Masked Customer Number"].tolist()
-    pick_col, tag_col = st.columns([280, 1030], vertical_alignment="bottom", gap="small")
-    # Sorted from the biggest loss to the biggest profit; type to search.
-    picked = pick_col.selectbox("Customer", ids, key="drill_customer")
-    tag_col.html(f'<div style="padding-bottom:10px">{T.pill("measured")}</div>')
-    r = cv.loc[cv["Masked Customer Number"] == picked].iloc[0]
-    nep = float(r[NEP])
-    other = float(r["deposit_net_12m"]) + float(r["loan_net_12m"])
-    drivers = [("Card revenue", float(r["card_revenue"])), ("Deposit and loan value", other),
-               ("Rewards", -float(r["reward_expense"])), ("Funding", -float(r["funding_cost"])),
-               ("Credit loss", -float(r["credit_cost"])), ("Cost to serve", -float(r["cost_to_serve"])),
-               ("Capital", -float(r["capital_cost"]))]
-    costs = [(n, v) for n, v in drivers[2:] if v < 0]
-    largest = min(costs, key=lambda d: d[1]) if costs else None
-    top = max(max(abs(v) for _, v in drivers), 1.0)
-    title, sentence = plain_reason(r["routed_lever"], r.get("routing_reason"))
-
-    left, right = st.columns([534, 748], gap="medium")
-    facts = [("Segment", r["Segment"]), ("Credit score band", T.band_label(r["Credit Score Band"])),
-             ("Value band", r["cev_band"]), ("Products held", int(r["products_held"]))]
-    left.html(
-        f'<div style="background:{T.TINT};border-radius:6px;padding:16px 17px 18px">'
-        f'<div style="font-size:13px;font-weight:700;color:{T.MUTED}">Net economic profit, 12 months</div>'
-        f'<div style="font-size:36px;font-weight:700;line-height:44px;color:{T.BURNT if nep < 0 else T.NAVY}">'
-        f'{T.whole(nep)}</div></div><div style="margin-top:14px">'
-        + "".join(f'<div style="display:flex;justify-content:space-between;font-size:14px;padding:8px 0;'
-                  f'border-top:1px solid {T.LINE}"><span style="color:{T.MUTED}">{k}</span>'
-                  f'<b style="color:{T.INK}">{v}</b></div>' for k, v in facts)
-        + f'</div><div style="background:#f5f8fd;border:1px solid {T.BLUE_LIGHT};border-radius:6px;'
-          f'padding:14px 16px;margin-top:14px"><div style="display:flex;align-items:center;gap:12px">'
-          f'{T.pill("recommendation")}<b style="font-size:15px;color:{T.NAVY}">{title}</b></div>'
-          f'<div style="font-size:14px;color:{T.INK};margin-top:10px;line-height:21px">{sentence}</div></div>')
-    bars = "".join(
-        f'<div style="font-size:13px;color:{T.INK}">{n}</div><div><div style="height:16px;border-radius:2px;'
-        f'min-width:{3 if v else 0}px;width:{abs(v) / top * 100:.1f}%;background:'
-        f'{T.BLUE if v >= 0 else (T.BURNT if largest and n == largest[0] else T.ORANGE)}"></div></div>'
-        f'<div style="font-size:13px;font-weight:700;color:{T.INK};text-align:right">{T.driver(v)}</div>'
-        for n, v in drivers)
-    deposit_part = (f"<b>{T.whole(other)}</b> from deposits and loans" if other > 0 else
-                    "nothing from deposits or loans" if other == 0 else
-                    f"lost <b>{T.whole(-other)}</b> on deposits and loans")
-    text = f"This customer earned <b>{T.whole(drivers[0][1])}</b> on the card and {deposit_part}."
-    if largest:
-        text += f" {largest[0]} of <b>{T.whole(-largest[1])}</b> was the single largest cost."
-    right.html(f'<div style="font-size:14px;font-weight:700;color:{T.NAVY}">What drives the result</div>'
-               f'<div style="display:grid;grid-template-columns:170px 1fr 80px;column-gap:12px;row-gap:12px;'
-               f'align-items:center;margin-top:12px">{bars}</div>'
-               f'<div style="font-size:14px;color:{T.INK};margin-top:18px;line-height:21px">{text}</div>')
-
-# 6. Customer economics table (the first rows; every row on the Customer table page)
+# 5. Customer economics table (the first rows; every row on the Customer table page). Click a
+# customer ID for why that customer is profitable or unprofitable (app/lib/customer_detail.py).
 st.html('<div class="pi-section">Customer economics table</div>')
 shown = CT.filters(cv, "pe")
 CT.showing(len(shown), len(cv))
-CT.table(shown.head(10))
+CT.table(shown.head(10), cv, "pe")
 T.footer()
