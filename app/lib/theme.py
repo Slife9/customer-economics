@@ -182,10 +182,12 @@ header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSideb
 [class*="st-key-pi_cthead_"] [data-testid="stHorizontalBlock"] {{ min-height: 38px; }}
 [class*="st-key-pi_ctrow_"] [data-testid="stHorizontalBlock"] {{ min-height: 43px; }}
 .pi-th {{ color: {NAVY}; font-size: 12px; font-weight: 700; }}
-.pi-trow {{ display: grid; align-items: center; font-size: 14px; color: {INK}; }}
-.pi-trow > div:last-child {{ text-align: right; }}
-.pi-trow .neg {{ color: {BURNT}; font-weight: 700; }}
-.pi-trow .pos {{ color: {NAVY}; font-weight: 700; }}
+.pi-td {{ font-size: 14px; color: {INK}; }}
+.pi-th.r, .pi-td.r {{ text-align: right; }}
+.pi-td .neg {{ color: {BURNT}; font-weight: 700; }}
+.pi-td .pos {{ color: {NAVY}; font-weight: 700; }}
+[class*="st-key-"][class*="_strat_"] button p {{ font-weight: 400 !important; text-decoration: underline;
+  text-decoration-color: {BLUE_LIGHT}; text-underline-offset: 3px; text-align: left; }}
 [class*="st-key-pi_ctrow_"] [data-testid="stButton"] button {{ padding: 0; min-height: 0; height: auto; }}
 [class*="st-key-pi_ctrow_"] [data-testid="stButton"] button p {{ color: {NAVY}; font-size: 14px; font-weight: 700; }}
 [class*="st-key-pi_ctrow_"] [data-testid="stButton"] button:hover p {{ color: {ORANGE}; text-decoration: underline; }}
@@ -193,6 +195,14 @@ header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSideb
 /* the customer pop-up is drawn outside .stApp, so it needs the font and title style of its own */
 div[role="dialog"] *:not([data-testid="stIconMaterial"]) {{ font-family: {FONT}; }}
 [data-baseweb="popover"] li, [data-baseweb="popover"] li * {{ font-family: {FONT}; font-size: 14px; color: {INK}; }}
+/* routed strategy pop-up (app/lib/strategy_detail.py) */
+.pi-sd-n {{ display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border-radius: 50%; background: {NAVY}; color: #fff; font-size: 13px; font-weight: 700; }}
+.pi-sd-text {{ font-size: 14px; color: {INK}; line-height: 22px; }}
+.pi-sd-text b {{ color: {NAVY}; }}
+.pi-sd-steps {{ margin: 0; padding-left: 20px; font-size: 14px; color: {INK}; line-height: 22px; }}
+.pi-sd-steps li {{ margin-bottom: 6px; }}
+div[role="dialog"] .pi-kpi .v {{ font-size: 26px; line-height: 32px; }}
 div[role="dialog"] [data-testid="stMarkdownContainer"]:not([data-testid="stVerticalBlock"] *) p {{
   font-size: 22px; font-weight: 700; color: {NAVY}; }}
 
@@ -271,13 +281,17 @@ def heading(title: str, subtitle: str, legend: str = "inline") -> None:
     st.html(f'<div style="padding-top:4px"><div class="pi-title">{escape(title)}</div>{body}</div>')
 
 
-def kpis(items: list[tuple[str, str, str | None, str]]) -> None:
+def kpi_html(items: list[tuple[str, str, str | None, str]]) -> str:
     """KPI cards: (label, value, note or None, "navy" | "orange")."""
     cells = "".join(
         f'<div class="pi-kpi {"orange" if accent == "orange" else ""}"><div class="l">{escape(l)}</div>'
         f'<div class="v">{escape(v)}</div>{f"<div class=n>{escape(n)}</div>" if n else ""}</div>'
         for l, v, n, accent in items)
-    st.html(f'<div class="pi-kpis" style="grid-template-columns:repeat({len(items)},1fr)">{cells}</div>')
+    return f'<div class="pi-kpis" style="grid-template-columns:repeat({len(items)},1fr)">{cells}</div>'
+
+
+def kpis(items: list[tuple[str, str, str | None, str]]) -> None:
+    st.html(kpi_html(items))
 
 
 def card_head(title: str, kind: str | None, subtitle: str | None = None) -> str:

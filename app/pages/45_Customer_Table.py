@@ -16,12 +16,7 @@ T.heading("Customer table", "Every scored customer, largest loss first. Filter t
 result = T.require_result()
 cv = result["customer_view"]
 shown = CT.filters(cv, "ct")
-pages = max((len(shown) - 1) // PER_PAGE + 1, 1)
-info, pick = st.columns([4, 1], vertical_alignment="bottom")
-with info:
-    CT.showing(len(shown), len(cv))
-page = pick.number_input(f"Page (of {pages:,})", min_value=1, max_value=pages, value=1, step=1, key="ct_page")
-CT.table(shown.iloc[(page - 1) * PER_PAGE: page * PER_PAGE], cv, "ct")
+CT.paged(shown, result, "ct", PER_PAGE)
 st.download_button("Download these customers (CSV)",
                    shown[CT.COLUMNS].assign(routed_lever=shown["routed_lever"].map(T.strategy))
                    .rename(columns={"Masked Customer Number": "Customer ID", "cev_band": "Value band",

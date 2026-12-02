@@ -142,10 +142,11 @@ with right, T.card("scoreband"):
                      range=[min(0, min(vals)) * 1.15, max(ticks[-1], max(vals) * 1.14)])
     T.chart(fig)
 
-# 5. Customer economics table (the first rows; every row on the Customer table page). Click a
-# customer ID for why that customer is profitable or unprofitable (app/lib/customer_detail.py).
+# 5. Customer economics table: every customer, 20 a page. A customer ID opens why that customer is
+# profitable or unprofitable (app/lib/customer_detail.py); a routed strategy opens what it would do
+# for them (app/lib/strategy_detail.py).
+PER_PAGE = 20
 st.html('<div class="pi-section">Customer economics table</div>')
 shown = CT.filters(cv, "pe")
-CT.showing(len(shown), len(cv))
-CT.table(shown.head(10), cv, "pe")
+CT.paged(shown, result, "pe", PER_PAGE)
 T.footer()
