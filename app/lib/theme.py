@@ -43,6 +43,17 @@ LEVER_NAMES = {"L1": ("Rewards", "carry"), "L2": ("Credit lines", "carry"),
                "L3": ("Pricing", "carries"), "L4": ("Cost to serve", "carries"),
                "L5": ("Retention", "carries"), "L6": ("Channel quality", "carries")}
 
+# The strategy each routed lever stands for, in plain words (customer table and pop-up).
+STRATEGY_NAMES = {"L1": "Rewards and promotions review", "L2": "Credit line management",
+                  "L3": "Value-based pricing", "L4": "Lower-cost servicing",
+                  "L5": "Retention targeting", "L6": "Acquisition channel review",
+                  "STRUCTURAL": "No single fix (structural)"}
+
+
+def strategy(code) -> str:
+    """Plain name of a routed lever; blank when the customer is not routed."""
+    return "" if is_na(code) else STRATEGY_NAMES.get(str(code), str(code))
+
 # Top navigation: (label, page path relative to app/).
 TOP_NAV = [("Executive summary", "pages/00_Landing.py"),
            ("Portfolio economics", "pages/10_Portfolio_Economics.py"),
@@ -181,6 +192,7 @@ header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSideb
 [class*="st-key-pi_ctrow_"]:hover {{ background: #f7f9fc; }}
 /* the customer pop-up is drawn outside .stApp, so it needs the font and title style of its own */
 div[role="dialog"] *:not([data-testid="stIconMaterial"]) {{ font-family: {FONT}; }}
+[data-baseweb="popover"] li, [data-baseweb="popover"] li * {{ font-family: {FONT}; font-size: 14px; color: {INK}; }}
 div[role="dialog"] [data-testid="stMarkdownContainer"]:not([data-testid="stVerticalBlock"] *) p {{
   font-size: 22px; font-weight: 700; color: {NAVY}; }}
 

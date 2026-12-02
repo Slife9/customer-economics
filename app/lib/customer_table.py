@@ -1,5 +1,5 @@
 """The customer economics table (design mock-up, page 2): five filters
-(Segment, Credit score band, Value band, Profit or loss, Routed lever), the
+(Segment, Credit score band, Value band, Profit or loss, Routed strategy), the
 "Showing N of M customers, largest loss first" line and the styled table.
 Used on Portfolio economics (first rows) and on the Customer table page
 (every row, a page at a time)."""
@@ -31,7 +31,8 @@ def filters(cv: pd.DataFrame, key: str) -> pd.DataFrame:
     value = c[2].selectbox("Value band", [ALL] + [b for b in T.VALUE_BANDS if b in present], key=f"{key}_value")
     net = c[3].selectbox("Profit or loss", [ALL, "Profit", "Neutral", "Loss"], key=f"{key}_net")
     levers = sorted(cv["routed_lever"].dropna().astype(str).unique())
-    lever = c[4].selectbox("Routed lever", [ALL] + levers + [NOT_ROUTED], key=f"{key}_lever")
+    lever = c[4].selectbox("Routed strategy", [ALL] + levers + [NOT_ROUTED], key=f"{key}_lever",
+                           format_func=lambda v: v if v in (ALL, NOT_ROUTED) else T.strategy(v))
 
     mask = pd.Series(True, index=cv.index)
     if seg != ALL:
@@ -54,9 +55,10 @@ def showing(n: int, total: int) -> None:
             "Click a customer ID to see why that customer is profitable or unprofitable.</div>")
 
 
-# Column widths as in the mock-up: Customer ID, then the other five.
+# Column widths: Customer ID, then the other five (Routed strategy is wider
+# than the mock-up's lever column, to fit the strategy names).
 ID_WIDTH = 15.7
-REST = "17.4fr 18.2fr 13.7fr 13.1fr 21.9fr"
+REST = "15fr 15fr 13.7fr 21.6fr 19fr"
 
 
 def table(rows: pd.DataFrame, cv: pd.DataFrame, key: str) -> None:
@@ -76,7 +78,7 @@ def table(rows: pd.DataFrame, cv: pd.DataFrame, key: str) -> None:
             a, b = st.columns([ID_WIDTH, 100 - ID_WIDTH], gap="small", vertical_alignment="center")
             a.html('<div class="pi-th">Customer ID</div>')
             b.html(cells([f'<span class="pi-th">{h}</span>' for h in
-                          ("Segment", "Credit score band", "Value band", "Routed lever", "Net profit, 12 months")]))
+                          ("Segment", "Credit score band", "Value band", "Routed strategy", "Net profit, 12 months")]))
         if rows.empty:
             st.html('<div class="pi-note" style="padding:11px 14px">No customers match these filters.</div>')
         for _, r in rows.iterrows():
@@ -89,5 +91,5 @@ def table(rows: pd.DataFrame, cv: pd.DataFrame, key: str) -> None:
                     CD.open_dialog(cv, cid)
                 b.html(cells([escape(str(r["Segment"])), T.band_label(r["Credit Score Band"]),
                               band_pill(str(r["cev_band"])),
-                              "" if T.is_na(r["routed_lever"]) else escape(str(r["routed_lever"])),
+                              escape(T.strategy(r["routed_lever"])),
                               f'<span class="{"neg" if nep < 0 else "pos"}">{T.whole(nep)}</span>']))

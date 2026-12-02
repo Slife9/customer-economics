@@ -23,9 +23,9 @@ with info:
 page = pick.number_input(f"Page (of {pages:,})", min_value=1, max_value=pages, value=1, step=1, key="ct_page")
 CT.table(shown.iloc[(page - 1) * PER_PAGE: page * PER_PAGE], cv, "ct")
 st.download_button("Download these customers (CSV)",
-                   shown[CT.COLUMNS]
+                   shown[CT.COLUMNS].assign(routed_lever=shown["routed_lever"].map(T.strategy))
                    .rename(columns={"Masked Customer Number": "Customer ID", "cev_band": "Value band",
-                                    "net_band": "Profit or loss", "routed_lever": "Routed lever",
+                                    "net_band": "Profit or loss", "routed_lever": "Routed strategy",
                                     "trailing_12m_net_economic_profit": "Net profit, 12 months"})
                    .to_csv(index=False).encode(), "customers.csv", "text/csv")
 T.footer()

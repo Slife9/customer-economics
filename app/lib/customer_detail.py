@@ -28,7 +28,7 @@ def plain_reason(lever, reason) -> tuple[str, str]:
                     f"No cost line is more than {m[1]} of this customer's cost (the largest, "
                     f"{FRIENDLY.get(m[2], m[2]).lower()}, is {m[3]}), so no lever fixes it.")
         return "No single fixable cost", reason
-    title = f"Route to {lever} {T.LEVER_NAMES.get(lever, (lever,))[0]}"
+    title = f"Route to {T.strategy(lever).lower()} ({lever})"
     m = re.match(r"credit-cost dominant \((\d+%)\), priced in line with peers", reason)
     if m:
         return title, (f"Credit loss is {m[1]} of this customer's cost and pricing is in line with peers, so "
