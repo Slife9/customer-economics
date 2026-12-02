@@ -32,7 +32,7 @@ except BundleTableUnavailable:
 effective_interchange = interchange / max(total_tx_amount, 1) if total_tx_amount is not None else None
 
 # 1. Measured rates
-st.html(f'<div class="pi-line">{T.pill("measured")}<span>Computed from the bank\'s redemption, expiry and '
+T.html(f'<div class="pi-line">{T.pill("measured")}<span>Computed from the bank\'s redemption, expiry and '
         "transaction tables. If any could not be measured, the engine stops rather than assume a rate.</span></div>")
 T.kpis([("Blended cost per reward point", f"${measured['cost_per_point_blended']:.4f}", None, "navy"),
         ("Breakage, matured vintages", f"{measured['breakage_rate_matured_vintages']:.1%}", None, "navy"),
@@ -45,7 +45,7 @@ def count_bars(labels, values, colours, height=270):
                            hovertemplate="%{x}: %{y:,}<extra></extra>"))
     for x, y in zip(labels, values):
         fig.add_annotation(x=x, y=y, text=f"<b>{y:,}</b>", showarrow=False, yanchor="bottom", yshift=4,
-                           font=dict(size=12, color=T.INK))
+                           font=dict(size=T.fs(12), color=T.INK))
     T.plotly_layout(fig, height)
     ticks = nice_ticks(max(values) if len(values) else 1, 5)
     fig.update_yaxes(range=[0, max(ticks[-1], max(values) * 1.12)], tickvals=ticks,
@@ -64,11 +64,11 @@ def nice_ticks(top: float, most: int) -> list[int]:
 # 2. Product mix | products held per customer
 left, right = st.columns(2, gap="small")
 with left, T.card("mix"):
-    st.html(T.card_head("Product mix", "measured", "Customers holding each product"))
+    T.html(T.card_head("Product mix", "measured", "Customers holding each product"))
     counts = [int(cv[c].sum()) for c in ("holds_card", "holds_deposit", "holds_loan")]
     T.chart(count_bars(["Card", "Deposit", "Loan"], counts, [T.NAVY, T.BLUE, T.ORANGE]))
 with right, T.card("held"):
-    st.html(T.card_head("Products held per customer", "measured",
+    T.html(T.card_head("Products held per customer", "measured",
                         "How many of card, deposit and loan each customer holds"))
     dist = cv["products_held"].value_counts().sort_index()
     labels = ["None" if i == 0 else f"{i} product{'s' if i != 1 else ''}" for i in dist.index]
@@ -99,7 +99,7 @@ listing = (", ".join(parts[:-1]) + ", " + parts[-1]) if len(parts) > 1 else "".j
 lead = ("Each added product lifts average value: " if held.is_monotonic_increasing and len(held) > 1
         else "Average value by products held: ")
 with T.card("ownership"):
-    st.html(T.card_head("Product ownership vs. profitability", "measured",
+    T.html(T.card_head("Product ownership vs. profitability", "measured",
                         "Total and average net economic profit by number of products held")
             + f'<div style="margin-top:22px;border-bottom:1px solid {T.LINE}">{rows}</div>'
             + f'<div class="pi-callout" style="margin-top:20px">{lead}{listing}. Grouped by products actually held, '
@@ -122,9 +122,9 @@ with left, T.card("segments"):
         f'<b style="font-size:13px;color:{T.INK}">{T.whole(r["mean"])}</b></div>'
         f'<div style="text-align:right;font-size:13px;color:{T.MUTED}">{T.short(r["sum"])}</div></div>'
         for s, r in seg.iterrows())
-    st.html(T.card_head("Value by segment", "measured", "Ranked by average NEP per customer") + head + body)
+    T.html(T.card_head("Value by segment", "measured", "Ranked by average NEP per customer") + head + body)
 with right, T.card("scoreband"):
-    st.html(T.card_head("Average NEP by credit score band", "measured", "Per customer, trailing 12 months"))
+    T.html(T.card_head("Average NEP by credit score band", "measured", "Per customer, trailing 12 months"))
     band = cv.groupby("Credit Score Band", observed=True)[NEP].mean()
     order = sorted(band.index, key=T.band_sort_key)
     vals = [float(band[b]) for b in order]
@@ -135,7 +135,7 @@ with right, T.card("scoreband"):
                            hovertemplate="%{x}: $%{y:,.0f}<extra></extra>"))
     for x, y in zip(labels, vals):
         fig.add_annotation(x=x, y=max(y, 0), text=f"<b>{T.whole(y)}</b>", showarrow=False, yanchor="bottom",
-                           yshift=4, font=dict(size=12, color=T.INK))
+                           yshift=4, font=dict(size=T.fs(12), color=T.INK))
     T.plotly_layout(fig, 290, bargap=0.36)
     ticks = nice_ticks(max(max(vals), 1), 3)
     fig.update_yaxes(tickvals=ticks, ticktext=[f"${t:,}" for t in ticks],
@@ -146,7 +146,7 @@ with right, T.card("scoreband"):
 # opens why that customer is profitable or unprofitable (app/lib/customer_detail.py); a routed
 # strategy opens what it would do for them (app/lib/strategy_detail.py).
 VISIBLE_ROWS = 20
-st.html('<div class="pi-section">Customer economics table</div>')
+T.html('<div class="pi-section">Customer economics table</div>')
 shown = CT.filters(cv, "pe")
 CT.table(shown, result, "pe", VISIBLE_ROWS)
 T.footer()

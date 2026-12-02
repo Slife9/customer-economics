@@ -10,6 +10,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from app.lib import theme as T
 from app.lib.results_bundle import BundleTableUnavailable
 from engine.core import customer_view as CUSTOMER_VIEW, ledger as ENGINE_LEDGER
 
@@ -75,7 +76,7 @@ def render_relationship(result: dict, picked: str) -> None:
                                      row["loan_net_12m"],
                                      row["trailing_12m_net_economic_profit"]]],
         textposition="outside"))
-    fig.update_layout(title="This customer's relationship economics", height=380,
+    fig.update_layout(title="This customer's relationship economics", height=T.fs(380),
                       showlegend=False, margin=dict(t=50, b=20))
     st.plotly_chart(fig, width="stretch")
 
@@ -207,7 +208,7 @@ def render_workup_body(result: dict, picked: str) -> None:
                                     name="Net", mode="lines+markers",
                                     line=dict(color="#16a34a", width=3)))
             fig.update_layout(title="Month-on-month revenue, cost, and net",
-                              barmode="relative", height=380,
+                              barmode="relative", height=T.fs(380),
                               yaxis_title="USD/month", margin=dict(t=50, b=20))
             st.plotly_chart(fig, width="stretch")
 
@@ -238,14 +239,14 @@ def render_workup_body(result: dict, picked: str) -> None:
                 textposition="outside"))
             fig.update_layout(
                 title="What makes up the average month, line by line",
-                xaxis_title="USD/month", height=420,
+                xaxis_title="USD/month", height=T.fs(420),
                 margin=dict(t=50, b=20, l=10),
                 yaxis=dict(autorange="reversed"))
             st.plotly_chart(fig, width="stretch")
 
             st.dataframe(
                 items_df.style.format({"Avg $/month": "${:,.2f}"}),
-                width="stretch", height=320, hide_index=True)
+                width="stretch", height=T.fs(320), hide_index=True)
 
             n1, n2, n3 = st.columns(3)
             n1.metric("Total revenue / month", f"${avg_row['total_revenue']:,.2f}")
@@ -380,7 +381,7 @@ def render_workup_body(result: dict, picked: str) -> None:
             st.markdown("**Full monthly breakdown:**")
             st.dataframe(monthly.style.format({c: "${:,.2f}" for c in monthly.columns
                                               if c != "Cycle Month"}),
-                        width="stretch", height=320)
+                        width="stretch", height=T.fs(320))
             st.download_button("Download this customer's monthly P&L",
                               monthly.to_csv(index=False),
                               f"{picked}_monthly_pl.csv", "text/csv")
@@ -405,7 +406,7 @@ def render_workup_body(result: dict, picked: str) -> None:
                                        text=[f"${v:,.0f}" for v in by_cat.to_numpy()],
                                        textposition="outside"))
                 fig2.update_layout(title="Spend by merchant category (full history)",
-                                  height=360, yaxis_title="USD", margin=dict(t=50, b=20))
+                                  height=T.fs(360), yaxis_title="USD", margin=dict(t=50, b=20))
                 st.plotly_chart(fig2, width="stretch")
 
             show_tx_cols = [c for c in [
@@ -414,7 +415,7 @@ def render_workup_body(result: dict, picked: str) -> None:
                 "Interchange Earned", "Points Earned", "Cash Advance Indicator",
                 "Foreign Transaction Indicator", "Disputed Indicator"]
                 if c in cust_tx.columns]
-            st.dataframe(cust_tx[show_tx_cols], width="stretch", height=380)
+            st.dataframe(cust_tx[show_tx_cols], width="stretch", height=T.fs(380))
             st.download_button("Download this customer's transactions",
                               cust_tx[show_tx_cols].to_csv(index=False),
                               f"{picked}_transactions.csv", "text/csv")
@@ -425,7 +426,7 @@ def render_workup_body(result: dict, picked: str) -> None:
         st.caption("Every account x cycle row this customer's numbers were "
                   "built from - the same rows the ledger reconciliation "
                   "check validates.")
-        st.dataframe(cust_ledger, width="stretch", height=420)
+        st.dataframe(cust_ledger, width="stretch", height=T.fs(420))
         st.download_button("Download this customer's full ledger",
                           cust_ledger.to_csv(index=False),
                           f"{picked}_ledger.csv", "text/csv")

@@ -310,13 +310,13 @@ def render(result: dict, cid: str) -> None:
     r = cv.loc[cv[K] == cid].iloc[0]
     code = r["routed_lever"]
     if T.is_na(code):
-        st.html(f'<div class="pi-note">{cid} is not losing money, so no strategy is recommended.</div>')
+        T.html(f'<div class="pi-note">{cid} is not losing money, so no strategy is recommended.</div>')
         return
     code = str(code)
     wrow = worklist_row(result, code, cid)
     nep = float(r[NEP])
 
-    st.html(f'<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">'
+    T.html(f'<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">'
             f'<span style="font-size:26px;font-weight:700;color:{T.NAVY}">{T.strategy(code)}</span>'
             f'{T.pill("recommendation")}</div>'
             f'<div style="font-size:14px;color:{T.MUTED};margin-top:6px">For customer <b style="color:{T.NAVY}">'
@@ -325,7 +325,7 @@ def render(result: dict, cid: str) -> None:
 
     # 1 why | 2 the problem
     left, right = st.columns([1, 1], gap="large")
-    left.html(_section(1, "Why this strategy was recommended", "measured")
+    T.scaled(left).html(_section(1, "Why this strategy was recommended", "measured")
               + f'<div class="pi-sd-text">{why(code, r, wrow)}</div>')
     revenue = float(r["card_revenue"])
     other = float(r["deposit_net_12m"]) + float(r["loan_net_12m"])
@@ -337,7 +337,7 @@ def render(result: dict, cid: str) -> None:
         f'<div class="lab">{n}</div><div><div class="bar" style="width:{v / top * 100:.1f}%;background:'
         f'{T.BURNT if n == largest else T.ORANGE}"></div></div>'
         f'<div class="val"><b>{T.whole(-v)}</b> · {_share(v, total_cost)}</div>' for n, v in costs)
-    right.html(_section(2, "What makes this customer unprofitable", "measured")
+    T.scaled(right).html(_section(2, "What makes this customer unprofitable", "measured")
                + f'<div class="pi-sd-text">Over the last 12 months the card earned <b>{T.whole(revenue)}</b> '
                  f'and cost <b>{T.whole(total_cost)}</b>; deposits and loans added <b>{T.driver(other)}</b>. '
                  f'Net result: <b>{T.whole(nep)}</b>. The card\'s costs, and each one\'s share:</div>'
@@ -345,14 +345,14 @@ def render(result: dict, cid: str) -> None:
 
     # 3 how it fixes it | 4 how to put it in place
     left, right = st.columns([1, 1], gap="large")
-    left.html(_section(3, "How the strategy fixes it", "recommendation")
+    T.scaled(left).html(_section(3, "How the strategy fixes it", "recommendation")
               + f'<div class="pi-sd-text">{fix(code, r, wrow, result)}</div>')
-    right.html(_section(4, "How to put it in place", "recommendation")
+    T.scaled(right).html(_section(4, "How to put it in place", "recommendation")
                + '<ol class="pi-sd-steps">' + "".join(f"<li>{s}</li>" for s in steps(code, r, wrow))
                + "</ol>")
 
     # 5 what it could be worth
-    st.html(_value_html(result, code, r, wrow, nep))
+    T.html(_value_html(result, code, r, wrow, nep))
 
 
 def _section(n: int, title: str, kind: str) -> str:

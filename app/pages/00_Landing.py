@@ -45,20 +45,20 @@ T.kpis([
 ])
 
 # 2. The book in dollars
-st.html(f'<div class="pi-box">{T.pill("measured")}<span>Managed card credit lines of '
+T.html(f'<div class="pi-box">{T.pill("measured")}<span>Managed card credit lines of '
         f'<b>{T.short(cv["current_limit"].sum())}</b> carry <b>{T.short(cv["latest_purchase_balance"].sum())}</b> '
         f'in balances as of the latest cycle.</span></div>')
 
 # 3. Card economics waterfall | customers by value band
-left, right = st.columns([866, 472], gap="small")
+left, right = st.columns([780, 558], gap="small")
 with left, T.card("waterfall"):
-    st.html(T.card_head("Card economics, trailing 12 months", "measured",
+    T.html(T.card_head("Card economics, trailing 12 months", "measured",
                         "Where card revenue goes before it becomes profit")
             + f'<div class="pi-legend-row" style="margin-top:16px"><span><i style="background:{T.BLUE}"></i>Revenue'
               f'</span><span><i style="background:{T.ORANGE}"></i>Cost</span><span><i style="background:{T.NAVY}">'
               f'</i>Net economic profit</span></div>')
     T.chart(C.card_economics_waterfall(led))
-    st.html(f'<div class="pi-note">Card economics only. The {T.short(total_nep)} portfolio NEP above also counts '
+    T.html(f'<div class="pi-note">Card economics only. The {T.short(total_nep)} portfolio NEP above also counts '
             "each customer's deposit and loan value, so the two totals differ by design.</div>")
 with right, T.card("bands"):
     counts = cv["cev_band"].astype(str).value_counts().reindex(T.VALUE_BANDS).fillna(0).astype(int)
@@ -67,8 +67,8 @@ with right, T.card("bands"):
         f'<div class="lab">{b}</div><div class="bar" style="width:{n / top * 100:.1f}%;'
         f'background:{T.VALUE_BAND_COLOURS[b]}"></div><div class="val"><b>{n:,}</b> '
         f'{n / max(total_customers, 1):.1%}</div>' for b, n in counts.items())
-    st.html(T.card_head("Customers by value band", "measured", f"{total_customers:,} customers scored")
-            + f'<div class="pi-bars" style="grid-template-columns:122px 187px auto;margin-top:22px;row-gap:12px">'
+    T.html(T.card_head("Customers by value band", "measured", f"{total_customers:,} customers scored")
+            + f'<div class="pi-bars" style="grid-template-columns:122px minmax(0,1fr) auto;margin-top:22px;row-gap:12px">'
               f'{rows}</div><div class="pi-note" style="margin-top:22px">Customer Economic Value bands rank every '
               "customer from the largest drain on profit to the most valuable.</div>")
 
@@ -89,7 +89,7 @@ with left, T.card("relationship"):
                 f'<div style="display:flex;height:29px;margin-top:7px;border-radius:2px;overflow:hidden">'
                 f'{segments}</div>')
 
-    st.html(T.card_head("Card-only loss vs. full relationship", "measured",
+    T.html(T.card_head("Card-only loss vs. full relationship", "measured",
                         "Customers who lose money on the card, before and after deposits and loans")
             + row("Card-only view", card_loss_n, seg(100, T.BURNT, f"{card_loss_n:,} below cost"))
             + row("Full relationship view", card_loss_n,
@@ -117,9 +117,9 @@ with right, T.card("levers"):
                 f"that fixes their largest cost. {structural_n:,} customers ({structural_n / max(below_cost, 1):.1%} "
                 "of loss-makers) have no single fixable cost, so no plan should promise to recover the whole loss "
                 "pool.</div>")
-    st.html(T.card_head("Below-cost loss by lever", "recommendation",
+    T.html(T.card_head("Below-cost loss by lever", "recommendation",
                         "Annual loss, routed by each customer's dominant cost")
-            + f'<div class="pi-bars" style="grid-template-columns:151px 300px auto;margin-top:22px;row-gap:12px">'
+            + f'<div class="pi-bars" style="grid-template-columns:151px minmax(0,1fr) auto;margin-top:22px;row-gap:12px">'
               f'{rows}</div>{note}')
 
 # 5. Where to look next
@@ -145,6 +145,6 @@ rows = "".join(
     f'<div style="display:grid;grid-template-columns:146px 1fr;align-items:center;padding:15px 0;'
     f'border-bottom:1px solid {T.LINE}"><div>{T.pill(kind)}</div><div style="font-size:15px;color:{T.INK}">'
     f'{text}</div></div>' for kind, text in findings)
-st.html(f'<div class="pi-section" style="border-bottom:1px solid {T.LINE};padding-bottom:14px">Where to look '
+T.html(f'<div class="pi-section" style="border-bottom:1px solid {T.LINE};padding-bottom:14px">Where to look '
         f'next</div><div style="border-top:1px solid {T.LINE};margin-top:6px">{rows}</div>')
 T.footer()

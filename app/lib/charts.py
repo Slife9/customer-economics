@@ -4,6 +4,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
 
+from app.lib import theme as T
+
 COLORS = {
     "revenue": "#2563eb", "cost": "#ef4444", "net_pos": "#16a34a",
     "net_neg": "#dc2626", "neutral": "#64748b", "amber": "#d97706",
@@ -54,7 +56,7 @@ def revenue_cost_waterfall(ledger_card: pd.DataFrame, trailing_months: int = 12)
     ))
     fig.update_layout(
         title=f"Card Economics — Trailing {trailing_months} Months (matches the headline NEP)",
-        showlegend=False, height=460,
+        showlegend=False, height=T.fs(460),
         yaxis_title=f"USD / trailing {trailing_months}mo", margin=dict(t=60, b=20))
     return fig
 
@@ -70,7 +72,6 @@ def card_economics_waterfall(ledger_card: pd.DataFrame, trailing_months: int = 1
     floating bars (revenue blue, costs orange, net economic profit navy),
     the value above each bar, $M axis. Same trailing window and sums as
     revenue_cost_waterfall, so it reconciles to the same totals."""
-    from app.lib import theme as T
 
     window = sorted(ledger_card["Cycle Month"].unique())[-trailing_months:]
     led = ledger_card[ledger_card["Cycle Month"].isin(window)]
@@ -91,10 +92,11 @@ def card_economics_waterfall(ledger_card: pd.DataFrame, trailing_months: int = 1
                            width=0.72, hovertemplate="%{x}: %{customdata}<extra></extra>", customdata=text))
     for xi, yi, t, last in zip(x, top, text, [False] * 8 + [True]):
         fig.add_annotation(x=xi, y=yi, text=f"<b>{t}</b>", showarrow=False, yanchor="bottom", yshift=4,
-                           font=dict(size=12, color=T.NAVY if last else T.INK))
-    ticks = [f"<b><span style='color:{T.NAVY}'>Net economic<br>profit</span></b>" if l == x[-1] else l for l in x]
+                           font=dict(size=T.fs(12), color=T.NAVY if last else T.INK))
+    ticks = [f"<b><span style='color:{T.NAVY}'>Net economic profit</span></b>" if l == x[-1] else l for l in x]
     T.plotly_layout(fig, 345, top=22)
-    fig.update_xaxes(tickvals=x, ticktext=ticks, showline=False)
+    # A fixed slant: the scaled labels do not fit level, and Plotly's own choice is vertical.
+    fig.update_xaxes(tickvals=x, ticktext=ticks, showline=False, tickangle=-30)
     fig.update_yaxes(tickprefix="$", ticksuffix="M", rangemode="tozero", zeroline=True,
                      zerolinecolor=T.LINE, range=[min(0, min(base)) * 1.1, max(top) * 1.12])
     return fig
@@ -109,7 +111,7 @@ def routing_bar(routing_summary: pd.DataFrame) -> go.Figure:
         textposition="outside"))
     fig.update_layout(title="Below-Cost Loss, Routed by Dominant Cause",
                       xaxis_title="Routed to", yaxis_title="Annualized loss (USD)",
-                      height=420, margin=dict(t=60, b=20))
+                      height=T.fs(420), margin=dict(t=60, b=20))
     return fig
 
 
@@ -120,7 +122,7 @@ def cev_band_distribution(customer_view: pd.DataFrame) -> go.Figure:
     fig = go.Figure(go.Bar(x=order, y=counts.to_numpy(), marker_color=colors,
                           text=counts.to_numpy().astype(int), textposition="outside"))
     fig.update_layout(title="Customers by CEV Band", xaxis_title="Band",
-                      yaxis_title="Customers", height=380, margin=dict(t=60, b=20))
+                      yaxis_title="Customers", height=T.fs(380), margin=dict(t=60, b=20))
     return fig
 
 
@@ -139,7 +141,7 @@ def relationship_view_chart(customer_view: pd.DataFrame) -> go.Figure:
         marker_color=COLORS["net_pos"], text=[covers], textposition="outside",
         name="Covered by deposits/loans"))
     fig.update_layout(barmode="stack", title="Card-Only Loss vs. Full Relationship View",
-                      xaxis_title="Customers", height=280, margin=dict(t=60, b=20),
+                      xaxis_title="Customers", height=T.fs(280), margin=dict(t=60, b=20),
                       legend=dict(orientation="h", y=-0.25))
     return fig
 
@@ -156,7 +158,7 @@ def gate_chart(gate_report: pd.DataFrame) -> go.Figure:
     fig.add_hline(y=1.0, line_dash="dot", line_color="#334155")
     fig.update_layout(barmode="group", title="Negative Control Gate — Value Must Fall At Least as Fast as Its Driver",
                       yaxis_title="Ratio to demo book (lower = more suppressed in the control)",
-                      height=420, margin=dict(t=60, b=20))
+                      height=T.fs(420), margin=dict(t=60, b=20))
     return fig
 
 
@@ -170,7 +172,7 @@ def fairness_chart(fairness_df: pd.DataFrame, title: str) -> go.Figure:
     fig.add_hline(y=0.80, line_dash="dash", line_color="#334155",
                  annotation_text="four-fifths threshold")
     fig.update_layout(title=title, yaxis_title="Selection rate ÷ population rate",
-                      height=440, margin=dict(t=60, b=120))
+                      height=T.fs(440), margin=dict(t=60, b=120))
     fig.update_xaxes(tickangle=-60)
     return fig
 
@@ -193,7 +195,7 @@ def cac_payback_status_chart(customer_view: pd.DataFrame) -> go.Figure:
         x=counts.index, y=counts.to_numpy(), marker_color=colors,
         text=counts.to_numpy().astype(int), textposition="outside"))
     fig.update_layout(title="Customers by CAC Payback Status",
-                      yaxis_title="Customers", height=420, margin=dict(t=60, b=100))
+                      yaxis_title="Customers", height=T.fs(420), margin=dict(t=60, b=100))
     fig.update_xaxes(tickangle=-20)
     return fig
 
@@ -205,7 +207,7 @@ def cac_payback_months_histogram(customer_view: pd.DataFrame) -> go.Figure:
                                  xbins=dict(size=1)))
     fig.update_layout(title="Months to Recover Acquisition Cost (recovered customers only)",
                       xaxis_title="Months since acquisition", yaxis_title="Customers",
-                      height=380, margin=dict(t=60, b=20))
+                      height=T.fs(380), margin=dict(t=60, b=20))
     return fig
 
 
@@ -242,7 +244,7 @@ def liquidity_by_segment_chart(customer_view: pd.DataFrame) -> go.Figure:
         x=by_seg.index, y=by_seg.to_numpy(), marker_color=COLORS["amber"],
         text=[f"${v:,.0f}" for v in by_seg.to_numpy()], textposition="outside"))
     fig.update_layout(title="Annual liquidity cost by segment (diagnostic, not in NEP)",
-                      yaxis_title="USD / year", height=400, margin=dict(t=60, b=20))
+                      yaxis_title="USD / year", height=T.fs(400), margin=dict(t=60, b=20))
     return fig
 
 
@@ -256,7 +258,7 @@ def leverage_by_segment_chart(customer_view: pd.DataFrame) -> go.Figure:
         text=[f"${v:,.0f}" for v in by_seg.to_numpy()], textposition="outside"))
     fig.update_layout(
         title=f"Annual leverage capital cost by segment ({regime} regime, diagnostic, not in NEP)",
-        yaxis_title="USD / year", height=400, margin=dict(t=60, b=20))
+        yaxis_title="USD / year", height=T.fs(400), margin=dict(t=60, b=20))
     return fig
 
 
@@ -283,7 +285,7 @@ def ml_action_distribution_chart(customer_view: pd.DataFrame) -> go.Figure:
         x=counts.index, y=counts.to_numpy(), marker_color=colors,
         text=counts.to_numpy().astype(int), textposition="outside"))
     fig.update_layout(title="Customers by ML Credit-Limit Action (excluding MAINTAIN)",
-                      yaxis_title="Customers", height=420, margin=dict(t=60, b=100))
+                      yaxis_title="Customers", height=T.fs(420), margin=dict(t=60, b=100))
     fig.update_xaxes(tickangle=-20)
     return fig
 
@@ -325,7 +327,7 @@ def ml_change_magnitude_chart(customer_view: pd.DataFrame) -> go.Figure:
     fig.update_layout(title="Degree of recommended change, by action",
                       barmode="group", yaxis_title="Customers",
                       xaxis_title="Magnitude of recommended $ change vs. current limit",
-                      height=420, margin=dict(t=60, b=60),
+                      height=T.fs(420), margin=dict(t=60, b=60),
                       legend=dict(orientation="h", y=-0.2))
     return fig
 
@@ -342,6 +344,6 @@ def leakage_bar(leakage_df: pd.DataFrame) -> go.Figure:
                           text=[f"${v:,.0f}<br>{k}" for v, k in zip(df["value"], df["kind"])],
                           textposition="outside"))
     fig.update_layout(title="Value by Lever (solid = priced, hatched = unpriced context only)",
-                      yaxis_title="USD / year", height=420, margin=dict(t=60, b=20))
+                      yaxis_title="USD / year", height=T.fs(420), margin=dict(t=60, b=20))
     return fig
 

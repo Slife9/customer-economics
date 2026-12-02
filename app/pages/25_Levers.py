@@ -42,7 +42,7 @@ for row in (codes[:3], codes[3:]):
                   f"{T.short(routing.loc[code, 'total_loss'])} a year" if code in routing.index
                   else "No below-cost customers routed here")
         with col, T.card(f"lever_{code}"):
-            st.html(f'<div class="pi-card-title">{code} {T.LEVER_NAMES[code][0]}</div>'
+            T.html(f'<div class="pi-card-title">{code} {T.LEVER_NAMES[code][0]}</div>'
                     f'<div class="pi-card-sub">{ABOUT[code]}</div>'
                     f'<div style="font-size:20px;font-weight:700;color:{T.NAVY};margin-top:14px">'
                     f'{value_line(code)}</div>'
@@ -50,13 +50,13 @@ for row in (codes[:3], codes[3:]):
                     f'worklist. {routed}.</div>')
             UI.page_link(path, label=f"Open the {code} page")
 
-st.html('<div class="pi-section">More</div>')
+T.html('<div class="pi-section">More</div>')
 for col, (path, label, about) in zip(st.columns(4, gap="small"), [
         (nav.GOVERNANCE, "Governance & fairness", "The four-fifths fairness test and the negative-control gate."),
         (nav.DOWNLOADS, "Downloads", "Worklists and results as files."),
         (nav.PLAYBOOK, "Lever playbook", "How each lever works, in plain language."),
         (nav.LOAD_DATA, "Load another portfolio", "Upload a portfolio or a pre-computed results bundle.")]):
     with col, T.card(f"more_{label[:4].lower()}"):
-        st.html(f'<div class="pi-card-title">{label}</div><div class="pi-card-sub">{about}</div>')
+        T.html(f'<div class="pi-card-title">{label}</div><div class="pi-card-sub">{about}</div>')
         UI.page_link(path, label=f"Open {label.lower()}")
 T.footer()

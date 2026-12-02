@@ -6,6 +6,7 @@ formats and the footer. Every page builds on these helpers so the pages
 stay identical in style."""
 from __future__ import annotations
 
+import re
 from html import escape
 
 import pandas as pd
@@ -57,9 +58,41 @@ def strategy(code) -> str:
 # Top navigation: (label, page path relative to app/).
 TOP_NAV = [("Executive summary", "pages/00_Landing.py"),
            ("Portfolio economics", "pages/10_Portfolio_Economics.py"),
-           ("Strategy overview", "pages/20_Strategy_Overview.py"),
-           ("Levers", "pages/25_Levers.py"),
-           ("Customer table", "pages/45_Customer_Table.py")]
+           ("Levers", "pages/25_Levers.py")]
+
+# Size of everything inside the pages (text, cards, bar lists, charts, table
+# rows, pop-ups) relative to the mock-up's sizes. The header bar and the
+# "Data loaded" strip keep the mock-up's sizes. Streamlit's own controls are
+# scaled to match by theme.baseFontSize in .streamlit/config.toml (16 x SCALE).
+SCALE = 1.25
+
+
+def scale_px(css: str) -> str:
+    """Every pixel size of 4px or more in `css`, times SCALE (borders and
+    hairlines stay as they are)."""
+    def one(m):
+        v = float(m[1])
+        return m[0] if v < 4 else f"{round(v * SCALE)}px"
+    return re.sub(r"(?<![\w.#-])(\d+(?:\.\d+)?)px", one, css)
+
+
+def fs(size: float) -> int:
+    """A chart font size or height, scaled."""
+    return round(size * SCALE)
+
+
+def html(markup: str, **kw) -> None:
+    """st.html with the page-content sizes scaled."""
+    st.html(scale_px(markup), **kw)
+
+
+class scaled:
+    """scaled(column).html(markup): column.html with the sizes scaled."""
+    def __init__(self, where):
+        self.where = where
+
+    def html(self, markup: str, **kw) -> None:
+        self.where.html(scale_px(markup), **kw)
 
 PILLS = {"measured": ("Measured", "#e6ecf6", "#b9c7e2", NAVY),
          "diagnostic": ("Diagnostic", "#fdebdf", "#f6c3a1", "#9a4a14"),
@@ -192,6 +225,10 @@ div[role="dialog"] [data-testid="stMarkdownContainer"]:not([data-testid="stVerti
   font-size: 12px; color: {MUTED}; }}
 </style>
 """
+# Everything from the page heading down is page content: scaled. The header
+# bar and data strip above it keep the mock-up's sizes.
+_chrome, _content = CSS.split("/* page heading */", 1)
+CSS = _chrome + "/* page heading */" + scale_px(_content)
 
 
 # ---------- number formats (as written in the mock-up) ----------
@@ -286,14 +323,17 @@ def card(key: str):
 
 
 def plotly_layout(fig, height: int, **kw):
+    """The mock-up's chart style; `height` and font sizes are the mock-up's,
+    scaled by SCALE here."""
     fig.update_layout(
-        height=height, margin=dict(l=0, r=0, t=kw.pop("top", 24), b=0),
+        height=fs(height), margin=dict(l=0, r=0, t=fs(kw.pop("top", 24)), b=0),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family=FONT, size=12, color=MUTED), showlegend=False, bargap=kw.pop("bargap", 0.28),
-        hoverlabel=dict(font_family=FONT), **kw)
-    fig.update_xaxes(showgrid=False, showline=True, linecolor=LINE, ticks="", tickfont=dict(size=12, color=MUTED))
+        font=dict(family=FONT, size=fs(12), color=MUTED), showlegend=False, bargap=kw.pop("bargap", 0.28),
+        hoverlabel=dict(font_family=FONT, font_size=fs(13)), **kw)
+    fig.update_xaxes(showgrid=False, showline=True, linecolor=LINE, ticks="",
+                     tickfont=dict(size=fs(12), color=MUTED))
     fig.update_yaxes(showgrid=True, gridcolor=GRID, zeroline=False, showline=False, ticks="",
-                     tickfont=dict(size=11, color=MUTED))
+                     tickfont=dict(size=fs(11), color=MUTED))
     return fig
 
 

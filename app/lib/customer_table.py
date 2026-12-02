@@ -1,8 +1,7 @@
 """The customer economics table (design mock-up, page 2): five filters
 (Segment, Credit score band, Value band, Profit or loss, Routed strategy), the
 "Showing N customers, largest loss first" line and the table: every matching
-customer in one scrolling grid. Used on Portfolio economics and on the
-Customer table page."""
+customer in one scrolling grid, on Portfolio economics."""
 from __future__ import annotations
 
 import pandas as pd
@@ -50,14 +49,14 @@ def filters(cv: pd.DataFrame, key: str) -> pd.DataFrame:
 
 def showing(n: int, total: int) -> None:
     which = f"{n:,} matching customers ({total:,} in all)" if n < total else f"all {total:,} customers"
-    st.html(f'<div class="pi-note">Showing {which}, largest loss first. Scroll the table to see more. '
+    T.html(f'<div class="pi-note">Showing {which}, largest loss first. Scroll the table to see more. '
             "Click a customer ID to see why they are profitable or unprofitable, or a routed strategy to "
             "see why it was chosen, how to carry it out and what it could be worth.</div>")
 
 
 NEP = "trailing_12m_net_economic_profit"
 ID, STRATEGY, PROFIT = "Customer ID", "Routed strategy", "Net profit, 12 months ($)"
-ROW_HEIGHT = 35
+ROW_HEIGHT = T.fs(35)
 
 
 def _view(rows: pd.DataFrame) -> pd.DataFrame:
@@ -78,7 +77,7 @@ def table(rows: pd.DataFrame, result: dict, key: str, visible_rows: int = 20) ->
     routed strategy opens what it would do for them (app/lib/strategy_detail.py)."""
     showing(len(rows), len(result["customer_view"]))
     if rows.empty:
-        st.html('<div class="pi-note">No customers match these filters.</div>')
+        T.html('<div class="pi-note">No customers match these filters.</div>')
         return
     view = _view(rows)
     # A new grid (and a fresh selection) whenever the filters change the rows.

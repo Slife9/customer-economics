@@ -32,13 +32,13 @@ def _loaded(label: str, is_sample: bool) -> None:
 c1, c2, c3 = st.columns(3)
 with c1:
     with T.card("upload"):
-        st.html(T.card_head("Run the analysis on a portfolio", None,
+        T.html(T.card_head("Run the analysis on a portfolio", None,
                             "A zip of the portfolio's table CSVs (e.g. generator/out/demo zipped up)."))
         demo_zip = st.file_uploader("Portfolio to analyse (.zip)", type="zip", key="demo_zip")
         run_clicked = st.button("Run analysis", type="primary", disabled=demo_zip is None)
 with c2:
     with T.card("bundle"):
-        st.html(T.card_head("Load pre-computed results", None,
+        T.html(T.card_head("Load pre-computed results", None,
                             "For a portfolio too large to analyse here: export one locally with "
                             "python -m engine.export_bundle, then load the bundle."))
         # The key changes after each successful load, so Streamlit drops the
@@ -49,7 +49,7 @@ with c2:
         load_bundle_clicked = st.button("Load bundle", disabled=bundle_zip is None)
 with c3:
     with T.card("sample"):
-        st.html(T.card_head(f"Back to the bundled sample", None,
+        T.html(T.card_head(f"Back to the bundled sample", None,
                             f"The {sample.CUSTOMERS:,}-customer synthetic demo, pre-computed. No "
                             "negative-control gate on this sample; see Governance & fairness."))
         sample_clicked = st.button(f"Reload the {sample.CUSTOMERS:,}-customer sample",
@@ -113,7 +113,7 @@ if load_bundle_clicked and bundle_zip is not None:
     st.session_state["bundle_loads"] = st.session_state.get("bundle_loads", 0) + 1
     st.rerun()
 
-st.html("""<div class="pi-section">What happens when you run it</div>
+T.html("""<div class="pi-section">What happens when you run it</div>
 <div class="pi-note" style="font-size:14px;color:#1b2540;margin-top:14px;line-height:24px">
 <b>1. Data contract.</b> Every table and column is validated; anything shaped like a latent trait or a
 planted defect answer key is refused, not warned about.<br>

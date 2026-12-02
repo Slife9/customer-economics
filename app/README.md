@@ -60,6 +60,12 @@ footer are in `app/lib/theme.py`. `app/Home.py` is the entrypoint: it loads
 the 100k sample when nothing else is loaded, draws the header and strip, and
 runs the (hidden) navigation from `app/lib/nav.py`.
 
+Everything inside the pages is drawn at `SCALE` (1.25) times the mock-up's
+sizes (`app/lib/theme.py`: text, cards, bar lists, chart heights and fonts,
+table rows, pop-ups); the header bar and "Data loaded" strip keep the
+mock-up's sizes. Streamlit's own controls follow through `baseFontSize = 20`
+in `.streamlit/config.toml` (16 x SCALE). Change both together.
+
 **Header pages**
 - **Executive summary** (`pages/00_Landing.py`, mock-up page 1) — five KPI
   cards, the book in dollars, the card economics waterfall, customers by value
@@ -69,7 +75,7 @@ runs the (hidden) navigation from `app/lib/nav.py`.
   mix, products held, product ownership vs. profitability, value by segment,
   average NEP by credit score band and the customer economics table (every
   customer in one scrolling grid, 20 rows in view). Clicking a cell in the
-  grid, here or on the Customer table page:
+  grid:
   - a **customer ID** opens "Why is this customer profitable or
     unprofitable?" for that customer (`app/lib/customer_detail.py`),
     followed by the lever pages' Full Economic Workup in full (monthly P&L,
@@ -81,14 +87,9 @@ runs the (hidden) navigation from `app/lib/nav.py`.
     lever page), and what it could be worth. The value is the lever module's
     own `customer_contributions()` for that customer under the low, base and
     high assumptions, next to the strategy's whole-book value.
-- **Strategy overview** — all six levers at a glance with base value and
-  low–high range, the sequencing roadmap, and a customer lookup across every
-  lever. (Not yet in the mock-up; shown in the new header and colours.)
 - **Levers** — one card per lever with its value and worklist, linking to the
   lever pages, Governance & fairness, Downloads, the Lever playbook and Load
   data (upload a portfolio or a results bundle).
-- **Customer table** — every scored customer with the five filters in one scrolling grid,
-  and a CSV download.
 
 **Opened from Levers**
 - **L1–L6 lever pages** — one page per lever (what it does, who is in scope,

@@ -57,13 +57,13 @@ def render(cv: pd.DataFrame, customer_id: str) -> None:
     top = max(max(abs(v) for _, v in drivers), 1.0)
     title, sentence = plain_reason(r["routed_lever"], r.get("routing_reason"))
 
-    st.html(f'<div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;'
+    T.html(f'<div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;'
             f'color:{T.MUTED}">Customer</span><b style="font-size:16px;color:{T.NAVY}">{customer_id}</b>'
             f'{T.pill("measured")}</div>')
     left, right = st.columns([534, 748], gap="medium")
     facts = [("Segment", r["Segment"]), ("Credit score band", T.band_label(r["Credit Score Band"])),
              ("Value band", r["cev_band"]), ("Products held", int(r["products_held"]))]
-    left.html(
+    T.scaled(left).html(
         f'<div style="background:{T.TINT};border-radius:6px;padding:16px 17px 18px">'
         f'<div style="font-size:13px;font-weight:700;color:{T.MUTED}">Net economic profit, 12 months</div>'
         f'<div style="font-size:36px;font-weight:700;line-height:44px;color:{T.BURNT if nep < 0 else T.NAVY}">'
@@ -87,7 +87,7 @@ def render(cv: pd.DataFrame, customer_id: str) -> None:
     text = f"This customer earned <b>{T.whole(drivers[0][1])}</b> on the card and {deposit_part}."
     if largest:
         text += f" {largest[0]} of <b>{T.whole(-largest[1])}</b> was the single largest cost."
-    right.html(f'<div style="font-size:14px;font-weight:700;color:{T.NAVY}">What drives the result</div>'
+    T.scaled(right).html(f'<div style="font-size:14px;font-weight:700;color:{T.NAVY}">What drives the result</div>'
                f'<div style="display:grid;grid-template-columns:170px 1fr 80px;column-gap:12px;row-gap:12px;'
                f'align-items:center;margin-top:12px">{bars}</div>'
                f'<div style="font-size:14px;color:{T.INK};margin-top:18px;line-height:21px">{text}</div>')
@@ -97,7 +97,7 @@ def render(cv: pd.DataFrame, customer_id: str) -> None:
 def open_dialog(result: dict, customer_id: str) -> None:
     render(result["customer_view"], customer_id)
     # The lever pages' Full Economic Workup, in full (app/lib/customer_workup.py).
-    st.html(f'<div class="pi-section" style="margin-top:12px">Full economic workup</div>'
+    T.html(f'<div class="pi-section" style="margin-top:12px">Full economic workup</div>'
             f'<div class="pi-note" style="margin-top:8px">Everything this view is built on: the customer\'s '
             "own transactions, the month-by-month P&amp;L that produced their 12-month number, and the "
             "underlying ledger rows, so a decision is never taken on the summary's word alone.</div>")

@@ -3,8 +3,8 @@ this (hidden) navigation and draws the header's page links (app/lib/theme.py,
 TOP_NAV). Every page lives in app/pages/. Paths are relative to app/ (the
 entrypoint's folder), which is also what st.page_link expects.
 
-The header shows five pages: Executive summary, Portfolio economics,
-Strategy overview, Levers and Customer table. The six lever pages,
+The header shows three pages: Executive summary, Portfolio economics and
+Levers. The six lever pages,
 Governance & fairness, Downloads, the Lever Playbook and Load data are
 opened from the Levers page.
 
@@ -18,12 +18,10 @@ import streamlit as st
 HOME = "pages/00_Landing.py"
 LOAD_DATA = "pages/05_Load_Data.py"
 PORTFOLIO_ECONOMICS = "pages/10_Portfolio_Economics.py"
-STRATEGY_OVERVIEW = "pages/20_Strategy_Overview.py"
 PLAYBOOK = "pages/21_Lever_Playbook.py"
 LEVERS = "pages/25_Levers.py"
 GOVERNANCE = "pages/30_Governance_and_Fairness.py"
 DOWNLOADS = "pages/40_Downloads.py"
-CUSTOMER_TABLE = "pages/45_Customer_Table.py"
 
 # code -> (path, title, icon, url path). A lever is listed only once its page
 # exists, so the Levers page never shows a placeholder.
@@ -55,9 +53,7 @@ def pages() -> dict[str, st.Page]:
         HOME: st.Page(HOME, title="Executive summary", default=True),
         PORTFOLIO_ECONOMICS: st.Page(PORTFOLIO_ECONOMICS, title="Portfolio economics",
                                      url_path="portfolio-economics"),
-        STRATEGY_OVERVIEW: st.Page(STRATEGY_OVERVIEW, title="Strategy overview", url_path="strategy-overview"),
         LEVERS: st.Page(LEVERS, title="Levers", url_path="levers"),
-        CUSTOMER_TABLE: st.Page(CUSTOMER_TABLE, title="Customer table", url_path="customer-table"),
         GOVERNANCE: st.Page(GOVERNANCE, title="Governance & fairness", url_path="governance-and-fairness"),
         DOWNLOADS: st.Page(DOWNLOADS, title="Downloads", url_path="downloads"),
         PLAYBOOK: st.Page(PLAYBOOK, title="Lever playbook", url_path="lever-playbook"),
