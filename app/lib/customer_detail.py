@@ -8,7 +8,7 @@ import re
 import pandas as pd
 import streamlit as st
 
-from app.lib import theme as T
+from app.lib import customer_workup as CW, theme as T
 
 NEP = "trailing_12m_net_economic_profit"
 FRIENDLY = {"reward_expense": "Rewards", "funding_cost": "Funding", "credit_cost": "Credit loss",
@@ -94,5 +94,11 @@ def render(cv: pd.DataFrame, customer_id: str) -> None:
 
 
 @st.dialog("Why is this customer profitable or unprofitable?", width="large")
-def open_dialog(cv: pd.DataFrame, customer_id: str) -> None:
-    render(cv, customer_id)
+def open_dialog(result: dict, customer_id: str) -> None:
+    render(result["customer_view"], customer_id)
+    # The lever pages' Full Economic Workup, in full (app/lib/customer_workup.py).
+    st.html(f'<div class="pi-section" style="margin-top:12px">Full economic workup</div>'
+            f'<div class="pi-note" style="margin-top:8px">Everything this view is built on: the customer\'s '
+            "own transactions, the month-by-month P&amp;L that produced their 12-month number, and the "
+            "underlying ledger rows, so a decision is never taken on the summary's word alone.</div>")
+    CW.render_workup_body(result, customer_id)

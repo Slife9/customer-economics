@@ -71,7 +71,9 @@ runs the (hidden) navigation from `app/lib/nav.py`.
   customer in one scrolling grid, 20 rows in view). Clicking a cell in the
   grid, here or on the Customer table page:
   - a **customer ID** opens "Why is this customer profitable or
-    unprofitable?" for that customer (`app/lib/customer_detail.py`);
+    unprofitable?" for that customer (`app/lib/customer_detail.py`),
+    followed by the lever pages' Full Economic Workup in full (monthly P&L,
+    transaction detail, full ledger; `customer_workup.render_workup_body`);
   - a **routed strategy** opens what that strategy would do for that customer
     (`app/lib/strategy_detail.py`): why it was recommended (the engine's
     routing reason), what makes the customer unprofitable, how the strategy

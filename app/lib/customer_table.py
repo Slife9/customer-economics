@@ -102,6 +102,6 @@ def table(rows: pd.DataFrame, result: dict, key: str, visible_rows: int = 20) ->
     st.session_state[last] = (grid, i, col)
     cid = view[ID].iat[i]
     if col == ID:
-        CD.open_dialog(result["customer_view"], cid)
+        CD.open_dialog(result, cid)
     elif col == STRATEGY and view[STRATEGY].iat[i]:
         SD.open_dialog(result, cid)
