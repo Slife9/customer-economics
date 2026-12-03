@@ -4,12 +4,12 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from rewards_app.lib import state as S, style as Y  # noqa: E402
+from rewards_app.lib import state as S, theme as T  # noqa: E402
 from engine.core.contract import REQUIRED  # noqa: E402
 
-st.title("📤 Upload your data")
-st.caption("Upload a portfolio and the whole app - Overview, Scenario dashboard, Segments, Customer drill-down and "
-           "Downloads - runs the L1 rewards analysis on it. The data stays on the machine running this app.")
+T.heading("Analyse a new portfolio", "Upload a portfolio and every page (Overview, Scenario dashboard, Segments, "
+          "Customer drill-down and Downloads) runs the rewards analysis on it. The data stays on the machine running "
+          "this app.", legend="none")
 
 
 @st.cache_resource(show_spinner=False)
@@ -34,14 +34,14 @@ left, right = st.columns([3, 2], gap="large")
 
 # ---------------------------------------------------- upload and run
 with left:
-    st.subheader("1. Choose a file")
+    T.section("1. Choose a file", rule=False)
     up = st.file_uploader("A zipped portfolio (the table CSVs), or a prepared .parquet file downloaded from this page",
                           type=["zip", "parquet"])
     if up is not None:
         data = up.getvalue()
         if up.name.lower().endswith(".zip"):
             chk = S.check_zip(data)
-            st.subheader("2. Check")
+            T.section("2. Check", rule=False)
             if chk["ok"]:
                 st.success(f"**{up.name}** looks complete - {chk['tables']} tables, {chk['mb']:,.0f} MB unpacked.")
             for p in chk["problems"]:
@@ -50,16 +50,16 @@ with left:
                 st.caption("ℹ️ " + n)
         else:
             chk = {"ok": True, "mb": len(data) / 1e6}
-            st.subheader("2. Check")
+            T.section("2. Check", rule=False)
             st.success(f"**{up.name}** - a prepared account file ({chk['mb']:,.1f} MB); it loads in seconds.")
 
-        st.subheader("3. Run the analysis")
+        T.section("3. Run the analysis", rule=False)
         if chk["mb"] > 1000:
             st.caption(f"About {chk['mb'] / 1000:,.1f} GB of tables - building the account P&L will take several "
                        f"minutes.")
         if st.button("▶ Run the analysis on this data", type="primary", disabled=not chk["ok"], width="stretch"):
             st.session_state.pop("upload_done", None)
-            with st.status("Running the L1 rewards analysis…", expanded=True) as status:
+            with st.status("Running the rewards analysis…", expanded=True) as status:
                 try:
                     if up.name.lower().endswith(".parquet"):
                         st.write("Reading the prepared account file…")
@@ -71,7 +71,7 @@ with left:
                         added = S.ensure_reward_tables(root)
                         st.write("3/4 Checking the data contract and building each account's 12-month P&L…")
                     _, meta = S.account_frame(str(root), str(root))
-                    st.write("4/4 Screening, segmenting and valuing the reward levers…")
+                    st.write("4/4 Screening, segmenting and valuing the reward strategies…")
                     S.use(root, up.name, added, meta)
                     S.run("base")
                     st.session_state["upload_done"] = up.name
@@ -84,10 +84,10 @@ with left:
 
 # ---------------------------------------------------- what to upload
 with right:
-    st.subheader("What to upload")
+    T.section("What to upload", rule=False)
     st.markdown(
         "**A zip of the portfolio's table CSVs**, all in one folder, in the generator's format "
-        "(the same as the six-lever app). The analysis needs:\n"
+        "(the same as the Customer Economics system). The analysis needs:\n"
         f"- the engine's data contract: {len(REQUIRED)} tables, from `Table1_Customer.csv` to "
         "`Table19_Reward_Expiry.csv`;\n"
         "- `Table16_Reward_Program_Rules.csv`;\n"
@@ -107,25 +107,26 @@ with right:
 # ---------------------------------------------------- result
 if st.session_state.get("upload_done") and S.loaded() and st.session_state["label"] == st.session_state["upload_done"]:
     st.divider()
-    st.subheader(f"Results for {st.session_state['label']}")
+    T.section(f"Results for {st.session_state['label']}")
     t, post, sm = S.run("base")
     x, s = sm.loc["total"], t[t["screened"]]
     meta = st.session_state["meta"]
     if st.session_state.get("added_tables"):
         st.caption("Computed from build_manifest.json: " + ", ".join(st.session_state["added_tables"]))
-    Y.cards([
-        ("Card accounts analysed", f"{len(t):,}", f"{meta['first']} to {meta['last']}", Y.GREY),
+    T.kpis([
+        ("Card accounts analysed", f"{len(t):,}", f"{meta['first']} to {meta['last']}", T.NAVY),
         ("Unprofitable reward accounts", f"{len(s):,}", f"{len(s) / len(t):.1%} of card accounts" if len(t) else "",
-         Y.AMBER),
-        ("Their annual card loss", S.usd(s["fully_loaded_profit"].sum()), "trailing 12 months, measured", Y.RED),
-        ("Base scenario: profit improvement", ("+" if x.change_fully_loaded_profit >= 0 else "")
-         + S.usd(x.change_fully_loaded_profit), f"{x.accounts_lost:,.0f} accounts expected to leave", Y.GREEN),
+         T.ORANGE),
+        ("Their annual card loss", T.short(s["fully_loaded_profit"].sum()), "Trailing 12 months, measured", T.BURNT,
+         "neg"),
+        ("Base scenario: profit improvement", T.short(x.change_fully_loaded_profit, plus=True),
+         f"{x.accounts_lost:,.0f} accounts expected to leave", T.NAVY),
     ])
     st.write("")
     b1, b2 = st.columns(2)
-    S.page_link("overview", "See the full results on the Overview", "🏠", where=b1, width="stretch")
+    S.page_link("overview", "See the full results on the Overview", where=b1, width="stretch")
     with b2:
         st.download_button("Save the prepared data (.parquet) to reload instantly next time",
                            S.prepared_bytes(st.session_state["root"]),
-                           f"{Path(st.session_state['label']).stem}_l1_rewards_prepared.parquet",
+                           f"{Path(st.session_state['label']).stem}_rewards_prepared.parquet",
                            "application/octet-stream", width="stretch")

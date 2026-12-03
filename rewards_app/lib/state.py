@@ -4,6 +4,7 @@ session), and formatting helpers."""
 from __future__ import annotations
 import copy
 import hashlib
+import html
 import io
 import json
 import shutil
@@ -164,13 +165,25 @@ def is_sample() -> bool:
 PAGES: dict = {}  # url_path -> st.Page, registered by Home.py on every run
 
 
-def page_link(url_path: str, label: str, icon: str, where=st, **kw) -> None:
+def page_link(url_path: str, label: str, icon: str | None = None, where=st, **kw) -> None:
     """Link to another page; plain text when a page runs on its own (tests)."""
     page = PAGES.get(url_path)
     if page is not None:
         where.page_link(page, label=label, icon=icon, **kw)
     else:
-        where.markdown(f"{icon} **{label}**")
+        where.markdown(f"**{label}**")
+
+
+def data_line() -> str:
+    """The strip's "Data loaded" line (HTML; the label is escaped)."""
+    if not loaded():
+        return "<b>Data loaded:</b> none"
+    meta = st.session_state["meta"]
+    label = "Reward stress book" if is_sample() else st.session_state["label"]
+    who = f"{meta['customers']:,} customers, " if meta.get("customers") else ""
+    last = pd.Period(meta["last"], "M").strftime("%b %Y")
+    return (f"<b>Data loaded:</b> {html.escape(label)}: {who}{meta['accounts']:,} card accounts, "
+            f"trailing 12 months to {last}")
 
 
 def load_sample(label: str) -> None:
@@ -193,7 +206,7 @@ def require() -> None:
         with st.spinner("Loading the bundled 100,000-customer sample…"):
             load_sample(DEFAULT_SAMPLE)
     except FileNotFoundError as e:
-        st.info(f"Upload a portfolio on the **Upload your data** page first. ({e})")
+        st.info(f"Upload a portfolio on the **Analyse a new portfolio** page first. ({e})")
         st.stop()
 
 
@@ -255,10 +268,37 @@ def seg_label(key: str) -> str:
     return cfg()["segment_labels"].get(key, key)
 
 
+def program_label(code) -> str:
+    """A programme code in words, with its earn rate: EVERYDAY_3X_GROCERY_GAS ->
+    'Everyday 3× Grocery and Gas', CORE_CASHBACK_1_5 -> 'Core Cash Back 1.5%'."""
+    words = str(code).upper().split("_")
+    digits = []
+    while words and words[-1].isdigit():
+        digits.insert(0, words.pop())
+    out = []
+    for i, w in enumerate(words):
+        if w[:-1].isdigit() and w.endswith("X"):  # "3X": the rate, then its categories joined with "and"
+            out.append(f"{w[:-1]}×")
+            rest = [x.capitalize() for x in words[i + 1:]]
+            if rest:
+                out.append(" and ".join(rest))
+            break
+        out.append("Cash Back" if w == "CASHBACK" else w.capitalize())
+    return " ".join(out) + (f" {'.'.join(digits)}%" if digits else "")
+
+
+def seg_order(s: pd.DataFrame) -> list[str]:
+    """The segments as the pages list them: largest annual card loss first,
+    Unassigned last."""
+    loss = s.groupby("segment", observed=True)["fully_loaded_profit"].sum()
+    keys = [k for k in loss.sort_values().index if k != "unassigned"]
+    return keys + (["unassigned"] if "unassigned" in loss.index else [])
+
+
 def edited_badge() -> None:
     if cfg_edited():
         st.warning("Assumptions edited in this session - figures differ from the workbook defaults. "
-                   "Reset on **Levers & assumptions**.")
+                   "Reset on **Strategies and assumptions**.")
 
 
 def caveat() -> None:
@@ -267,5 +307,5 @@ def caveat() -> None:
                "this portfolio. Pilot (champion / challenger) before acting.")
 
 
-usd = lambda v: "" if pd.isna(v) else (f"-${-v:,.0f}" if v < 0 else f"${v:,.0f}")
+usd = lambda v: "" if pd.isna(v) else (f"-${-v:,.0f}" if round(v) < 0 else f"${abs(v):,.0f}")
 pct = lambda v: "" if pd.isna(v) else f"{v:.1%}"

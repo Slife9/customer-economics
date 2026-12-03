@@ -1,30 +1,33 @@
+"""Customer drill-down: the worklist and one account's screen, segment rules,
+P&L before and after, and the recommended actions (no mock-up page of its
+own; built from the mock-up's parts)."""
 import sys
+from html import escape
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from rewards_app.lib import state as S  # noqa: E402
+from rewards_app.lib import state as S, theme as T  # noqa: E402
 from rewards_app.lib.guide import SEGMENT_ACTIONS  # noqa: E402
 from engine.rewards import segments as SG  # noqa: E402
 from engine.rewards.assumptions import SCENARIOS  # noqa: E402
-from engine.rewards.segments import ORDER  # noqa: E402
 
-st.title("🔎 Customer drill-down")
 S.require()
+T.heading("Customer drill-down", "Find an account: why it is in scope, its card P&L, and what the reward strategies "
+          "do to it.")
 S.edited_badge()
-scn = st.radio("Scenario", SCENARIOS, index=SCENARIOS.index(S.scenario()), format_func=str.capitalize,
-               horizontal=True)
-st.session_state["scenario"] = scn
+scn = T.scenario_control("customers", SCENARIOS, S.scenario())
 t, post, _ = S.run(scn)
 s = t[t["screened"]]
 
 # ---------------------------------------------------- worklist
-st.subheader("Worklist - screened (unprofitable) reward accounts")
+T.section("Worklist", "Screened (unprofitable) reward accounts, largest loss first")
 f1, f2, f3 = st.columns(3)
-segs = f1.multiselect("Segment", ORDER + ["unassigned"], format_func=S.seg_label)
-progs = f2.multiselect("Programme", sorted(s["program"].dropna().unique()))
+order = S.seg_order(s)
+segs = f1.multiselect("Segment", order, format_func=S.seg_label)
+progs = f2.multiselect("Programme", sorted(s["program"].dropna().unique()), format_func=S.program_label)
 search = f3.text_input("Search masked account or customer ID")
 view = s
 if segs:
@@ -36,23 +39,24 @@ if search:
     view = view[view.index.str.contains(q, regex=False) | view["customer"].str.contains(q, regex=False)]
 wl = pd.DataFrame({
     "Account": view.index, "Customer": view["customer"], "Segment": view["segment"].map(S.seg_label),
-    "Programme": view["program"], "Annual spend": view["spend"], "Card profit (12m)": view["fully_loaded_profit"],
-    f"Change ({scn})": post.loc[view.index, "fully_loaded_profit"] - view["fully_loaded_profit"],
+    "Programme": view["program"].map(S.program_label), "Annual spend": view["spend"],
+    "Card profit (12m)": view["fully_loaded_profit"],
+    f"Change ({scn.capitalize()})": post.loc[view.index, "fully_loaded_profit"] - view["fully_loaded_profit"],
     "Leave probability": post.loc[view.index, "attrition"]}).sort_values("Card profit (12m)")
-st.caption(f"{len(wl):,} of {len(s):,} screened accounts.")
-st.dataframe(wl.style.format({"Annual spend": S.usd, "Card profit (12m)": S.usd, f"Change ({scn})": S.usd,
-                              "Leave probability": S.pct}), hide_index=True, width="stretch", height=320)
-st.download_button("Download this worklist (CSV)", wl.to_csv(index=False), f"l1_rewards_worklist_{scn}.csv",
-                   "text/csv")
+T.html(f'<div class="pi-note">{len(wl):,} of {len(s):,} screened accounts.</div>')
+st.dataframe(wl.style.format({"Annual spend": S.usd, "Card profit (12m)": S.usd, f"Change ({scn.capitalize()})": S.usd,
+                              "Leave probability": S.pct}), hide_index=True, width="stretch", height=360)
+st.download_button("Download this worklist (CSV)", wl.to_csv(index=False), f"rewards_worklist_{scn}.csv", "text/csv")
 
 # ---------------------------------------------------- one account
-st.divider()
+T.section("One account")
 c1, c2 = st.columns(2)
 pick = c1.selectbox("Pick an account (first 1,000 of the worklist)", [""] + wl["Account"].head(1000).tolist())
 typed = c2.text_input("…or type any masked account number (screened or not)")
 acct = (typed.strip().upper() or pick)
 if not acct:
-    st.caption("Pick an account to see why it is in scope, its P&L and what each lever does to it.")
+    T.html('<div class="pi-note">Pick an account to see why it is in scope, its P&amp;L and what each reward strategy '
+           "does to it.</div>")
     st.stop()
 if acct not in t.index:
     st.error(f"{acct} is not a card account in this portfolio.")
@@ -60,36 +64,52 @@ if acct not in t.index:
 
 row = t.loc[acct]
 seg = row["segment"] if row["screened"] else None
-st.subheader(f"{acct} - customer {row['customer']}")
-p1, p2, p3, p4 = st.columns(4)
-p1.metric("Segment", S.seg_label(seg) if seg else "Not screened")
-p2.metric("Programme", str(row["program_name"]))
-p3.metric("Tenure", f"{row['tenure_months']:.0f} months")
-p4.metric("Card profit, trailing 12m", S.usd(row["fully_loaded_profit"]))
-q1, q2, q3, q4 = st.columns(4)
-q1.metric("Annual spend", S.usd(row["spend"]))
-q2.metric("Earn rate vs interchange", f"{row['earn_rate']:.2%} / {row['effective_interchange']:.2%}"
-          if pd.notna(row["effective_interchange"]) else "n/a")
-q3.metric("Paid in full (of 12)", f"{row['paid_in_full_months']:.0f}")
-q4.metric("Credit inquiries, 12m", "n/a" if pd.isna(row["inquiries_12m"]) else f"{row['inquiries_12m']:.0f}")
+T.html(f'<div class="pi-card-title" style="font-size:20px">{escape(acct)} &nbsp;·&nbsp; customer '
+       f'{escape(str(row["customer"]))}</div>')
+ic = row["effective_interchange"]
+T.kpis([
+    ("Segment", S.seg_label(seg) if seg else "Not screened", None, T.NAVY),
+    ("Programme", S.program_label(row["program"]), None, T.ORANGE),
+    ("Tenure", f"{row['tenure_months']:.0f} months", None, T.BLUE),
+    ("Card profit, trailing 12 months", T.whole(row["fully_loaded_profit"]), None, T.BURNT,
+     "neg" if row["fully_loaded_profit"] < 0 else ""),
+])
+T.kpis([
+    ("Annual spend", T.whole(row["spend"]), None, T.NAVY),
+    ("Earn rate vs. interchange", f"{row['earn_rate']:.2%} / {ic:.2%}" if pd.notna(ic) else "n/a", None, T.ORANGE),
+    ("Paid in full (of 12 months)", f"{row['paid_in_full_months']:.0f}", None, T.BLUE),
+    ("Credit inquiries, 12 months", "n/a" if pd.isna(row["inquiries_12m"]) else f"{row['inquiries_12m']:.0f}", None,
+     T.NAVY),
+])
 
 trace = SG.segment_trace(t, acct, S.cfg())
-mark = lambda b: "✅ met" if b else "❌ not met"
-st.markdown("**The screen**")
-st.dataframe(pd.DataFrame(trace["screen"]).assign(met=lambda d: d["met"].map(mark)), hide_index=True, width="stretch")
-st.markdown("**Segment rules, in priority order** (first fully met set wins)")
+mark = lambda b: ("Met", "") if b else ("Not met", "neg")
+
+
+def trace_table(rules: list[dict]) -> str:
+    cols = [c for c in pd.DataFrame(rules).columns if c != "met"]
+    return T.table_html([(c.replace("_", " ").capitalize(), "l") for c in cols] + [("Result", "l")],
+                        [[(str(r[c]), "plain") for c in cols] + [mark(r["met"])] for r in rules], first="plain")
+
+
+T.html('<div class="pi-card-title">The screen</div>')
+T.html(trace_table(trace["screen"]))
+T.html('<div class="pi-card-title">Segment rules, in priority order</div>'
+       '<div class="pi-note" style="margin-top:4px">The first segment whose rules are all met wins.</div>')
 for sgt in trace["segments"]:
     with st.expander(f"{'✅' if sgt['all_met'] else '▫️'} {S.seg_label(sgt['segment'])}",
                      expanded=bool(seg and sgt["segment"] == seg)):
-        st.dataframe(pd.DataFrame(sgt["rules"]).assign(met=lambda d: d["met"].map(mark)),
-                     hide_index=True, width="stretch")
+        T.html(trace_table(sgt["rules"]))
 
 if not seg:
-    st.info("Not in the screened population, so no reward lever is valued for this account.")
+    T.html('<div class="pi-callout">Not in the screened population, so no reward strategy is valued for this '
+           "account.</div>")
     st.stop()
 
 # ---------------------------------------------------- P&L before / after
-st.markdown(f"**P&L - measured baseline vs {scn.capitalize()} (expected value)**")
+T.section(f"Card P&L: measured baseline vs. {scn.capitalize()}",
+          "Post-change values are expected values (probability-weighted), not a prediction for this customer. "
+          "Costs are shown as positive amounts.")
 p = post.loc[acct]
 lines = [("Interchange", "interchange", "interchange"), ("Net interest (after funding)", "net_interest", "net_interest"),
          ("Promo cost on new balance", None, "promo_cost"), ("Annual fee", "annual_fee", "annual_fee"),
@@ -100,19 +120,19 @@ lines = [("Interchange", "interchange", "interchange"), ("Net interest (after fu
          ("Fully loaded card profit", "fully_loaded_profit", "fully_loaded_profit"),
          ("Non-card relationship profit", "noncard_profit", "noncard_profit"),
          ("Relationship-adjusted profit", "relationship_adjusted_profit", "relationship_adjusted_profit")]
-pl = pd.DataFrame([{"Line": n, "Baseline": row[b] if b else 0.0, scn.capitalize(): p[a]} for n, b, a in lines])
-pl["Change"] = pl[scn.capitalize()] - pl["Baseline"]
-st.dataframe(pl.style.format({c: S.usd for c in ["Baseline", scn.capitalize(), "Change"]}), hide_index=True,
-             width="stretch")
-r1, r2, r3 = st.columns(3)
-r1.metric("Perceived reward value cut", S.pct(p["perceived_value_cut"]))
-r2.metric("Probability of leaving", S.pct(p["attrition"]))
-r3.metric("Spend change if staying", S.pct(p["spend_change"]))
-st.caption("Lines are scaled the way the workbook scales them; all post-change values are expected values "
-           "(probability-weighted), not a prediction for this customer. Costs are shown as positive amounts.")
+T.html(T.table_html([("Line", "l"), ("Baseline (measured)", "r"), (scn.capitalize(), "r"), ("Change", "r")],
+                    [[n, T.money_cell(row[b] if b else 0.0), T.money_cell(p[a]),
+                      T.money_cell(p[a] - (row[b] if b else 0.0), plus=True)] for n, b, a in lines],
+                    widths=["46%", "18%", "18%", "18%"]))
+T.kpis([
+    ("Perceived reward value cut", T.pct(p["perceived_value_cut"]), None, T.ORANGE),
+    ("Probability of leaving", T.pct(p["attrition"]), None, T.BURNT),
+    ("Spend change if staying", T.pct(p["spend_change"]), None, T.BLUE),
+])
 
 g = SEGMENT_ACTIONS[seg]
-st.markdown(f"**Why this segment:** {g['why']}")
-st.markdown("**Recommended actions**\n" + "\n".join(f"- {a}" for a in g["actions"]))
-st.markdown(f"**Watch-out:** {g['watch']}")
+T.html(f'<div class="pi-callout"><b>Why this segment:</b> {escape(g["why"])}<br><br>{T.pill("recommendation")}'
+       f'&nbsp; <b>Recommended actions</b><ul style="margin:8px 0 0 0">'
+       + "".join(f"<li>{escape(a)}</li>" for a in g["actions"])
+       + f'</ul><br><b>Watch-out:</b> {escape(g["watch"])}</div>')
 S.caveat()

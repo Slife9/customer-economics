@@ -1,22 +1,10 @@
-"""Links to the other ProfitInsight systems: buttons on the Overview and in
-every page's sidebar. Each system is its own Streamlit app; if a URL changes,
-change it here."""
-import streamlit as st
+"""Links to the other ProfitInsight systems, drawn in the "Data loaded" strip
+of every page (rewards_app/lib/theme.py). Each system is its own Streamlit
+app; if a URL changes, change it here."""
 
 SYSTEMS = [
-    ("💳 Customer Economics system", "https://profitinsight-customer-economics.streamlit.app",
-     "The general system: the whole portfolio's customer economics and the six levers."),
-    ("📉 Unused Credit Line system", "https://profitinsight-unused-lines.streamlit.app",
+    ("Customer Economics system", "https://profitinsight-customer-economics.streamlit.app",
+     "The general system: the whole portfolio's customer economics and the strategies that fix it."),
+    ("Unused credit line system", "https://profitinsight-unused-lines.streamlit.app",
      "Which unused card lines cost money, and the four strategies to manage them."),
 ]
-
-
-def buttons(where=st) -> None:
-    for col, (label, url, about) in zip(where.columns(len(SYSTEMS)), SYSTEMS):
-        col.link_button(label, url, help=about, width="stretch")
-
-
-def sidebar() -> None:
-    st.sidebar.header("Other ProfitInsight systems")
-    for label, url, about in SYSTEMS:
-        st.sidebar.link_button(label, url, help=about, width="stretch")

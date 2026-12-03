@@ -1,6 +1,7 @@
 """Recommended actions and regulation, summarised from the Reward
 Profitability Scenario Model v2 (Segment Definitions, Lever Guide). One source
-for the drill-down and the Lever guide page."""
+for the drill-down and the Strategy guide page. On screen the workbook's
+"levers" are called strategies."""
 
 SEGMENT_ACTIONS = {
     "relationship": {
@@ -36,7 +37,8 @@ SEGMENT_ACTIONS = {
     },
     "unassigned": {
         "why": "Unprofitable, but no reward segment rule matches.",
-        "actions": ["Not a rewards lever: diagnose the loss (credit, servicing, fraud) and route to the matching lever.",
+        "actions": ["Not a rewards strategy: diagnose the loss (credit, servicing, fraud) and route to the matching "
+                    "strategy.",
                     "On this data most are flat-rate cash-back transactors - a refined rule may be needed."],
         "watch": "A large Unassigned group means the thresholds are too tight for this book.",
     },
