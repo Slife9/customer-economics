@@ -67,7 +67,8 @@ def _ml_compare(row, result):
     ml = str(row["ml_action"])
     expected = ML_FOR_L2.get(str(row["action"]))
     agree = expected is not None and ml == expected
-    no_change = str(row["action"]) in ("REACTIVATION_CAMPAIGN", "DEEPEN_RELATIONSHIP_NO_LIMIT_CHANGE")
+    no_change = str(row["action"]) in ("REACTIVATION_CAMPAIGN", "DEEPEN_RELATIONSHIP_NO_LIMIT_CHANGE",
+                                       "HOLD_LIMIT_RISK_REVIEW")
     msg = (f"Credit line management: `{row['action']}` · ML: `{ml}` (recommended limit "
            f"${row.get('ml_recommended_limit', float('nan')):,.0f}; reason: {row.get('ml_primary_reason', 'n/a')})")
     if agree or (no_change and ml in ("MAINTAIN", "FREEZE_NO_INCREASE")):
@@ -93,7 +94,11 @@ SPEC = LP.LeverSpec(
         "limit above $1,000, and not already dormant.",
         "**Active pay-in-full transactor → deepen, no limit change:** low ending balances but spend "
         "above 50% of the limit, paid in full at least half the months.",
-        "**Stretched → increase:** peak utilisation ≥ 75%, good standing, credit score ≥ 660.",
+        "**Stretched loss-maker → hold the limit, credit-risk review:** passes the stretched test "
+        "below, but is a below-cost relationship whose dominant cost is credit loss (routing). Never "
+        "given more room: no increase, no cut, a credit-risk review and balance-paydown outreach.",
+        "**Stretched → increase:** peak utilisation ≥ 75%, good standing, credit score ≥ 660, and "
+        "not a routed credit-cost loss.",
         "**Routed credit-cost losses → decrease:** below-cost relationships whose dominant cost is "
         "credit loss, priced in line with peers (routing).",
     ],
@@ -121,7 +126,9 @@ SPEC = LP.LeverSpec(
     extras=_extras, change=_change, customer_extra=_ml_compare,
     notices=["Decrease: Reg B adverse-action notice and Reg Z limit-reduction rules apply "
              "before the change takes effect.",
-             "Increase: no adverse-action notice; document the reason (C-04)."],
+             "Increase: no adverse-action notice; document the reason (C-04).",
+             "Hold for credit-risk review: no limit change, so no notice; if the review leads to a "
+             "decrease, the decrease notices apply."],
 )
 
 

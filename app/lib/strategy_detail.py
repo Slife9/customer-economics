@@ -196,6 +196,12 @@ def fix(code: str, r: pd.Series, wrow: pd.Series | None, result: dict) -> str:
                 f"({_pct(wrow['peak_utilization_12m'])} at the peak); the base case assumes they use "
                 f"{_pct(_a(result, 'L2', 'headroom_used'))} of the extra room, and the interest on it is "
                 "set against its funding, credit loss and capital.")
+    if action == "HOLD_LIMIT_RISK_REVIEW":
+        return (f"This customer runs close to their <b>{T.whole(wrow['current_limit'])}</b> limit (peak "
+                f"{_pct(wrow['peak_utilization_12m'])}) and would otherwise qualify for an increase. But the "
+                "relationship is below cost and credit loss is its largest cost, so more room would add to "
+                "the problem. The limit is held, with no increase and no cut, and the account goes to a "
+                "credit-risk review with an offer to help pay the balance down.")
     if action == "REACTIVATION_CAMPAIGN":
         return ("Run a reactivation campaign before any limit cut: get the idle card back into use so it "
                 "earns its keep.")
@@ -272,6 +278,14 @@ def steps(code: str, r: pd.Series, wrow: pd.Series | None) -> list[str]:
                 "Document the reason for the increase (no adverse-action notice is needed).",
                 "Apply the new limit and track the balance, payments and losses over the next cycles.",
                 "Check who is raised against the fair-lending tests on Governance & fairness."]
+    if action == "HOLD_LIMIT_RISK_REVIEW":
+        return ["Keep the limit where it is: no increase and no cut (no notice is needed).",
+                "Refer the account to credit risk to review the exposure (payment history, balance trend, "
+                "any hardship signals).",
+                "Offer balance-paydown help or a payment plan.",
+                "If the review leads to a decrease, send the adverse-action notice first (ECOA / Reg B, "
+                "12 CFR 1002.9) and follow the limit-reduction rules (Reg Z, 12 CFR 1026.9(g)(4)).",
+                "Document the reason for whatever is decided."]
     if action == "REACTIVATION_CAMPAIGN":
         tactics = str(wrow.get("suggested_engagement_tactics", "") or "")
         return [T.wording(t.strip()) for t in tactics.split(";") if t.strip()] or ["Run a reactivation campaign."]

@@ -96,8 +96,15 @@ pilot on fee acceptance before relying on the figure.
 unused lines.
 
 **Population, actions and decrease target rule (unchanged).**
-- Actions: `DECREASE_LIMIT`, `INCREASE_LIMIT`, `REACTIVATION_CAMPAIGN` and
-  `DEEPEN_RELATIONSHIP_NO_LIMIT_CHANGE`.
+- Actions: `DECREASE_LIMIT`, `INCREASE_LIMIT`, `REACTIVATION_CAMPAIGN`,
+  `DEEPEN_RELATIONSHIP_NO_LIMIT_CHANGE` and `HOLD_LIMIT_RISK_REVIEW`.
+- `HOLD_LIMIT_RISK_REVIEW` (added Dec 2026): a customer who passes the
+  stretched test (peak utilisation ≥ 75%, 0 days past due, score ≥ 660) but is
+  routed to L2 as a credit-cost-dominant loss is never given an increase. The
+  limit is held (no cut either, so no adverse-action notice) and the account
+  goes to a credit-risk review with balance-paydown outreach. Before this
+  change these customers fell into `INCREASE_LIMIT`, because the stretched
+  test ran before the routed test.
 - Target limit for a decrease: `max(peak_util × limit × 1.5, trailing_12m_spend × 1.10)`,
   with a floor of $300. The cut is `limit − target`, never below 0.
 
@@ -125,7 +132,8 @@ The increase terms use:
 - new balance = new limit × `headroom_used`
 - funding rate = Σ funding_cost ÷ Σ(latest utilisation × limit), across card holders
 
-`DEEPEN_RELATIONSHIP_NO_LIMIT_CHANGE` is always worth $0.
+`DEEPEN_RELATIONSHIP_NO_LIMIT_CHANGE` and `HOLD_LIMIT_RISK_REVIEW` are always
+worth $0.
 
 **Dormant right-sizing.** This is an optional feature flag, off by default and
 pending a business decision. The value is the carrying cost of dormant lines

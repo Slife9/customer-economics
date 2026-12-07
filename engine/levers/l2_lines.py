@@ -36,6 +36,11 @@ Four outcomes instead of one, so "idle" no longer means only "cut it":
                         the limit
   - INCREASE            genuinely stretched: high peak utilization, good
                         standing, good score
+  - HOLD_RISK_REVIEW    stretched by the same test, but a credit-cost-dominant
+                        loss-maker routed here: never given more room. The
+                        limit is held (no increase, no cut, so no adverse
+                        action notice) and the account goes to a credit-risk
+                        review with balance-paydown / payment-plan outreach
   - DECREASE_RISK_EXPOSURE  credit-cost-dominant loss-makers routed here
                         independently of utilization (unchanged from before)
 """
@@ -58,7 +63,8 @@ METHOD_NOTE = (
     "customer is assumed to use, less its funding cost, annualised credit "
     "loss and SLR capital. Reactivation: the assumed share of dormant "
     "customers who become typical active card holders, less campaign cost. "
-    "Deepen-relationship actions are worth $0 by construction. Dormant-line "
+    "Deepen-relationship and hold-for-risk-review actions are worth $0 by "
+    "construction. Dormant-line "
     "right-sizing is reported separately and only added when enabled.")
 
 
@@ -131,6 +137,7 @@ def valuation_inputs(cv: pd.DataFrame, wl: pd.DataFrame) -> dict:
         "dormant_carrying_cost_usd": float(
             (dorm["annual_liquidity_cost"].fillna(0) + dorm["leverage_capital_cost"].fillna(0)).sum()),
         "deepen_customers": int((pop["action"] == "DEEPEN_RELATIONSHIP_NO_LIMIT_CHANGE").sum()),
+        "hold_customers": int((pop["action"] == "HOLD_LIMIT_RISK_REVIEW").sum()),
         "leverage_regime": str(cv["leverage_regime"].iloc[0]) if len(cv) else "",
         "carrying_cost_by_group": carrying,
     }
@@ -228,13 +235,17 @@ class L2Lines(Lever):
         stretched = ((cv["peak_utilization_12m"] >= STRETCHED_PEAK_UTIL_FLOOR)
                     & good_standing & (cv["Credit Score"] >= STRETCHED_MIN_CREDIT_SCORE))
         routed = cv["routed_lever"] == "L2"
+        # A routed credit-cost loss-maker is never given more room, even when
+        # it passes the stretched test: it is held for a credit-risk review.
+        held = stretched & routed
         # The full customer view - valuation needs portfolio-wide figures
         # (funding rate, typical active card holder) not just this population.
         self._cv = pop.frame
 
         cv["l2_action"] = np.select(
-            [dormant, idle_light_use, active_transactor, stretched, routed],
-            ["ENGAGE", "DECREASE", "GROW_ENGAGEMENT", "INCREASE", "DECREASE_RISK_EXPOSURE"],
+            [dormant, idle_light_use, active_transactor, held, stretched, routed],
+            ["ENGAGE", "DECREASE", "GROW_ENGAGEMENT", "HOLD_RISK_REVIEW", "INCREASE",
+             "DECREASE_RISK_EXPOSURE"],
             default="")
         return cv[cv["l2_action"] != ""].copy()
 
@@ -273,12 +284,17 @@ class L2Lines(Lever):
             "INCREASE": "INCREASE_LIMIT",
             "ENGAGE": "REACTIVATION_CAMPAIGN",
             "GROW_ENGAGEMENT": "DEEPEN_RELATIONSHIP_NO_LIMIT_CHANGE",
+            "HOLD_RISK_REVIEW": "HOLD_LIMIT_RISK_REVIEW",
         })
         wl["adverse_action_notice_required"] = wl["action"] == "DECREASE_LIMIT"
 
         def _reason(r):
             if r["l2_action"] == "DECREASE_RISK_EXPOSURE":
                 return r["routing_reason"]
+            if r["l2_action"] == "HOLD_RISK_REVIEW":
+                return (f"peak utilization {r['peak_utilization_12m']:.0%} on "
+                        f"${r['current_limit']:,.0f} limit would qualify for an increase, "
+                        f"but {r['routing_reason']} - hold the limit for a credit-risk review")
             if r["l2_action"] == "DECREASE":
                 return (f"avg util {r['avg_utilization_12m']:.0%}, peak "
                        f"{r['peak_utilization_12m']:.0%} over 12mo; spend "
@@ -316,6 +332,10 @@ class L2Lines(Lever):
                        "customer's spend from competing cards; loyalty/status "
                        "upgrade review given consistent full-pay behavior; "
                        "do NOT restrict the limit - it is not the constraint")
+            if r["l2_action"] == "HOLD_RISK_REVIEW":
+                return ("Hold the limit: no increase and no cut; credit-risk review of "
+                        "payment history, balance trend and any hardship signals; "
+                        "balance-paydown or payment-plan outreach")
             return ""
 
         wl["suggested_engagement_tactics"] = wl.apply(_engagement_tactics, axis=1)
@@ -372,6 +392,14 @@ def selection_rules(row) -> dict:
     limit = _rule("Credit limit", f"> {_usd(IDLE_LIMIT_FLOOR)}", _usd(row["current_limit"]),
                   row["current_limit"] > IDLE_LIMIT_FLOOR)
     spend = row["spend_to_limit_ratio"]
+    stretched_peak = _rule("Peak utilisation, 12 months", f">= {STRETCHED_PEAK_UTIL_FLOOR:.0%}",
+                           _pct(row["peak_utilization_12m"]),
+                           row["peak_utilization_12m"] >= STRETCHED_PEAK_UTIL_FLOOR)
+    score = _rule("Credit score", f">= {STRETCHED_MIN_CREDIT_SCORE}", f"{row['Credit Score']:.0f}",
+                  row["Credit Score"] >= STRETCHED_MIN_CREDIT_SCORE)
+    routed = _rule("Routed to L2 (credit cost dominates a below-cost relationship, priced in "
+                   "line with peers)", "routed_lever = L2", str(row.get("routed_lever")),
+                   row.get("routed_lever") == "L2")
     sets = {
         "REACTIVATION_CAMPAIGN (dormant)": [
             seasoned, standing, avg_u, peak_u,
@@ -393,23 +421,18 @@ def selection_rules(row) -> dict:
             _rule("Share of months paid in full", f">= {ACTIVE_TRANSACTOR_SHARE_FLOOR:.0%}",
                   _pct(row["transactor_share_12m"]),
                   row["transactor_share_12m"] >= ACTIVE_TRANSACTOR_SHARE_FLOOR)],
-        "INCREASE_LIMIT (stretched, good standing)": [
-            _rule("Peak utilisation, 12 months", f">= {STRETCHED_PEAK_UTIL_FLOOR:.0%}",
-                  _pct(row["peak_utilization_12m"]),
-                  row["peak_utilization_12m"] >= STRETCHED_PEAK_UTIL_FLOOR),
-            standing,
-            _rule("Credit score", f">= {STRETCHED_MIN_CREDIT_SCORE}", f"{row['Credit Score']:.0f}",
-                  row["Credit Score"] >= STRETCHED_MIN_CREDIT_SCORE)],
-        "DECREASE_LIMIT (routed credit-cost loss)": [
-            _rule("Routed to L2 (credit cost dominates a below-cost relationship, priced in "
-                  "line with peers)", "routed_lever = L2", str(row.get("routed_lever")),
-                  row.get("routed_lever") == "L2")],
+        "HOLD_LIMIT_RISK_REVIEW (stretched, routed credit-cost loss)": [
+            stretched_peak, standing, score, routed],
+        "INCREASE_LIMIT (stretched, good standing)": [stretched_peak, standing, score],
+        "DECREASE_LIMIT (routed credit-cost loss)": [routed],
     }
     matched = next((k for k, rules in sets.items() if all(r["met"] for r in rules)), None)
     return {"matched": matched, "rule_sets": sets,
             "precedence": ("Rule sets are tested top to bottom; the first fully met set "
                            "decides the group (dormant is tested before idle, so a dormant "
-                           "line is never also treated as an idle decrease).")}
+                           "line is never also treated as an idle decrease; a routed "
+                           "credit-cost loss is held for review before the increase test, "
+                           "so it is never given more room).")}
 
 
 def proposed_change(row, a: dict) -> dict:
@@ -604,6 +627,9 @@ def customer_trace(row, inputs: dict, a: dict, scenario: str = "base") -> list:
             "substituted": (f"{react} x (${inputs['active_card_net_mean']:,.2f} - "
                             f"({'-' if row['card_net'] < 0 else ''}${abs(row['card_net']):,.2f})) - ${camp}"),
             "value": c["reactivation_net"]})
+    elif action == "HOLD_LIMIT_RISK_REVIEW":
+        steps.append({"component": "hold for credit-risk review",
+                      "formula": "no limit change: $0 by construction", "substituted": "-", "value": 0.0})
     else:
         steps.append({"component": "deepen relationship", "formula": "no limit change: $0 by construction",
                       "substituted": "-", "value": 0.0})
