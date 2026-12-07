@@ -41,45 +41,45 @@
      "decrease_credit_loss_avoided": 86993.74,
      "decrease_liquidity_avoided": 86720.09,
      "decrease_slr_capital_freed": 18099.67,
-     "increase_interest": 278565.72,
-     "increase_funding_cost": -60295.01,
-     "increase_extra_credit_loss": -31543.08,
-     "increase_extra_slr_capital": -3177.88,
+     "increase_interest": 270171.83,
+     "increase_funding_cost": -58714.29,
+     "increase_extra_credit_loss": -29918.88,
+     "increase_extra_slr_capital": -3094.77,
      "reactivation_net": -10090.45
     },
-    "total": 365272.81,
+    "total": 360166.95,
     "dormant_rightsizing": 69266.53,
-    "total_with_dormant_rightsizing": 434539.34
+    "total_with_dormant_rightsizing": 429433.48
    },
    "base": {
     "components": {
      "decrease_credit_loss_avoided": 173987.49,
      "decrease_liquidity_avoided": 115626.79,
      "decrease_slr_capital_freed": 24132.9,
-     "increase_interest": 487490.02,
-     "increase_funding_cost": -105516.27,
-     "increase_extra_credit_loss": -82800.58,
-     "increase_extra_slr_capital": -2582.03,
+     "increase_interest": 472800.71,
+     "increase_funding_cost": -102750.01,
+     "increase_extra_credit_loss": -78537.06,
+     "increase_extra_slr_capital": -2514.5,
      "reactivation_net": 66299.1
     },
-    "total": 676637.4,
+    "total": 669045.41,
     "dormant_rightsizing": 143198.43,
-    "total_with_dormant_rightsizing": 819835.84
+    "total_with_dormant_rightsizing": 812243.84
    },
    "high": {
     "components": {
      "decrease_credit_loss_avoided": 391471.84,
      "decrease_liquidity_avoided": 130080.14,
      "decrease_slr_capital_freed": 27149.51,
-     "increase_interest": 696414.31,
-     "increase_funding_cost": -150737.53,
-     "increase_extra_credit_loss": -236573.1,
-     "increase_extra_slr_capital": -1986.18,
+     "increase_interest": 675429.59,
+     "increase_funding_cost": -146785.73,
+     "increase_extra_credit_loss": -224391.6,
+     "increase_extra_slr_capital": -1934.23,
      "reactivation_net": 160945.17
     },
-    "total": 1016764.16,
+    "total": 1011964.68,
     "dormant_rightsizing": 231364.49,
-    "total_with_dormant_rightsizing": 1248128.65
+    "total_with_dormant_rightsizing": 1243329.17
    }
   },
   "L3": {
@@ -274,45 +274,45 @@
      "decrease_credit_loss_avoided": 4457.53,
      "decrease_liquidity_avoided": 5265.45,
      "decrease_slr_capital_freed": 0.0,
-     "increase_interest": 14413.24,
-     "increase_funding_cost": -3024.27,
-     "increase_extra_credit_loss": -1654.71,
+     "increase_interest": 14070.91,
+     "increase_funding_cost": -2964.97,
+     "increase_extra_credit_loss": -1575.99,
      "increase_extra_slr_capital": -0.0,
      "reactivation_net": -376.22
     },
-    "total": 19081.01,
+    "total": 18876.7,
     "dormant_rightsizing": 2831.75,
-    "total_with_dormant_rightsizing": 21912.76
+    "total_with_dormant_rightsizing": 21708.45
    },
    "base": {
     "components": {
      "decrease_credit_loss_avoided": 8915.06,
      "decrease_liquidity_avoided": 7020.6,
      "decrease_slr_capital_freed": 0.0,
-     "increase_interest": 25223.16,
-     "increase_funding_cost": -5292.47,
-     "increase_extra_credit_loss": -4343.63,
+     "increase_interest": 24624.09,
+     "increase_funding_cost": -5188.7,
+     "increase_extra_credit_loss": -4136.98,
      "increase_extra_slr_capital": -0.0,
      "reactivation_net": 3467.57
     },
-    "total": 34990.29,
+    "total": 34701.62,
     "dormant_rightsizing": 5854.22,
-    "total_with_dormant_rightsizing": 40844.52
+    "total_with_dormant_rightsizing": 40555.85
    },
    "high": {
     "components": {
      "decrease_credit_loss_avoided": 20058.88,
      "decrease_liquidity_avoided": 7898.17,
      "decrease_slr_capital_freed": 0.0,
-     "increase_interest": 36033.09,
-     "increase_funding_cost": -7560.67,
-     "increase_extra_credit_loss": -12410.36,
+     "increase_interest": 35177.27,
+     "increase_funding_cost": -7412.43,
+     "increase_extra_credit_loss": -11819.95,
      "increase_extra_slr_capital": -0.0,
      "reactivation_net": 8240.95
     },
-    "total": 52260.06,
+    "total": 52142.88,
     "dormant_rightsizing": 9458.62,
-    "total_with_dormant_rightsizing": 61718.68
+    "total_with_dormant_rightsizing": 61601.5
    }
   },
   "L3": {
@@ -469,6 +469,7 @@
   "computed_by": "specs/lever_valuation_rebuild/reference_lever_estimates.py",
   "on": "post-population-fix pipeline outputs (Stage A5)",
   "fixture_5k_demo": "generator/out/demo, full pipeline, default leverage regime",
-  "fixture_100k_bundle": "bundle_100k_v2.zip, schema v2, case_a_slr_category_iii"
+  "fixture_100k_bundle": "bundle_100k_v2.zip, schema v2, case_a_slr_category_iii",
+  "L2_hold_group": "L2 blocks recomputed by the reference implementation after the HOLD_LIMIT_RISK_REVIEW group (Dec 2026); 100k from demo_portfolio_100k_bundle.zip"
  }
 }
