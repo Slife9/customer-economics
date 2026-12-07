@@ -97,7 +97,7 @@ def summary(cv: pd.DataFrame) -> dict:
     """The figures the executive summary reports on the collections line."""
     if "in_collections_recovery" not in cv.columns:
         return {"customers": 0, "charged_off": 0, "in_collections": 0, "nep_usd": 0.0,
-                "below_cost": 0, "gross_charge_off_usd": None, "recoveries_usd": None}
+                "below_cost": 0, "below_cost_loss_usd": 0.0, "gross_charge_off_usd": None, "recoveries_usd": None}
     c = cv[cv["in_collections_recovery"].fillna(False).astype(bool)]
     has_amounts = c["gross_charge_off_usd"].notna().any() if len(c) else False
     return {
@@ -106,6 +106,7 @@ def summary(cv: pd.DataFrame) -> dict:
         "in_collections": int((c["collections_status"] == IN_COLLECTIONS).sum()),
         "nep_usd": float(c["trailing_12m_net_economic_profit"].sum()),
         "below_cost": int(c["is_below_cost"].sum()),
+        "below_cost_loss_usd": float(-c.loc[c["is_below_cost"], "trailing_12m_net_economic_profit"].sum()),
         "gross_charge_off_usd": float(c["gross_charge_off_usd"].sum()) if has_amounts else None,
         "recoveries_usd": float(c["recoveries_usd"].sum()) if has_amounts else None,
     }

@@ -62,9 +62,11 @@ if coll["customers"]:
                      f'<b>{T.short(coll["recoveries_usd"], 2)}</b> '
                      f'({coll["recoveries_usd"] / coll["gross_charge_off_usd"]:.1%}) has been recovered so far.')
     T.html(f'<div class="pi-box">{T.pill("measured")}<span><b>Collections and recovery: {coll["customers"]:,} '
-            f'customers</b> ({coll["charged_off"]:,} charged off, {coll["in_collections"]:,} 90 or more days '
-            f'past due) with a 12-month NEP of <b>{T.short(coll["nep_usd"], 2)}</b>. Their loss is in the portfolio '
-            f'NEP above, but no strategy can recover it, so it is not in the loss to route.{recovered}</span></div>')
+            f'customers</b> ({coll["charged_off"]:,} charged off, {coll["in_collections"]:,} in collections at '
+            f'90 or more days past due). <b>{coll["below_cost"]:,}</b> of them are below cost, a loss of <b>{T.short(coll["below_cost_loss_usd"], 2)}'
+            f'</b> a year ({T.short(coll["nep_usd"], 2)} net across all {coll["customers"]:,}). The loss is in the '
+            f'portfolio NEP above, but no strategy can recover it, so it is not in the loss to route.{recovered}'
+            '</span></div>')
 
 # 3. Card economics waterfall | customers by value band
 left, right = st.columns([780, 558], gap="small")
@@ -154,7 +156,8 @@ if structural_n:
                                    "removes. Report it rather than promise full recovery."))
 if coll["customers"]:
     findings.append(("measured", f"<b>{coll['customers']:,} customers</b> are in collections or charged off "
-                                 f"({T.short(coll['nep_usd'], 2)} NEP). They are reported, not routed: the loss "
+                                 f"({coll['below_cost']:,} below cost, a {T.short(coll['below_cost_loss_usd'], 2)} loss). They are "
+                                 "reported, not routed: the loss "
                                  "is for collections and recovery, not for a strategy."))
 if covers_n:
     findings.append(("measured", f"<b>{covers_n:,} customers</b> look unprofitable on the card alone but are "
