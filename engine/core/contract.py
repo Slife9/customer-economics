@@ -106,6 +106,12 @@ OPTIONAL = {
         "Masked Account Number", "Cycle Month", "Old Purchase APR",
         "New Purchase APR", "Notice Sent Cycle Index",
     ],
+    # Used only to report gross charge-offs and recoveries for the
+    # collections-and-recovery group (engine/core/collections.py).
+    "Table8b_Charge_Off_And_Recovery.csv": [
+        "Masked Account Number", "Charge Off Cycle Month", "Gross Charge Off Amount",
+        "Recovery Amount",
+    ],
     "Table7_Loan_Account.csv": ["Masked Customer Number", "Masked Loan Account Number"],
     "Table6_Deposit_Account.csv": ["Masked Customer Number", "Masked Deposit Account Number"],
 }

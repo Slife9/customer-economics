@@ -112,7 +112,7 @@ class L1Rewards(Lever):
         out["l1_reason"] = "routed_loss"
         out.loc[opportunity[opportunity].index.intersection(out.index),
                "l1_reason"] = "fee_free_high_reward_opportunity"
-        return out
+        return self.strategy_pool(out)
 
     def size(self, population: pd.DataFrame) -> SizeResult:
         a = self.lever_assumptions()

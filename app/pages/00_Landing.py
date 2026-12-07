@@ -12,6 +12,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from app.lib import charts as C, theme as T  # noqa: E402
+from engine.core import collections_recovery as COLL  # noqa: E402
 
 T.heading("Executive summary", "What each customer is worth after every cost, and which strategy fixes it.")
 result = T.require_result()
@@ -23,12 +24,18 @@ cv = result["customer_view"]
 led = result["ledger"]["card"]
 led = led.loc[led["Masked Customer Number"].isin(cv["Masked Customer Number"]), C.WATERFALL_COLUMNS]
 routing = result["routing_summary"]
+# Collections and recovery (90+ days past due, or charged off) sits outside
+# every strategy: its loss stays in portfolio NEP but not in the loss to route.
+coll = COLL.summary(cv)
+in_coll = (cv["in_collections_recovery"].fillna(False).astype(bool)
+           if "in_collections_recovery" in cv.columns else False)
+strategy_routes = routing[routing.index.notna() & (routing.index != COLL.ROUTE)]
 
 total_customers = len(cv)
 suppressed_n = len(result["suppressed"].suppressed)
-below_cost = int(cv["is_below_cost"].sum())
+below_cost = int((cv["is_below_cost"] & ~in_coll).sum())
 total_nep = cv["trailing_12m_net_economic_profit"].sum()
-total_loss = -cv.loc[cv["is_below_cost"], "trailing_12m_net_economic_profit"].sum()
+total_loss = -cv.loc[cv["is_below_cost"] & ~in_coll, "trailing_12m_net_economic_profit"].sum()
 covers_n = int(cv["relationship_covers_card_loss"].sum())
 card_loss_n = int((cv["card_only_net_economic_profit"] < 0).sum())
 structural_n = int(routing.loc["STRUCTURAL", "customers"]) if "STRUCTURAL" in routing.index else 0
@@ -39,8 +46,8 @@ T.kpis([
     ("Protected customers", f"{suppressed_n:,}", "Hardship, accommodation or SCRA; no strategy applied", "navy"),
     ("Portfolio NEP, trailing 12 months", T.short(total_nep), "Card, deposit and loan relationships combined",
      "navy"),
-    ("Below-cost customers", f"{below_cost:,}", f"{below_cost / max(total_customers, 1):.1%} of the book",
-     "orange"),
+    ("Below-cost customers", f"{below_cost:,}", f"{below_cost / max(total_customers, 1):.1%} of the book"
+     + (", not counting collections" if coll["customers"] else ""), "orange"),
     ("Annual loss to route", T.short(total_loss, 2), "Below-cost loss assigned to a strategy", "orange"),
 ])
 
@@ -48,6 +55,16 @@ T.kpis([
 T.html(f'<div class="pi-box">{T.pill("measured")}<span>Managed card credit lines of '
         f'<b>{T.short(cv["current_limit"].sum())}</b> carry <b>{T.short(cv["latest_purchase_balance"].sum())}</b> '
         f'in balances as of the latest cycle.</span></div>')
+if coll["customers"]:
+    recovered = ""
+    if coll["gross_charge_off_usd"]:
+        recovered = (f' Charge-offs on record total <b>{T.short(coll["gross_charge_off_usd"], 2)}</b>, of which '
+                     f'<b>{T.short(coll["recoveries_usd"], 2)}</b> '
+                     f'({coll["recoveries_usd"] / coll["gross_charge_off_usd"]:.1%}) has been recovered so far.')
+    T.html(f'<div class="pi-box">{T.pill("measured")}<span><b>Collections and recovery: {coll["customers"]:,} '
+            f'customers</b> ({coll["charged_off"]:,} charged off, {coll["in_collections"]:,} 90 or more days '
+            f'past due) with a 12-month NEP of <b>{T.short(coll["nep_usd"], 2)}</b>. Their loss is in the portfolio '
+            f'NEP above, but no strategy can recover it, so it is not in the loss to route.{recovered}</span></div>')
 
 # 3. Card economics waterfall | customers by value band
 left, right = st.columns([780, 558], gap="small")
@@ -99,7 +116,7 @@ with left, T.card("relationship"):
               "customers</b> lose money on the card alone but are profitable once deposits and loans are "
               "counted. None of them should be recommended for exit.</div>")
 with right, T.card("levers"):
-    rs = routing[routing.index.notna()]
+    rs = strategy_routes
     top = max(float(rs["total_loss"].max()), 1.0) if len(rs) else 1.0
 
     rows = "".join(
@@ -114,6 +131,9 @@ with right, T.card("levers"):
                 f"that fixes their largest cost. {structural_n:,} customers ({structural_n / max(below_cost, 1):.1%} "
                 "of loss-makers) have no single fixable cost, so no plan should promise to recover the whole loss "
                 "pool.</div>")
+    if coll["below_cost"]:
+        note += (f'<div class="pi-note" style="margin-top:8px">Not shown: {coll["below_cost"]:,} below-cost '
+                 "customers in collections or charged off, who sit outside every strategy.</div>")
     T.html(T.card_head("Below-cost loss by strategy", "recommendation",
                         "Annual loss, routed by each customer's dominant cost")
             + f'<div class="pi-bars" style="grid-template-columns:200px minmax(0,1fr) auto;margin-top:22px;row-gap:12px">'
@@ -121,7 +141,7 @@ with right, T.card("levers"):
 
 # 5. Where to look next
 findings = []
-actionable = routing[routing.index.notna() & (routing.index != "STRUCTURAL")]
+actionable = strategy_routes[strategy_routes.index != "STRUCTURAL"]
 if len(actionable):
     code = actionable["total_loss"].idxmax()
     name = T.strategy(code)
@@ -132,6 +152,10 @@ if len(actionable):
 if structural_n:
     findings.append(("diagnostic", f"<b>{structural_n:,} customers</b> sit on a structural floor that no strategy "
                                    "removes. Report it rather than promise full recovery."))
+if coll["customers"]:
+    findings.append(("measured", f"<b>{coll['customers']:,} customers</b> are in collections or charged off "
+                                 f"({T.short(coll['nep_usd'], 2)} NEP). They are reported, not routed: the loss "
+                                 "is for collections and recovery, not for a strategy."))
 if covers_n:
     findings.append(("measured", f"<b>{covers_n:,} customers</b> look unprofitable on the card alone but are "
                                  "profitable across the relationship. Never route them for exit."))

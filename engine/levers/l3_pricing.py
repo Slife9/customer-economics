@@ -101,7 +101,7 @@ class L3Pricing(Lever):
                  & past_first_year].copy()
         out["peer_median_apr"] = peer_apr[out.index]
         out["pricing_gap_points"] = gap[out.index]
-        return out
+        return self.strategy_pool(out)
 
     def size(self, population: pd.DataFrame) -> SizeResult:
         a = self.lever_assumptions()

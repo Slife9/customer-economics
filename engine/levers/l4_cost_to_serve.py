@@ -231,7 +231,7 @@ class L4CostToServe(Lever):
         out = out.merge(t12, on="Masked Customer Number", how="left")
         out[["annual_avoidable_calls_t12", "annual_paper_statements_t12"]] = out[
             ["annual_avoidable_calls_t12", "annual_paper_statements_t12"]].fillna(0.0)
-        return out
+        return self.strategy_pool(out)
 
     def size(self, population: pd.DataFrame) -> SizeResult:
         a = self.lever_assumptions()

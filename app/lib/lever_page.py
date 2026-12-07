@@ -141,6 +141,12 @@ def render_scope(spec: LeverSpec, result: dict) -> None:
         st.markdown("**Selection rules, in plain English**")
         for r in spec.scope_rules:
             st.markdown(f"- {T.wording(r)}")
+        cv = result["customer_view"]
+        if "in_collections_recovery" in cv.columns:
+            n = int(cv["in_collections_recovery"].fillna(False).astype(bool).sum())
+            st.markdown(f"- **Outside every strategy:** customers in collections (90 or more days past due) "
+                        f"or charged off, {n:,} in this portfolio. Their losses are reported on the "
+                        "Executive summary as collections and recovery.")
 
 
 def render_value(spec: LeverSpec, result: dict, size) -> None:

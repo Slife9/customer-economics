@@ -184,7 +184,7 @@ class L5Retention(Lever):
             "priced_above_peer" if (r["latest_charged_apr"]
                                     - peer_apr.get(r.name, 0)) >= RATE_ABOVE_PEER_POINTS else "",
         ])), axis=1)
-        return out
+        return self.strategy_pool(out)
 
     def size(self, population: pd.DataFrame) -> SizeResult:
         a = self.lever_assumptions()

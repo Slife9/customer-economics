@@ -15,12 +15,20 @@ FRIENDLY = {"reward_expense": "Rewards", "funding_cost": "Funding", "credit_cost
             "capital_cost": "Capital", "servicing cost this customer caused": "Servicing this customer caused"}
 
 
-def plain_reason(lever, reason) -> tuple[str, str]:
+def plain_reason(lever, reason, collections_status="") -> tuple[str, str]:
     """The routing decision in plain words: (title, sentence). Reads the
     engine's own reason (engine/core/routing.py), so nothing is re-derived."""
+    reason = "" if T.is_na(reason) else str(reason)
+    if lever == "COLLECTIONS" or collections_status in ("CHARGED_OFF", "IN_COLLECTIONS"):
+        if collections_status == "CHARGED_OFF":
+            return ("Collections and recovery: charged off",
+                    "The account has been charged off, so the loss is final and only recoveries remain. "
+                    "It is outside every strategy; its loss stays in the portfolio total.")
+        return ("Collections and recovery: in collections",
+                "The account is 90 or more days past due and belongs to the collections team. It is "
+                "outside every strategy; its loss stays in the portfolio total.")
     if T.is_na(lever):
         return "No strategy needed", "This customer is not below cost, so no strategy is recommended."
-    reason = "" if T.is_na(reason) else str(reason)
     if lever == "STRUCTURAL":
         m = re.search(r"exceeds (\d+%).*largest: (.+?) at (\d+%)", reason)
         if m:
@@ -55,7 +63,8 @@ def render(cv: pd.DataFrame, customer_id: str) -> None:
     costs = [(n, v) for n, v in drivers[2:] if v < 0]
     largest = min(costs, key=lambda d: d[1]) if costs else None
     top = max(max(abs(v) for _, v in drivers), 1.0)
-    title, sentence = plain_reason(r["routed_lever"], r.get("routing_reason"))
+    title, sentence = plain_reason(r["routed_lever"], r.get("routing_reason"),
+                                   r.get("collections_status", ""))
 
     T.html(f'<div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;'
             f'color:{T.MUTED}">Customer</span><b style="font-size:16px;color:{T.NAVY}">{customer_id}</b>'

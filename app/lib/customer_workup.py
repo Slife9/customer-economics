@@ -115,7 +115,11 @@ def render_actions_across_levers(result: dict, picked: str) -> None:
                 if isinstance(tactics, str) and tactics:
                     st.caption(f"　→ {T.wording(tactics)}")
         else:
-            if bool(row["is_below_cost"]):
+            if bool(row.get("in_collections_recovery", False)):
+                st.info("In **collections and recovery** "
+                        f"({'charged off' if row.get('collections_status') == 'CHARGED_OFF' else '90+ days past due'}): "
+                        "set aside before routing, so no strategy applies. The loss stays in the portfolio total.")
+            elif bool(row["is_below_cost"]):
                 st.info(f"Below cost, routed to **{T.strategy(row.get('routed_lever', 'STRUCTURAL'))}** "
                        f"but did not clear that strategy's population threshold. "
                        f"Reason: {T.wording(row.get('routing_reason', 'n/a'))}")

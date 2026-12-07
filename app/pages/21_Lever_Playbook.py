@@ -47,6 +47,24 @@ away. Treating vulnerability as a cost-cutting opportunity is exactly the
 kind of finding this system is built to never produce.
 """)
 
+with st.expander("What happens to customers who are already in default?"):
+    st.markdown("""
+Customers **90 or more days past due** (in collections) or **charged off**
+(180 or more days past due, or a charge-off recorded in the last 12 months)
+are set aside before routing, the same way protected customers are. No
+strategy applies to them: cutting a line, repricing it or changing the
+servicing channel cannot recover money that is already in default. The
+account belongs to the collections team.
+
+Unlike protected customers, their losses are **not** removed. They stay in
+the portfolio's net economic profit, because the money was really lost, and
+the Executive summary reports them on their own line (collections and
+recovery, with the charge-offs and recoveries on record). They are left out
+of the "annual loss to route", which counts only losses a strategy can act
+on. The two day-count thresholds are settings in
+`engine/config/collections_policy.json` (defaults 90 and 180).
+""")
+
 with st.expander("How is each strategy valued, and what does 'assumption-based' mean?"):
     st.markdown("""
 Every strategy (except retention targeting) is valued as a **low / base / high** range, built

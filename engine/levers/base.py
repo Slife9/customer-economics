@@ -92,6 +92,17 @@ class Lever:
     def population(self, pop) -> SuppressedPopulation:
         return require_suppressed(pop)
 
+    @staticmethod
+    def strategy_pool(out: pd.DataFrame) -> pd.DataFrame:
+        """Every lever's population() returns through this: customers in
+        collections or charged off (core/collections_recovery.py) are never
+        a strategy's customers, whatever else they qualify for. Applied to
+        the population, not the frame, so portfolio-wide figures a lever
+        derives from the whole view (peer APRs, channel ranks) are unchanged."""
+        if "in_collections_recovery" not in out.columns:
+            return out
+        return out[~out["in_collections_recovery"].fillna(False).astype(bool)].copy()
+
     def size(self, pop: SuppressedPopulation) -> SizeResult:
         raise NotImplementedError
 

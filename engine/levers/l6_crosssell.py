@@ -162,7 +162,7 @@ class L6CrossSell(Lever):
             worst_channels)].copy()
         out["acquisition_channel"] = out["Masked Customer Number"].map(cust_to_channel)
         self._ranked_cache = ranked
-        return out
+        return self.strategy_pool(out)
 
     def size(self, population: pd.DataFrame) -> SizeResult:
         a = self.lever_assumptions()

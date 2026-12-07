@@ -1,0 +1,7 @@
+{
+  "_comment": "Collections and recovery: customers set aside before routing, so no strategy acts on an account that is already in default. Their losses stay in portfolio NEP (they happened) but are reported on their own line, never in the annual loss to route. Defaults: in_collections_days_past_due 90, charge_off_days_past_due 180.",
+  "in_collections_days_past_due": 90,
+  "in_collections_note": "Default 90. The usual default definition for card credit (Basel 90-days-past-due backstop). A customer this many days past due or more is in collections: the line is normally blocked and the account belongs to the collections team, not to a profitability strategy.",
+  "charge_off_days_past_due": 180,
+  "charge_off_note": "Default 180. The charge-off point for open-end consumer credit under the FFIEC Uniform Retail Credit Classification and Account Management Policy. A customer this many days past due, or with a charge-off recorded in the trailing 12 months, is charged off: the loss is final and only recoveries remain."
+}

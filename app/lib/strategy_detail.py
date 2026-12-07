@@ -123,6 +123,14 @@ def why(code: str, r: pd.Series, wrow: pd.Series | None) -> str:
     bar = f"{ROUTING.DOMINANCE_THRESHOLD:.0%}"
     rule = (f"Each loss-making customer is sent to the strategy that targets their largest cost, "
             f"provided that cost is at least {bar} of everything they cost the bank.")
+    if code == "COLLECTIONS":
+        dpd = float(r.get("latest_days_past_due") or 0)
+        if r.get("collections_status") == "CHARGED_OFF":
+            return (f"This account has been charged off ({dpd:.0f} days past due at the latest cycle). The loss "
+                    "is final, so it is set aside before routing and no strategy is applied, whatever its "
+                    "largest cost.")
+        return (f"This account is {dpd:.0f} days past due, which puts it in collections. It is set aside "
+                "before routing and no strategy is applied, whatever its largest cost.")
     if code == "STRUCTURAL":
         m = re.search(r"largest: (.+?) at (\d+%)", reason)
         if m:
@@ -158,6 +166,16 @@ def why(code: str, r: pd.Series, wrow: pd.Series | None) -> str:
 
 def fix(code: str, r: pd.Series, wrow: pd.Series | None, result: dict) -> str:
     """How the strategy addresses the problem, for this customer's action."""
+    if code == "COLLECTIONS":
+        gross, rec = r.get("gross_charge_off_usd"), r.get("recoveries_usd")
+        recorded = ""
+        if not T.is_na(gross) and float(gross) > 0:
+            recorded = (f" On record: {T.whole(float(gross))} charged off and {T.whole(float(rec or 0))} "
+                        "recovered so far.")
+        return ("Changing the line, the rate, the rewards or the servicing channel cannot recover money "
+                "that is already in default. The account belongs to the collections team, and its loss "
+                "stays in the portfolio total on the collections-and-recovery line, not in the loss a "
+                "strategy is asked to fix." + recorded)
     if code == "STRUCTURAL":
         return ("No customer-level action is expected to remove this loss. It is part of the structural "
                 "floor the Executive summary reports: customers who cost more than they earn whatever "
@@ -237,6 +255,15 @@ def fix(code: str, r: pd.Series, wrow: pd.Series | None, result: dict) -> str:
 
 def steps(code: str, r: pd.Series, wrow: pd.Series | None) -> list[str]:
     """How to put the strategy in place, with the safeguards the lever page lists."""
+    if code == "COLLECTIONS":
+        if r.get("collections_status") == "CHARGED_OFF":
+            return ["Take no strategy action: the account is charged off.",
+                    "Leave it with the recovery process (in-house recovery, an agency, or a debt sale).",
+                    "Track recoveries against the charge-off on record."]
+        return ["Take no strategy action while the account is in collections.",
+                "Leave it with the collections team: settlement, a hardship or workout plan, or "
+                "charge-off at 180 days past due.",
+                "If the customer catches up, the account returns to routing at the next run."]
     if code == "STRUCTURAL":
         return ["Take no customer-level action: no strategy is estimated to fix this loss.",
                 "Keep the account on its current terms and count it in the structural floor.",
@@ -385,9 +412,11 @@ def _value_html(result: dict, code: str, r: pd.Series, wrow: pd.Series | None, n
                       f"<b>{T.short(sc['base']['total_usd'])}</b> a year "
                       f"({T.short(sc['low']['total_usd'])} cautious, {T.short(sc['high']['total_usd'])} "
                       "optimistic).")
-    if code == "STRUCTURAL" or wrow is None:
+    if code in ("STRUCTURAL", "COLLECTIONS") or wrow is None:
         why_none = ("No strategy is estimated to recover this loss, so no value is counted for this customer."
                     if code == "STRUCTURAL" else
+                    "No strategy value is counted: the account is outside every strategy while it is in "
+                    "collections or charged off." if code == "COLLECTIONS" else
                     "Nothing is counted for this customer until the account is past its first year.")
         return (head + f'<div class="pi-sd-text">{why_none}</div>'
                 + (f'<div class="pi-sd-text" style="margin-top:8px">{whole_book}</div>' if whole_book else ""))

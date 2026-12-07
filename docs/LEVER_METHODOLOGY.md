@@ -8,6 +8,26 @@ The code is in `engine/levers/`, and every business assumption is in
 > **Regulatory citations in this document are to be confirmed by compliance.**
 > Rule IDs (R-xx, C-xx) refer to `governance/REGULATORY_RULEBOOK.md`.
 
+## Who no lever acts on
+
+- **Protected customers** (hardship, accommodation plan, SCRA) are removed by
+  suppression before routing (`engine/core/suppression.py`).
+- **Collections and recovery** (Dec 2026): customers 90 or more days past due
+  (`IN_COLLECTIONS`), or charged off — 180 or more days past due, or a
+  charge-off recorded in the trailing 12 cycles (`CHARGED_OFF`). They are
+  flagged in the customer view (`engine/core/collections_recovery.py`), and
+  every lever's `population()` drops them through `Lever.strategy_pool`.
+  Below-cost ones are routed to `COLLECTIONS`, never to a lever, whatever
+  their dominant cost. Unlike protected customers, they stay in the customer
+  view: their losses remain in portfolio NEP and in the routing summary on a
+  line of their own. They are left out of the Executive summary's below-cost
+  count and annual loss to route. Gross charge-offs and recoveries come from
+  the optional `Table8b_Charge_Off_And_Recovery.csv`. The thresholds are in
+  `engine/config/collections_policy.json`: `in_collections_days_past_due`
+  (default 90) and `charge_off_days_past_due` (default 180). Portfolio-wide
+  figures a lever derives from the whole view (peer APR medians, channel
+  ranks) still include them.
+
 ## How every lever is valued
 
 - **Three scenarios, always.** Every lever reports `low`, `base` and `high`.

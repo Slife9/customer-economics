@@ -247,7 +247,7 @@ class L2Lines(Lever):
             ["ENGAGE", "DECREASE", "GROW_ENGAGEMENT", "HOLD_RISK_REVIEW", "INCREASE",
              "DECREASE_RISK_EXPOSURE"],
             default="")
-        return cv[cv["l2_action"] != ""].copy()
+        return self.strategy_pool(cv[cv["l2_action"] != ""])
 
     def size(self, population: pd.DataFrame) -> SizeResult:
         a = self.lever_assumptions()

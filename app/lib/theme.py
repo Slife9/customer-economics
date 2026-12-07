@@ -46,7 +46,8 @@ VALUE_BAND_PILL = {"Detractor": ("#fdebdf", "#9a4a14"), "Underperforming": ("#fd
 STRATEGY_NAMES = {"L1": "Rewards and promotions review", "L2": "Credit line management",
                   "L3": "Value-based pricing", "L4": "Lower-cost servicing",
                   "L5": "Retention targeting", "L6": "Acquisition channel review",
-                  "STRUCTURAL": "No single fix (structural)"}
+                  "STRUCTURAL": "No single fix (structural)",
+                  "COLLECTIONS": "Collections and recovery"}
 
 
 def strategy(code) -> str:

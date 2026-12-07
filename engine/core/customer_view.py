@@ -16,6 +16,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import collections_recovery as COLLECTIONS
+
 _LIQUIDITY_POLICY_PATH = Path(__file__).resolve().parents[1] / "config" / "liquidity_policy.json"
 
 BAND_LABELS = ["Detractor", "Underperforming", "Core", "Valued", "Premier"]
@@ -366,5 +368,9 @@ def build(ledger: dict, portfolio, trailing_months: int = 12) -> pd.DataFrame:
         [cv["trailing_12m_net_economic_profit"] > NEUTRAL_BAND_USD,
         cv["trailing_12m_net_economic_profit"] < -NEUTRAL_BAND_USD],
         ["Profit", "Loss"], default="Neutral")
+
+    # Customers already in default (90+ days past due, or charged off) are
+    # flagged here so routing and every lever see the same status.
+    cv = COLLECTIONS.flag(cv, portfolio)
 
     return cv

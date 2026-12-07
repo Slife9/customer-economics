@@ -29,11 +29,17 @@ is backwards: there is nothing to fix about THIS customer's servicing
 behavior when they generate none. The fixed share still counts toward the
 total-cost denominator (so the share math stays honest about the full loss),
 it just never gets to be the reason a customer is routed anywhere.
+
+Collections and recovery comes first: a below-cost customer who is in
+collections (90+ days past due) or charged off is routed to "COLLECTIONS",
+never to a strategy, whatever their dominant cost (see collections_recovery.py).
+Their loss stays in the routing summary on its own line.
 """
 from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from . import collections_recovery as COLLECTIONS
 from .suppression import SuppressedPopulation, require_suppressed
 
 DOMINANCE_THRESHOLD = 0.40
@@ -87,6 +93,18 @@ def route(suppressed: SuppressedPopulation) -> SuppressedPopulation:
     lever, reason = [], []
     for i, row in loss.reset_index(drop=True).iterrows():
         col, share = dominant_col.iloc[i], dominant_share.iloc[i]
+        status = row.get("collections_status", "")
+        if status == COLLECTIONS.CHARGED_OFF:
+            lever.append(COLLECTIONS.ROUTE)
+            reason.append(f"charged off ({row['latest_days_past_due']:.0f} days past due at the "
+                          f"latest cycle) - the loss is final and only recoveries remain; "
+                          f"no strategy applies")
+            continue
+        if status == COLLECTIONS.IN_COLLECTIONS:
+            lever.append(COLLECTIONS.ROUTE)
+            reason.append(f"in collections ({row['latest_days_past_due']:.0f} days past due) - "
+                          f"the account belongs to the collections team, not to a strategy")
+            continue
         if share < DOMINANCE_THRESHOLD:
             lever.append("STRUCTURAL")
             reason.append(f"no single cost line exceeds {DOMINANCE_THRESHOLD:.0%} "
