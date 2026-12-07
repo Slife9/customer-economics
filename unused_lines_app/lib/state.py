@@ -9,9 +9,10 @@ copied; loading reads this module's samples. Not merged; self-contained.
 
 The view (revision C): "executive" (default) shows plain labels, no
 formulas, value-type badges, technical column names or wide tables;
-"analyst" shows everything, plus the Explore & reference pages. Revision E:
-the executive view tells the project report's story on the stress book; the
-dataset switch is in the analyst view only.
+"analyst" shows everything. Revision E: the executive view tells the project
+report's story on the stress book; the dataset switch is in the analyst view
+only. Design mock-up (Dec 2026): the view switch and the dataset sit under
+every page (more_detail), next to the links to the analyst pages.
 """
 from __future__ import annotations
 import copy
@@ -87,11 +88,36 @@ def analyst() -> bool:
     return view() == "analyst"
 
 
-def analyst_only() -> None:
-    """Explore & reference pages: the analyst view only."""
-    if not analyst():
-        st.info("This page is part of the **Analyst view**. Switch the view in the sidebar to see it.")
-        st.stop()
+DATASET_NAMES = {"stress": "Synthetic stress book", "demo": "5k demo (standard bank)"}
+
+
+def data_line() -> str:
+    """The strip's "Data loaded" line (HTML; built from numbers and fixed text)."""
+    i, f = info(), frame()
+    open_ = int((f["open_at_reporting_date"] & ~f["charged_off"]).sum())
+    return (f"<b>Data loaded:</b> {DATASET_NAMES[dataset()]}: {i['customers']:,} customers, {open_:,} open cards, "
+            "assumes the March 2026 Basel III endgame proposal is adopted")
+
+
+def more_detail() -> None:
+    """Under every page: links to the analyst pages, the Analyst view switch and,
+    in that view, the dataset."""
+    from unused_lines_app.lib import theme as T
+    T.html('<div class="pi-note" style="border-top:1px solid #d9dfea;padding-top:18px"><b>More detail.</b> The '
+           "analyst pages hold the assumptions, every strategy's parts, the data and the reconciliation. The "
+           "Analyst view adds formulas and full tables to every page.</div>")
+    with st.container(key="links_more", horizontal=True):
+        for url, label in [("whatif", "What-if"), ("guide", "Strategy guide"), ("data", "Data and calibration"),
+                           ("technical", "Technical")]:
+            page_link(url, label, "")
+        st.toggle("Analyst view", key="analyst_toggle", value=analyst(), on_change=_set_view)
+        if analyst():
+            st.radio("Dataset", list(DATASET_NAMES), key="dataset", format_func=DATASET_NAMES.get, horizontal=True,
+                     label_visibility="collapsed")
+
+
+def _set_view() -> None:
+    st.session_state["view"] = "analyst" if st.session_state["analyst_toggle"] else "executive"
 
 
 def term(key: str) -> str:
@@ -242,20 +268,20 @@ def fairness() -> dict:
 
 
 # ------------------------------------------------------------------ page bits
-def page_link(url_path: str, label: str, icon: str, where=st, **kw) -> None:
+def page_link(url_path: str, label: str, icon: str | None = None, where=st, **kw) -> None:
     """Link to another page; plain text when a page runs on its own (tests)."""
     page = PAGES.get(url_path)
     if page is not None:
-        where.page_link(page, label=label, icon=icon, **kw)
+        where.page_link(page, label=label, icon=icon or None, **kw)
     else:
-        where.markdown(f"{icon} **{label}**")
+        where.markdown(f"**{label}**")
 
 
-def header(title: str) -> None:
-    """Page title, and a warning when assumptions are edited in this
-    session. The dataset name, the view switch and the assumption label sit
-    in the sidebar (Home.py); the value-type key is on the Technical page."""
-    st.title(title)
+def header(title: str, subtitle: str, legend: str = "inline") -> None:
+    """Page title with the strategy badge and the pill legend (theme.heading),
+    and a warning when assumptions are edited in this session."""
+    from unused_lines_app.lib import theme as T
+    T.heading(title, subtitle, legend)
     if cfg_edited():
         st.warning("Assumptions edited in this session (exploration only) - figures differ from the agreed "
                    "defaults. Reset on **What-if**.")
@@ -270,12 +296,6 @@ def md(text: str, where=st, **kw) -> None:
 def cap(text: str, where=st) -> None:
     """st.caption with dollar signs escaped (see md)."""
     where.caption(text.replace("$", "\\$"))
-
-
-def caveat() -> None:
-    st.caption("Every post-change figure is an expected value under illustrative assumptions - customer "
-               "responses have not been measured on this portfolio. The recommended next step is always a "
-               "pilot with a holdout.")
 
 
 def seg_label(key: str) -> str:

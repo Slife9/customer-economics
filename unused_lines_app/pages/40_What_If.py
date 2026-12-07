@@ -6,11 +6,10 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from unused_lines_app.lib import state as S, style as Y  # noqa: E402
+from unused_lines_app.lib import state as S, theme as T  # noqa: E402
 from engine.unused_lines.assumptions import SCENARIOS, WORKBOOK_SEGMENTS, AssumptionsError  # noqa: E402
 
-S.header("🎚️ What-if: levers & assumptions")
-S.analyst_only()
+S.header("What-if", "Change the assumptions for this session only; every page follows.", legend=None)
 st.warning("**Exploration only.** Changes apply to this browser session and are never saved to the configuration. "
            "Every page shows a warning while settings differ from the agreed defaults.")
 cfg = S.cfg()
@@ -20,7 +19,7 @@ if st.button("Reset to the agreed defaults", disabled=not S.cfg_edited()):
     st.rerun()
 
 # ---------------------------------------------------- open decisions
-Y.band("Open decisions (config flags; defaults as agreed)")
+T.section("Open decisions (config flags; defaults as agreed)")
 c1, c2, c3 = st.columns(3)
 new["capital"]["risk_weight_dormant_zero_balance"] = c1.select_slider(
     "B5 - dormant zero-balance risk weight", options=[0.45, 0.75], value=cfg["capital"]["risk_weight_dormant_zero_balance"],
@@ -38,7 +37,7 @@ new["screen"]["include_expected_drawdown_loss"] = st.toggle(
     "Screen including expected drawdown loss (sensitivity; default off)", value=cfg["screen"]["include_expected_drawdown_loss"])
 
 # ---------------------------------------------------- calculation settings (revision B)
-Y.band("Calculation settings")
+T.section("Calculation settings")
 d1, d2, d3 = st.columns(3)
 dr, co = cfg["drawdown_risk"], cfg["costs"]
 new["drawdown_risk"]["leq_source"] = d1.radio(
@@ -51,7 +50,7 @@ new["costs"]["fixed_cost_basis"] = d2.radio(
 new["treatment"]["fairness"]["min_selected_per_group"] = d3.number_input(
     "Fairness: minimum selected accounts per metro", 1, 500, cfg["treatment"]["fairness"]["min_selected_per_group"])
 
-Y.band("Balance basis and pay-in-full policy (revision E; defaults as agreed)")
+T.section("Balance basis and pay-in-full policy (revision E; defaults as agreed)")
 bb = cfg["balance_basis"]
 e1, e2, e3, e4 = st.columns(4)
 new["balance_basis"]["screen"] = e1.radio(
@@ -67,7 +66,7 @@ sm = cfg["levers"]["system_mode"]
 new["levers"]["system_mode"]["transactor_rightsizing_in_approved_value"] = e4.toggle(
     "Count pay-in-full cuts in the approved value (before E)", value=sm["transactor_rightsizing_in_approved_value"])
 
-Y.band("The 90-day warning (Strategy 3) - assumptions, to be tested in the pilot")
+T.section("The 90-day warning (Strategy 3) - assumptions, to be tested in the pilot")
 wn = cfg["warning"]
 w1, w2, w3, w4 = st.columns(4)
 new["warning"]["enabled"] = w1.toggle("Warning step on (default)", value=wn["enabled"])
@@ -88,7 +87,7 @@ new["warning"]["notice_days"] = v4.number_input("Notice (days)", 30, 180, wn["no
 S.cap("The warning never carries a fee (inactivity fees are prohibited). The minimum-spend rule decides who counts as "
       "resumed; the resume share is the assumption for that rule.")
 
-Y.band("Bank profile")
+T.section("Bank profile")
 bp = cfg["bank_profile"]
 b1, b2 = st.columns(2)
 new["bank_profile"]["apply_to"] = b1.radio(
@@ -100,7 +99,7 @@ new["bank_profile"]["bank_category"] = b2.radio(
     format_func={"category_I_III": "Category I-III (default)", "category_IV_or_other": "Category IV or other"}.get)
 
 # ---------------------------------------------------- parameters
-Y.band("Regulatory and business parameters")
+T.section("Regulatory and business parameters")
 p1, p2, p3, p4, p5 = st.columns(5)
 new["capital"]["capital_ratio"] = p1.number_input("Capital ratio", 0.01, 0.30, cfg["capital"]["capital_ratio"], 0.005, format="%.3f")
 new["capital"]["cost_of_equity"] = p2.number_input("Cost of equity", 0.01, 0.40, cfg["capital"]["cost_of_equity"], 0.01, format="%.2f")
@@ -121,7 +120,7 @@ new["treatment"]["pilot"]["holdout_share"] = q4.number_input("Pilot holdout shar
                                                              cfg["treatment"]["pilot"]["holdout_share"], 0.05)
 
 # ---------------------------------------------------- workbook levers
-Y.band("Lever settings by scenario and segment (from the reference workbook)")
+T.section("Lever settings by scenario and segment (from the reference workbook)")
 scn = st.radio("Scenario to edit", SCENARIOS, index=1, format_func=str.capitalize, horizontal=True)
 lv = pd.DataFrame(cfg["workbook"]["levers"][scn]).T[WORKBOOK_SEGMENTS]
 lv.columns = [S.seg_label(c) for c in lv.columns]
@@ -129,7 +128,7 @@ ed = st.data_editor(lv, width="stretch", key=f"lv_{scn}")
 ed.columns = WORKBOOK_SEGMENTS
 new["workbook"]["levers"][scn] = {k: {s: float(ed.loc[k, s]) for s in WORKBOOK_SEGMENTS} for k in ed.index}
 
-Y.band("Customer response by segment (from the reference workbook)")
+T.section("Customer response by segment (from the reference workbook)")
 keys = ["response_rate", "attrition_after_decrease", "spend_loss_after_decrease", "pd_increase_after_decrease", "leq"]
 rs = pd.DataFrame({s: {k: cfg["workbook"]["segments"][s][k] for k in keys} for s in WORKBOOK_SEGMENTS})
 rs.columns = [S.seg_label(c) for c in rs.columns]
@@ -146,4 +145,3 @@ if new != cfg:
         st.rerun()
     except AssumptionsError as e:
         st.error(f"Not applied: {e}")
-S.caveat()

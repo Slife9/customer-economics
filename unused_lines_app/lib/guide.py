@@ -45,8 +45,8 @@ def group_rule(key: str, cfg: dict) -> str:
 def selection_tests(cfg: dict) -> list[tuple[str, str]]:
     """The six tests every selected card meets (key in segments.SCREEN_LABELS, text)."""
     sc = cfg["screen"]
-    basis = ("at statement date, before the customer's payment" if cfg["balance_basis"]["screen"] == "statement_date"
-             else "after the customer's payment")
+    basis = ("at statement date, before payment" if cfg["balance_basis"]["screen"] == "statement_date"
+             else "after payment")
     return [("screen.unprofitable", "It loses money after all costs, including the new capital and liquidity costs."),
             ("screen.utilisation", f"The customer uses under {sc['max_utilisation']:.0%} of the limit on average "
                                    f"({basis})."),
@@ -181,15 +181,14 @@ def strategy_text(key: str, cfg: dict) -> dict:
             "what": "A four-step journey for unused cards: invite, warn with a choice, act, don't reissue.",
             "who": [f"Invite: a reactivation offer ({lv['campaign_share']['dormant']:.0%} of unused cards in the Base case).",
                     f"Warn with a choice: {wn['notice_days']} days' notice that the limit will be lowered or the card "
-                    "closed if it stays unused; the customer can keep using it, keep a lower limit, or close it. "
-                    f"Use that resets the clock: {reset}. Never a fee.",
+                    f"closed if it stays unused. {reset[0].upper() + reset[1:]} resets the clock. Never a fee.",
                     f"Act: for cards still unused, right-size the line, or close it if unused for "
                     f"{sm['closure_min_inactive_months']}+ months (longest inactive first).",
                     "Don't reissue: let dormant cards that expire within the year lapse, saving the reissue cost."],
             "why": "Dormant cards earn nothing but carry cost and drawdown risk. The warning makes the process fair "
                    "and transparent: customers who value the card come back, and the rest leave without surprise.",
             "short_who": "Unused cards",
-            "warning": [(f"Resume use (spend {reset})", sh["resume_use"]),
+            "warning": [(f"Resume use ({reset})", sh["resume_use"]),
                         ("Accept a lower limit", sh["accept_lower_limit"]),
                         ("Close voluntarily", sh["close_voluntarily"]),
                         ("No response: the planned action goes ahead", 1 - sum(sh.values()))],
@@ -212,12 +211,13 @@ def safeguards(cfg: dict) -> list[tuple[str, str]]:
     tc = cfg["treatment"]
     return [
         ("Gradual cuts", f"at most {cfg['levers']['max_reduction_per_review']:.0%} of the limit per review "
-                         f"({sm['reviews_in_year_one']} review in year one); a cut only if it is at least "
+                         f"({sm['reviews_in_year_one']} review in year one); cut only if it is at least "
                          f"{sm['min_cut_share']:.0%} and ${sm['min_cut_usd']:,.0f}"),
         ("Floors", f"never below ${sm['floor_minimum_line_usd']:,.0f} or {sm['floor_balance_multiple']:g} times the balance"),
         ("A recorded reason", "for every action, which decides the notice: inactivity, credit deterioration, idle-line "
                               "right-sizing, engagement campaign, or suppressing an automatic increase"),
-        ("Notices", "credit-based cuts: adverse-action notice within 30 days; inactivity-based actions generally none"),
+        ("Notices", "credit-based cuts get an adverse-action notice within 30 days; inactivity-based actions generally "
+                    "none"),
         ("No penalties", f"no over-limit fees or penalty rates on the lower limit for "
                          f"{tc['fee_restriction_days_after_decrease']} days"),
         ("A fair warning", f"{cfg['warning']['notice_days']} days' notice with a choice before any dormant-card action; "
@@ -289,14 +289,14 @@ PREPARE = [
     "Fair-lending review of who would receive cuts and closures.",
     "Compliance sign-off on reason codes, notices and the \"use it or lose it\" wording.",
     "Finance confirms the capital ratio, cost of equity and liquidity carry.",
-    "Ideally, a run on the bank's own data (including a measured drawdown share).",
+    "Ideally, a run on the bank's own data, including a measured drawdown share.",
 ]
 
 PILOT = [
     "A random {holdout:.0%} holdout in each customer group receives no action, so each strategy's true effect can be "
     "measured.",
     "Six months of treatment, with follow-up on losses.",
-    "Success means: lower drawdowns and losses than the holdout, closures and complaints within agreed limits, no "
+    "Success means lower drawdowns and losses than the holdout, closures and complaints within agreed limits, no "
     "fairness failures, and value per account at or above the Base estimate.",
 ]
 

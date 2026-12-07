@@ -14,10 +14,10 @@ STATUS_ORDER = ["approved", "approved_test_only", "awaiting_decision", "proposed
 
 
 def short(v: float) -> str:
-    """$573M / $2.58M / $694k / $817 - for sentences."""
+    """$573M / $2.58M / $694K / $817 - for sentences (the mock-up's format)."""
     a = abs(v)
     s = (f"${a / 1e6:,.0f}M" if a >= 1e8 else f"${a / 1e6:,.2f}M" if a >= 1e6
-         else f"${a / 1e3:,.0f}k" if a >= 1e4 else f"${a:,.0f}")
+         else f"${a / 1e3:,.0f}K" if a >= 1e4 else f"${a:,.0f}")
     return ("−" if v < 0 else "") + s
 
 
@@ -142,12 +142,10 @@ def value_mix(st_: dict) -> dict:
 def mix_sentence(st_: dict) -> str:
     m = value_mix(st_)
     if m["total_risk_share"] > 0.6:
-        out = "Most of it is lower expected loss rather than new revenue."
+        out = "Most of the value is lower expected loss rather than new revenue."
     else:
-        out = (f"About {m['total_risk_share']:.0%} of it is lower expected loss; the rest is card profit, mostly from "
-               "closing or right-sizing unused cards that lose money.")
-    if m["approved_risk_share"] >= 1:
-        out += " The approved value is all lower expected loss: card profit alone is slightly negative."
+        out = (f"About {m['total_risk_share']:.0%} of the value is lower expected loss; the rest is card profit, "
+               "mostly from closing or right-sizing unused cards that lose money.")
     return out
 
 
@@ -155,11 +153,11 @@ def mix_sentence(st_: dict) -> str:
 def robustness_tile(stv: pd.DataFrame) -> tuple:
     g = stv.attrs["go_no_go"]
     colour = "red" if not g["go"] else ("green" if g["card_profit_change"] >= 0 else "amber")
-    state = f"{'still worth it' if g['go'] else 'not worth it'} at {g['multiplier']:g}x"
+    state = f"{'Still worth it' if g['go'] else 'Not worth it'} at {g['multiplier']:g}×"
     return ("Robustness", colour, state,
             f"If customers react {(g['multiplier'] - 1):.0%} more strongly than assumed, approved actions are worth "
-            f"{signed_short(g['headline_value'])} a year (value including reduced risk; card profit alone "
-            f"{signed_short(g['card_profit_change'])}).")
+            f"{signed_short(g['headline_value'])} a year including reduced risk; card profit alone "
+            f"{signed_short(g['card_profit_change'])}.")
 
 
 def fairness_text(fa: dict) -> str:
@@ -176,15 +174,15 @@ def fairness_tile(fa: dict) -> tuple:
                 f"Cuts and closures {fairness_text(fa)}: " + ", ".join(s["failing_groups"])
                 + ". Fair-lending review before any customer is contacted.")
     if not s["groups_tested"]:
-        return ("Fairness", "grey", "too few to test",
+        return ("Fairness", "grey", "Too few to test",
                 f"Every area has fewer than {fa['min_selected_per_group']} cards selected for a cut or closure.")
-    return ("Fairness", "green", "no area fails",
+    return ("Fairness", "green", "No area fails",
             f"{s['groups_tested']} areas pass; {s['groups_insufficient']} too small to test. Review before any pilot.")
 
 
 def rules_tile() -> tuple:
-    return ("Rules assumed", "amber", "proposal, not law",
-            "Capital and liquidity costs assume the March 2026 Basel III endgame proposal is adopted; most of the "
+    return ("Rules assumed", "amber", "A proposal, not law",
+            "Capital and liquidity costs assume the March 2026 Basel III endgame proposal is adopted. Most of the "
             "value is drawdown risk, which applies under any rules.")
 
 

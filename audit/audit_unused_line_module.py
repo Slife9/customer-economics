@@ -767,26 +767,41 @@ sys.path.insert(0, sys.argv[1])
 import psutil
 from pathlib import Path
 from streamlit.testing.v1 import AppTest
-pages = sorted((Path(sys.argv[1]) / "unused_lines_app" / "pages").glob("*.py"))
+home = Path(sys.argv[1]) / "unused_lines_app" / "Home.py"
+pages = sorted((home.parent / "pages").glob("*.py"))
+
+
+def bodies(node, out):
+    # st.html bodies: the design mock-up's pages draw their content as HTML
+    for ch in (node.children.values() if isinstance(getattr(node, "children", None), dict) else []):
+        bodies(ch, out)
+    if getattr(node, "type", "") == "html":
+        out.append(node.proto.body)
+    return out
+
+
 out = []
 for ds in ["stress", "demo"]:
     for view in ["executive", "analyst"]:
         for p in pages:
             t0 = time.time()
-            at = AppTest.from_file(str(p), default_timeout=300)
+            at = AppTest.from_file(str(home), default_timeout=300)
             at.session_state["dataset"] = ds
             at.session_state["view"] = view
+            at.switch_page(f"pages/{p.name}")
             at.run()
-            text = [m.value for m in at.markdown] + [c.value for c in at.caption]
+            html = bodies(at._tree, [])
+            text = [m.value for m in at.markdown] + [c.value for c in at.caption] + html
             out.append({"dataset": ds, "view": view, "page": p.name, "seconds": round(time.time() - t0, 2),
-                        "exceptions": [str(e.value)[:200] for e in at.exception], "titles": len(at.title),
-                        "text": text, "infos": [i.value for i in at.info]})
+                        "exceptions": [str(e.value)[:200] for e in at.exception],
+                        "titles": sum('class="pi-title"' in h for h in html),
+                        "text": text, "html": html, "infos": [i.value for i in at.info]})
 mi = psutil.Process().memory_info()
 print(json.dumps({"pages": out, "peak_gb": round((getattr(mi, "peak_wset", None) or mi.rss) / 1e9, 3)}))
 """
-# Revision E: the nine pages that tell the project report's story, in its order.
-DECISION_PAGES = ["01_Summary.py", "02_Problem.py", "03_Cost.py", "04_Groups.py", "05_Strategies.py", "06_Value.py",
-                  "07_Implementation.py", "08_Protection.py", "09_Evidence.py"]
+# Design mock-up (Dec 2026): the project report's story in its order, on the
+# mock-up's four pages (revision E's nine pages merged).
+DECISION_PAGES = ["01_Summary.py", "02_Cost.py", "03_Strategies.py", "04_Safeguards.py"]
 TECHNICAL_LABELS = ["Screened accounts", "Headline value", "Go/no-go", "Pending approval (B6)", "Capital released"]
 JARGON = r"\b(PD|LGD|LEQ|RWA|LCR)\b"   # never in the executive view (the report's terms instead)
 
@@ -852,26 +867,25 @@ def app_checks() -> None:
     record("every app page runs in both views on both datasets without an exception", not bad,
            f"{len(s['pages'])} page runs; slowest {max(p['seconds'] for p in s['pages'])}s" + (f"; failing {bad}" if bad else ""))
     exe = [p for p in s["pages"] if p["view"] == "executive"]
-    badges = [f"{p['dataset']}/{p['page']}" for p in exe if any('class="vt"' in t for t in p["text"])]
-    tags = sorted({p["page"] for p in exe if any('class="tag"' in t for t in p["text"])})
-    tech =sorted({f"{p['page']}: {lab}" for p in exe if p["page"] in DECISION_PAGES
-                   for lab in TECHNICAL_LABELS for t in p["text"] if lab in t}
+    badges = [f"{p['dataset']}/{p['page']}" for p in exe if p["page"] in DECISION_PAGES
+              and any('class="pi-vt"' in t for t in p["text"])]
+    # page text only: the CSS block and the "Data loaded" strip are not page words
+    words = lambda p: [re.sub(r"<[^>]+>", " ", t) for t in p["text"] if "<style" not in t]  # noqa: E731
+    tech = sorted({f"{p['page']}: {lab}" for p in exe if p["page"] in DECISION_PAGES
+                   for lab in TECHNICAL_LABELS for t in words(p) if lab in t}
                   | {f"{p['page']}: {m}" for p in exe if p["page"] in DECISION_PAGES
-                     for t in p["text"] for m in re.findall(JARGON, t)})
-    gated = [f"{p['dataset']}/{p['page']}" for p in exe if p["page"] not in DECISION_PAGES
-             and not any("Analyst view" in i for i in p["infos"])]
-    record("executive view: no PD / LGD / LEQ / RWA / LCR or technical labels on the nine report pages; value-type "
-           "tags only in the worked example; analyst-only pages gated",
-           not badges and not tech and not gated and tags == ["03_Cost.py"],
-           f"jargon or technical labels {tech or 'none'}; badges {badges or 'none'}; value-type tags on {tags}; "
-           f"ungated {gated or 'none'}")
+                     for t in words(p) for m in re.findall(JARGON, t)})
+    record("executive view: no PD / LGD / LEQ / RWA / LCR, technical labels or value-type badges on the four report "
+           "pages", not badges and not tech, f"jargon or technical labels {tech or 'none'}; badges {badges or 'none'}")
     story = [p for p in exe if p["page"] in DECISION_PAGES]
-    heads = {p["page"]: sum('class="headline"' in t for t in p["text"]) for p in story}
-    kpis = {p["page"]: sum(t.count('class="kpi') for t in p["text"]) for p in story}
+    heads = {p["page"]: sum('class="pi-headline"' in h for h in p["html"]) for p in story}
+    rows = [h.count('class="pi-kpi"') for p in story for h in p["html"] if 'class="pi-kpis"' in h]
     order = [p["page"] for p in story if p["dataset"] == "stress"]
-    record("page rules: one headline sentence per page, at most four figure cards, the nine pages in the report's order",
-           all(v == 1 for v in heads.values()) and all(v <= 4 for v in kpis.values()) and order == DECISION_PAGES,
-           f"headlines {sorted(set(heads.values()))}; most cards on a page {max(kpis.values())}")
+    record("page rules: a headline sentence opening every section, at most four figure cards in a row, the four "
+           "mock-up pages in the report's order, each with its title",
+           all(v >= 1 for v in heads.values()) and rows and max(rows) <= 4 and order == DECISION_PAGES
+           and all(p["titles"] == 1 for p in s["pages"]),
+           f"headlines per page {sorted(set(heads.values()))}; most cards in a row {max(rows) if rows else 0}")
     ana = [p for p in s["pages"] if p["view"] == "analyst"]
     record("analyst view: every page shows its full content (no analyst-only gate)",
            not any(p["infos"] and any("Analyst view" in i for i in p["infos"]) for p in ana))

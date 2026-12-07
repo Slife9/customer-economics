@@ -5,11 +5,11 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from unused_lines_app.lib import state as S, style as Y, guide as G  # noqa: E402
+from unused_lines_app.lib import state as S, theme as T, guide as G  # noqa: E402
 from engine.unused_lines import levers as L, strategies as ST  # noqa: E402
 
-S.header("📖 Levers & lever guide")
-S.analyst_only()
+S.header("Strategy guide", "The levers each strategy is built from, what each is worth on its own, and the rules "
+         "they follow.", legend=None)
 cfg = S.cfg()
 S.cap(G.COMPLIANCE_NOTE)
 defs = cfg["strategies"]["definitions"]
@@ -19,7 +19,7 @@ for k in cfg["strategies"]["order"]:
         for lv in s["levers"]:
             in_strategy.setdefault(lv, []).append(f"{defs[k]['number']} ({s['name']})")
 
-Y.band("Every lever, valued on its own (Base) - the strategies are built from these")
+T.section("Every lever, valued on its own (Base) - the strategies are built from these")
 run = S.run("base")
 lt = run["levers"]
 key = {v: k for k, v in L.LEVER_LABELS.items()}
@@ -34,7 +34,7 @@ S.cap("Stand-alone lever values, without the 90-day warning. The engagement camp
       "cards (Strategy 3's Invite) and everyone else (Strategy 2). Strategy values with the warning are on the "
       "strategies and value pages.")
 
-Y.band("Levers - what they do, compliance and timing")
+T.section("Levers - what they do, compliance and timing")
 rows = []
 for k, (what, example, comp) in G.LEVERS.items():
     t = cfg["timing"][k]
@@ -49,14 +49,14 @@ for k, (what, example, comp) in G.LEVERS.items():
                  "Year-1 share": f"{t['year1_share']:.0%}"})
 st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
-Y.band("Reason codes and their notice rules")
+T.section("Reason codes and their notice rules")
 rc = cfg["treatment"]["reason_codes"]
 st.dataframe(pd.DataFrame([(k, v["action"], v["notice"], "yes" if v["adverse_action_notice"] else "no",
                             "yes" if v["fcra_check"] else "no", v["compliance_flag"]) for k, v in rc.items()],
                           columns=["Reason code", "Action", "Notice", "Adverse-action notice", "FCRA check",
                                    "Compliance flag"]), width="stretch", hide_index=True)
 
-Y.band("Rules and customer safeguards")
+T.section("Rules and customer safeguards")
 st.dataframe(pd.DataFrame(G.RULES, columns=["Action", "Requirement", "Reference"]), width="stretch", hide_index=True)
 S.md("\n".join(f"- **{a}:** {b}" for a, b in G.safeguards(cfg)) + "\n"
      "- **Reason codes:** " + ", ".join(rc) + f" - every action carries one; OTHER stays below "

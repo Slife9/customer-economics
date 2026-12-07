@@ -5,23 +5,23 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from unused_lines_app.lib import state as S, style as Y  # noqa: E402
+from unused_lines_app.lib import state as S, theme as T  # noqa: E402
 
-S.header("🧪 Data & calibration")
-S.analyst_only()
+S.header("Data and calibration", "The dataset in use, what is synthetic, and the calibration against the reference "
+         "workbook.", legend=None)
 i = S.info()
 
-Y.band("The dataset in use")
+T.section("The dataset in use")
 S.md(
     f"- **{i['label']}** - generator profile `{i['profile']}`, seed {i['seed']}, {i['customers']:,} customers, "
     f"{i['card_accounts']:,} card accounts, {i['cycles']} months ({i['from']} to {i['to']}).\n"
     f"- Precomputed offline by `python -m unused_lines_app.build_sample` in {i['build_seconds']} s, peak memory "
     f"{i['build_peak_memory_gb']} GB, on {i['machine']['os']}, {i['machine']['cpus']} CPUs, {i['machine']['ram_gb']} GB RAM. "
     "The app loads only these files: " + ", ".join(f"{k} ({v} MB)" for k, v in i["files_mb"].items()) + ".\n"
-    "- Choose the dataset in the sidebar. The stress book is **synthetic stress data** tuned toward the reference "
+    "- Switch on the Analyst view under any page to choose the dataset. The stress book is **synthetic stress data** tuned toward the reference "
     "workbook's population; the 5k demo is the standard illustrative bank.")
 
-Y.band("Data used, and what is synthetic")
+T.section("Data used, and what is synthetic")
 st.dataframe(pd.DataFrame([
     ("Table4 account cycles", "Line, balances (after payment; statement balance = after payment + payment made, "
      "used for the 30% test and, with the after-payment balance, the midpoint balance for costs), paid in full, "
@@ -38,7 +38,7 @@ st.dataframe(pd.DataFrame([
     ("Reference workbook", "Segment rules, LEQ, lever shares, response rates", "workbook"),
 ], columns=["Source", "Used for", "Type"]), width="stretch", hide_index=True)
 
-Y.band("Calibration against the reference workbook (informational; never a failure)")
+T.section("Calibration against the reference workbook (informational; never a failure)")
 cal = S.calibration()
 if cal is not None:
     v = cal["Within Band"].value_counts()
@@ -50,7 +50,7 @@ if cal is not None:
     st.dataframe(cal[["Segment", "Metric", "Observed", "Reference", "Within Band", "Accounts", "Note"]],
                  width="stretch", hide_index=True)
 
-Y.band("Your own portfolio")
+T.section("Your own portfolio")
 S.md("Generate or export a portfolio folder in the system's table format, then build a dataset offline:\n\n"
             "```\npython -m unused_lines_app.build_sample --data <portfolio dir> --name mine --label \"My bank\"\n```\n"
             "and add it to `DATASETS` in `unused_lines_app/lib/state.py`. The full build reads every raw table "
