@@ -16,9 +16,19 @@ COLUMNS = ["Masked Customer Number", "Segment", "Credit Score Band", "cev_band",
            "trailing_12m_net_economic_profit"]
 
 
+def in_collections(cv: pd.DataFrame) -> pd.Series:
+    """Customers in collections (90+ days past due) or charged off
+    (engine/core/collections_recovery.py). They belong to the collections team,
+    not to a strategy, so the table never lists them; a note gives the count."""
+    if "in_collections_recovery" not in cv.columns:
+        return pd.Series(False, index=cv.index)
+    return cv["in_collections_recovery"].fillna(False).astype(bool)
+
+
 def filters(cv: pd.DataFrame, key: str) -> pd.DataFrame:
     """The five filters in one row; returns the matching customers, largest
-    loss first."""
+    loss first. Customers in collections or charged off are left out."""
+    cv = cv.loc[~in_collections(cv)]
     c = st.columns(5, gap="small")
     seg = c[0].selectbox("Segment", [ALL] + sorted(cv["Segment"].dropna().astype(str).unique()), key=f"{key}_seg")
     bands = sorted(cv["Credit Score Band"].dropna().unique(), key=T.band_sort_key)
@@ -58,11 +68,16 @@ def table(rows: pd.DataFrame, result: dict, key: str, visible_rows: int = 20) ->
     """Every matching customer in one scrolling table (app/lib/customer_grid.py).
     A customer ID opens the customer's details (app/lib/customer_detail.py);
     a routed strategy opens what it would do for them (app/lib/strategy_detail.py)."""
-    showing(len(rows), len(result["customer_view"]))
+    coll = int(in_collections(result["customer_view"]).sum())
+    showing(len(rows), len(result["customer_view"]) - coll)
+    clicked = None
     if rows.empty:
         T.html('<div class="pi-note">No customers match these filters.</div>')
-        return
-    clicked = GRID.render(rows, f"{key}_grid", visible_rows)
+    else:
+        clicked = GRID.render(rows, f"{key}_grid", visible_rows)
+    if coll:
+        T.html(f'<div class="pi-note">Not listed: {coll:,} customers in collections (90 or more days past due) '
+                "or charged off. They belong to the collections team, not to a strategy.</div>")
     if not clicked:
         return
     kind, cid = clicked.split(":", 1)

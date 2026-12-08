@@ -57,11 +57,10 @@ servicing channel cannot recover money that is already in default. The
 account belongs to the collections team.
 
 Unlike protected customers, their losses are **not** removed. They stay in
-the portfolio's net economic profit, because the money was really lost, and
-the Executive summary reports them on their own line (collections and
-recovery, with the charge-offs and recoveries on record). They are left out
-of the "annual loss to route", which counts only losses a strategy can act
-on. The two day-count thresholds are settings in
+the portfolio's net economic profit, because the money was really lost. They
+are not a strategy and are not listed in the customer table; a footnote on
+the Executive summary gives their count. They are left out of the
+"annual loss to route", which counts only losses a strategy can act on. The two day-count thresholds are settings in
 `engine/config/collections_policy.json` (defaults 90 and 180).
 """)
 

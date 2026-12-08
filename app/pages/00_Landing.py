@@ -47,7 +47,7 @@ T.kpis([
     ("Portfolio NEP, trailing 12 months", T.short(total_nep), "Card, deposit and loan relationships combined",
      "navy"),
     ("Below-cost customers", f"{below_cost:,}", f"{below_cost / max(total_customers, 1):.1%} of the book"
-     + (", not counting collections" if coll["customers"] else ""), "orange"),
+     + ("*" if coll["customers"] else ""), "orange"),
     ("Annual loss to route", T.short(total_loss, 2), "Below-cost loss assigned to a strategy", "orange"),
 ])
 
@@ -55,18 +55,6 @@ T.kpis([
 T.html(f'<div class="pi-box">{T.pill("measured")}<span>Managed card credit lines of '
         f'<b>{T.short(cv["current_limit"].sum())}</b> carry <b>{T.short(cv["latest_purchase_balance"].sum())}</b> '
         f'in balances as of the latest cycle.</span></div>')
-if coll["customers"]:
-    recovered = ""
-    if coll["gross_charge_off_usd"]:
-        recovered = (f' Charge-offs on record total <b>{T.short(coll["gross_charge_off_usd"], 2)}</b>, of which '
-                     f'<b>{T.short(coll["recoveries_usd"], 2)}</b> '
-                     f'({coll["recoveries_usd"] / coll["gross_charge_off_usd"]:.1%}) has been recovered so far.')
-    T.html(f'<div class="pi-box">{T.pill("measured")}<span><b>Collections and recovery: {coll["customers"]:,} '
-            f'customers</b> ({coll["charged_off"]:,} charged off, {coll["in_collections"]:,} in collections at '
-            f'90 or more days past due). <b>{coll["below_cost"]:,}</b> of them are below cost, a loss of <b>{T.short(coll["below_cost_loss_usd"], 2)}'
-            f'</b> a year ({T.short(coll["nep_usd"], 2)} net across all {coll["customers"]:,}). The loss is in the '
-            f'portfolio NEP above, but no strategy can recover it, so it is not in the loss to route.{recovered}'
-            '</span></div>')
 
 # 3. Card economics waterfall | customers by value band
 left, right = st.columns([780, 558], gap="small")
@@ -133,9 +121,6 @@ with right, T.card("levers"):
                 f"that fixes their largest cost. {structural_n:,} customers ({structural_n / max(below_cost, 1):.1%} "
                 "of loss-makers) have no single fixable cost, so no plan should promise to recover the whole loss "
                 "pool.</div>")
-    if coll["below_cost"]:
-        note += (f'<div class="pi-note" style="margin-top:8px">Not shown: {coll["below_cost"]:,} below-cost '
-                 "customers in collections or charged off, who sit outside every strategy.</div>")
     T.html(T.card_head("Below-cost loss by strategy", "recommendation",
                         "Annual loss, routed by each customer's dominant cost")
             + f'<div class="pi-bars" style="grid-template-columns:200px minmax(0,1fr) auto;margin-top:22px;row-gap:12px">'
@@ -154,11 +139,6 @@ if len(actionable):
 if structural_n:
     findings.append(("diagnostic", f"<b>{structural_n:,} customers</b> sit on a structural floor that no strategy "
                                    "removes. Report it rather than promise full recovery."))
-if coll["customers"]:
-    findings.append(("measured", f"<b>{coll['customers']:,} customers</b> are in collections or charged off "
-                                 f"({coll['below_cost']:,} below cost, a {T.short(coll['below_cost_loss_usd'], 2)} loss). They are "
-                                 "reported, not routed: the loss "
-                                 "is for collections and recovery, not for a strategy."))
 if covers_n:
     findings.append(("measured", f"<b>{covers_n:,} customers</b> look unprofitable on the card alone but are "
                                  "profitable across the relationship. Never route them for exit."))
@@ -171,4 +151,12 @@ rows = "".join(
     f'{text}</div></div>' for kind, text in findings)
 T.html(f'<div class="pi-section" style="border-bottom:1px solid {T.LINE};padding-bottom:14px">Where to look '
         f'next</div><div style="border-top:1px solid {T.LINE};margin-top:6px">{rows}</div>')
+
+# Footnote: collections and recovery is not a strategy and is not shown above.
+if coll["customers"]:
+    T.html(f'<div class="pi-note" style="margin-top:22px">* Not shown: {coll["customers"]:,} customers in '
+            f'collections (90 or more days past due) or charged off ({coll["charged_off"]:,} charged off). They belong '
+            "to the collections team, not to a strategy, so they are left out of the below-cost count, the loss to "
+            f"route and the customer table. Their net economic profit ({T.short(coll['nep_usd'], 2)} a year) stays in "
+            "the customers scored and the portfolio NEP.</div>")
 T.footer()
