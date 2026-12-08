@@ -84,8 +84,7 @@ by the suite.
 | **Executive summary** | Headline | "47% of open cards (41,192 of 88,232) lose money while holding $573M of unused credit that costs about $2.32M a year; four strategies could deliver up to about $866k a year, $156k of it already approved." |
 | | Four cards | The problem **41,192 cards** (lose $2.51M a year, about 4% of limits used at statement date); The cost **$2.32M** ($693k to hold + $1.63M expected drawdown loss); Approved now **+$156k**; Total potential **+$866k** (+ $194k proposed + $516k awaiting) |
 | | The four strategies | 1 Right-size +$195k (Approved); 2 Re-engage −$17k (Approved: test only); 3 Use it or lose it +$494k (Invite approved; actions awaiting decision); 4 Stop automatic increases +$194k (Proposed) |
-| | Status tiles | Fairness: act, 1 area fails (Albuquerque; 70 tested, 6 too small); Robustness: watch, still worth it at 1.5x (+$134k; card profit alone −$33k); Rules assumed: watch, proposal not law |
-| | What is needed | Pilot with a 10% holdout; decide on Strategy 3's actions; fair-lending review; finance confirms the capital ratio, cost of equity and carry |
+| | Status tiles, What is needed | Not on this page (removed at the user's request, Dec 2026). The status tiles remain on Safeguards and evidence |
 | **The problem** | Cards | 41,192 (46.7% of open cards); card profit −$2.51M (−$61 per card); unused $573M ($13,907 per card); about 4% of the limit used at statement date |
 | | Chart | Doughnut: 96% unused, 4% used (statement balance, 12-month average); the six selection tests beside it; about 40% of cards with no statement balance all year |
 | **How unused credit costs money** | Worked example ACC-EXAMPLE | Capital $14,000 × 10% × 75% × 10.5% × 12% = $13.23; liquidity $14,000 × 5% × 0.75% = $5.25; drawdown $14,000 × 3% × 80% × 50% = $168.00; total **$186.48**; $7.94 capital at 45%. Every multiplier tagged measured / regulatory (assumed) / business / workbook estimate |

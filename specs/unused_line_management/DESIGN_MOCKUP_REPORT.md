@@ -29,6 +29,7 @@ unchanged.
 | Legend "lever or routing output" | "strategy or routing output" | Same rule |
 | Calculation trace shows formulas only | Formula plus the account's result ("= $750") | The evidence should show the number |
 | Value-type colour tags in the worked example (revision E) | None, as in the mock-up | Follows the mock-up; the analyst view lists value types |
+| Executive summary: Status tiles and "What is needed" | Removed (8 Dec 2026) | The user's request; the status tiles stay on Safeguards and evidence |
 
 ## Figures
 

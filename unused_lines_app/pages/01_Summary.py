@@ -18,8 +18,6 @@ f = S.frame()
 pb = R.problem(f)
 st_ = S.run("base")["strategies"]
 ap = st_["approved_combined"]
-stv = S.stress("base")
-fa = S.fairness()
 tb = st_["table"]
 
 # 1. headline sentence (the report's summary)
@@ -57,14 +55,6 @@ T.html(f'<div class="pi-box" style="padding-bottom:18px">'
        f'{escape(R.mix_sentence(st_))} Strategies 1 and 2 overlap, so the stand-alone values do not add up to the '
        f'approved {R.short(ap["headline_value"])}. Capital freed ({S.usd(ap["capital_released"])}, one time) is '
        "never added to the annual value.</div></div>")
-
-# 4. status
-T.html('<div class="pi-band" style="margin-bottom:-10px"><span class="t">Status</span></div>')
-T.tiles([R.fairness_tile(fa), R.robustness_tile(stv), R.rules_tile()])
-
-# 5. what is needed
-hold = cfg["treatment"]["pilot"]["holdout_share"]
-T.html(T.list_box("What is needed", [escape(p.format(holdout=hold)) for p in G.WHAT_IS_NEEDED], "peach"))
 
 # ---------------------------------------------------- the problem
 T.section("The problem")
