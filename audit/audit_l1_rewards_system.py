@@ -158,6 +158,19 @@ def portfolio_checks(label: str, root: Path, cfg: dict) -> pd.DataFrame:
     record(f"{label}: 'Who we change and how' rows add up to the Base total; no jargon in the text",
            adds and not banned, f"{total['cards']:,.0f} cards, {G.money(total['before'])} -> {total['after']:,.0f}"
            + (f"; jargon: {banned}" if banned else ""))
+
+    from rewards_app.lib import strategy_table as ST
+    v = M.lever_values(t, cfg, base)
+    table = ST.rows(v, M.year_one(v, cfg), base, {s: A.levers_for(cfg, s) for s in A.SCENARIOS}, cfg["lever_timing"])
+    strategies, total = table[:-1], table[-1]
+    adds = (abs(sum(r["value"] for r in strategies) - total["value"]) < 1e-6
+            and abs(total["value"] - sm.loc["total", "change_fully_loaded_profit"]) < 1e-4
+            and abs(sum(r["year1"] for r in strategies) - total["year1"]) < 1e-6)
+    words = " ".join(r[k] for r in table for k in ("problem", "change", "when", "rules", "who")).lower()
+    banned = [w for w in ("interchange", " pp", "leq", "nep", "attrition", "lever", "scenario") if w in words]
+    record(f"{label}: the nine strategies table adds up to the Base change; no jargon in the text",
+           adds and not banned, f"{G.money(total['value'])} a year, {G.money(total['year1'])} in year 1"
+           + (f"; jargon: {banned}" if banned else ""))
     return t
 
 
