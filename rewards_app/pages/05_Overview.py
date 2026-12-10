@@ -33,17 +33,31 @@ def ratio_words(r: float) -> str:
     return f"{r:.1f} times"
 
 
+# The revenue and cost lines of the "Why they lose money" waterfall below. The
+# "Today" card's reward-only loss is read from the same columns, so they agree.
+lines = [("Interchange", "interchange", 1), ("Net interest", "net_interest", 1), ("Annual fees", "annual_fee", 1),
+         ("Other fees", "other_fee", 1), ("Rewards", "reward", -1), ("Sign-up bonuses", "signup_bonus", -1),
+         ("Credit losses", "credit_loss", -1), ("Operating cost", "variable_opex", -1), ("Capital", "capital", -1),
+         ("Fixed cost", "fixed_cost", -1)]
+
 # ---------------------------------------------------- today (measured)
 n, N = len(s), len(t)
 loss = s["fully_loaded_profit"].sum()
+# What these accounts would lose if rewards and sign-up bonuses were their only cost.
+reward_only = sum(sign * s[col].sum() for _, col, sign in lines if col in
+                  ("interchange", "net_interest", "annual_fee", "other_fee", "reward", "signup_bonus"))
 share_incl = s["reward_cost_incl_bonus"].sum() / s["revenue"].sum() if n else float("nan")
 T.html(T.band("Today", "measured", "From the portfolio's own data, trailing 12 months"))
 T.kpis([
     ("Customers in the portfolio", f"{customers:,}",
      f"{N:,} card accounts analysed, {meta['cycles']} months of history", T.NAVY),
     ("Unprofitable reward accounts", f"{n:,}", f"{n / N:.1%} of card accounts", T.ORANGE),
-    ("Annual card loss on these accounts", T.short(loss), f"{T.whole(loss / n) if n else ''} per account per year",
-     T.BURNT, "neg" if loss < 0 else ""),
+    ("Annual card loss on these accounts", f"{T.short(loss)} / {T.short(reward_only, plus=reward_only >= 0)}",
+     f"{T.whole(loss / n) if n else ''} per account per year", T.BURNT, "neg" if loss < 0 else "",
+     {"caption": "Total card loss / loss from rewards and bonuses alone", "size": 24,
+      "title": "Total card loss: what these cards lose after all costs. Loss from rewards and bonuses alone: what "
+               "they would lose if rewards and sign-up bonuses were their only cost. The difference comes from "
+               "credit losses, servicing, capital and fixed costs."}),
     ("Reward cost as % of revenue", T.pct(share_incl),
      "Rewards and sign-up bonuses paid for every $1 of card revenue", T.ORANGE),
 ])
@@ -184,10 +198,6 @@ with T.card("where", c4):
                            T.SEGMENT_COLOURS[k]) for k in order]))
 
 # ---------------------------------------------------- why they lose money
-lines = [("Interchange", "interchange", 1), ("Net interest", "net_interest", 1), ("Annual fees", "annual_fee", 1),
-         ("Other fees", "other_fee", 1), ("Rewards", "reward", -1), ("Sign-up bonuses", "signup_bonus", -1),
-         ("Credit losses", "credit_loss", -1), ("Operating cost", "variable_opex", -1), ("Capital", "capital", -1),
-         ("Fixed cost", "fixed_cost", -1)]
 v = [sign * s[col].sum() for _, col, sign in lines]
 revenue = sum(a for (_, _, sign), a in zip(lines, v) if sign > 0)
 rewards = -v[4]

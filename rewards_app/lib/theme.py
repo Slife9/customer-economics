@@ -157,6 +157,7 @@ header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSideb
 .pi-kpi .v {{ font-size: 32px; font-weight: 700; color: {NAVY}; margin-top: 6px; line-height: 38px; }}
 .pi-kpi .v.neg {{ color: {BURNT}; }}
 .pi-kpi .n {{ font-size: 12px; color: {MUTED}; margin-top: 7px; line-height: 17px; }}
+.pi-kpi .n.c {{ margin-top: 3px; }}
 [class*="st-key-card_"] {{ background: #fff; border: 1px solid {LINE}; border-radius: 6px;
   padding: 21px 23px 22px; gap: 10px; height: 100%; }}
 [data-testid="stColumn"]:has(> [data-testid="stVerticalBlock"] > [class*="st-key-card_"]) > [data-testid="stVerticalBlock"] {{ height: 100%; }}
@@ -329,13 +330,19 @@ def section(title: str, subtitle: str = "", rule: bool = True) -> None:
 
 
 def kpi_html(items: list[tuple]) -> str:
-    """KPI cards: (label, value, note or None, top-border colour[, value colour])."""
+    """KPI cards: (label, value, note or None, top-border colour[, value colour[, extra]]).
+    `extra` is an optional dict: "caption" (a line under the value), "title" (hover
+    text on the value) and "size" (value font size in mock-up px, for a long value)."""
     cells = []
     for item in items:
         label, value, note, accent = item[:4]
         neg = len(item) > 4 and item[4] == "neg"
+        extra = item[5] if len(item) > 5 else {}
+        size = f' style="font-size:{extra["size"]}px;white-space:nowrap"' if "size" in extra else ""
+        title = f' title="{escape(extra["title"])}"' if "title" in extra else ""
+        caption = f'<div class="n c">{escape(extra["caption"])}</div>' if "caption" in extra else ""
         cells.append(f'<div class="pi-kpi" style="border-top-color:{accent}"><div class="l">{escape(label)}</div>'
-                     f'<div class="v{" neg" if neg else ""}">{escape(value)}</div>'
+                     f'<div class="v{" neg" if neg else ""}"{size}{title}>{escape(value)}</div>{caption}'
                      f'{f"<div class=n>{note}</div>" if note else ""}</div>')
     return f'<div class="pi-kpis" style="grid-template-columns:repeat({len(items)},minmax(0,1fr))">{"".join(cells)}</div>'
 
