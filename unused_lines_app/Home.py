@@ -39,5 +39,6 @@ st.session_state.setdefault("dataset", S.DEFAULT_DATASET)
 page = st.navigation(list(S.PAGES.values()), position="hidden")
 T.chrome(page.url_path or "summary", S.PAGES, S.data_line(), OS.SYSTEMS)
 page.run()
-S.more_detail()
+if page.url_path != "strategies":  # the user removed it from The four strategies
+    S.more_detail()
 T.footer()

@@ -1,18 +1,15 @@
 """The four strategies: the design mock-up's third page - who we change and
 how (the six groups in plain sentences), what the strategies are worth, and
-how they roll out. The strategy cards, the 90-day warning table and "What we
-deliberately don't do" were removed at the user's request (Dec 2026)."""
+how they roll out. Removed at the user's request (Dec 2026): the strategy
+cards, the 90-day warning table, "What we deliberately don't do", the
+pilot boxes, the detail and analyst panels, and the "More detail" footer
+(Home.py skips it on this page)."""
 import sys
 from html import escape
 from pathlib import Path
 
-import pandas as pd
-import plotly.graph_objects as go
-import streamlit as st
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from unused_lines_app.lib import state as S, theme as T, guide as G, results as R, group_story as GS  # noqa: E402
-from engine.unused_lines import levers as L, treatment as TR  # noqa: E402
+from unused_lines_app.lib import state as S, theme as T, results as R, group_story as GS  # noqa: E402
 
 S.header("The four strategies", "What each strategy does, who it reaches, what it is worth, and how it rolls out.")
 cfg = S.cfg()
@@ -134,88 +131,3 @@ T.html(f'<div class="pi-box">{T.card_head("Implementation timeline", "recommenda
        + '<div class="pi-note" style="margin-top:14px">Strategy 2 is tested, not scaled, because it loses money at '
          "today’s offer costs. Strategy 3’s actions start only after the dormant-card decision and the 90-day warning. "
          "Timing is indicative, from the start.</div></div>")
-T.html('<div style="display:grid;grid-template-columns:1fr 1fr;gap:21px">'
-       + T.list_box("Before the pilot (prepare)", [escape(p) for p in G.PREPARE])
-       + T.list_box("Pilot design and success criteria", [escape(p.format(holdout=hold)) for p in G.PILOT], "peach")
-       + "</div>")
-
-# details
-rows_ = R.strategy_rows(st_)
-with st.expander("Each strategy: value, components, customers"):
-    st.dataframe(pd.DataFrame({
-        "Strategy": rows_["number"].astype(str) + ". " + rows_["name"],
-        "Annual value (on its own)": rows_["value"].map(S.signed), "Made up of": rows_["components"],
-        "Customers affected": rows_["customers"].map(lambda v: f"{v:,}"),
-        "Expected to leave": rows_["leaving"].map(lambda v: f"{v:,.0f}"),
-        "Unused credit removed": rows_["unused_removed"].map(R.short),
-        "Capital freed (one time)": rows_["capital"].map(R.short),
-    }), width="stretch", hide_index=True, column_config={"Made up of": st.column_config.TextColumn(width="large")})
-    S.cap("Strategy 4 removes no existing credit: it avoids next year's increases, shown as unused credit avoided; it "
-          "frees no capital today.")
-with st.expander("Safeguards on every cut, and points to settle"):
-    S.md("\n".join(f"- **{a}:** {b}" for a, b in G.safeguards(cfg)[:2]))
-    S.md("**Points to settle:**\n- Whether one small purchase resets the clock (today's setting: "
-         + ("one transaction" if cfg["warning"]["min_use_to_reset"] == "one_transaction"
-            else f"at least ${cfg['warning']['min_spend_to_reset_usd']:,.0f} of spend") + ").\n"
-         "- The warning wording, which compliance must approve.\n"
-         "- The response shares to the warning, measured in the pilot.")
-with st.expander("Who does what, what we measure, the four phases"):
-    st.dataframe(pd.DataFrame(G.ROLES, columns=["Team", "Role"]), width="stretch", hide_index=True)
-    st.dataframe(pd.DataFrame(G.MEASURES, columns=["Measure", "What it tells us", "Compared with"]), width="stretch",
-                 hide_index=True)
-    st.dataframe(pd.DataFrame([(p["name"], f"{p['start']}–{p['end']}", p["what"]) for p in im["phases"]],
-                              columns=["Phase", "Months", "What happens"]), width="stretch", hide_index=True)
-if S.analyst():
-    with st.expander("Analyst: the levers inside each strategy"):
-        show = tb[["number", "strategy_name", "step_name", "status_label", "headline_value", "card_profit_change",
-                   "drawdown_reduction", "customers", "accounts_leaving", "unused_removed", "capital_released",
-                   "letters"]].copy()
-        st.dataframe(show.style.format({c: "{:,.0f}" for c in show.columns[4:]}), width="stretch", hide_index=True)
-        lv = pd.DataFrame([(defs[k]["number"], s["name"], ", ".join(s["levers"]),
-                            ", ".join(S.seg_label(x) for x in (s["segments"] or [])) or "any selected card")
-                           for k in order for s in defs[k]["steps"]],
-                          columns=["Strategy", "Step", "Levers", "Groups"])
-        st.dataframe(lv, width="stretch", hide_index=True)
-        S.cap("Pay-in-full right-sizing (lever transactor_rightsizing) is valued on the Strategy guide page and "
-              "excluded by policy; it is in no strategy.")
-    s = base["summary"]
-    h = s["workbook_levers_headline"]
-    with st.expander("Analyst: every lever, by segment, timing, fixed-cost setting"):
-        lt = base["levers"]
-        tt = TR.timing_table(lt, cfg)
-        st.dataframe(pd.DataFrame({
-            "Group": lt["group"], "Status": lt["status"],
-            "Accounts targeted": lt["accounts_targeted"].map(lambda v: f"{v:,.0f}"),
-            "Accounts leaving": lt["accounts_leaving"].map(lambda v: f"{v:,.0f}"),
-            "Unused removed": lt["unused_removed"].map(S.usd), "Δ card profit": lt["card_profit_change"].map(S.signed),
-            "Δ drawdown loss": lt["drawdown_change"].map(S.signed), "Full annual value": lt["headline_value"].map(S.signed),
-            "Year-1 value": tt["year1_value"].map(S.signed), "Capital released (one-time)": lt["capital_released"].map(S.usd),
-        }, index=lt.index), width="stretch")
-        sg = base["segments"]
-        st.dataframe(pd.DataFrame({
-            "Annual value": sg["headline_value"].map(S.signed), "Δ card profit": sg["card_profit_change"].map(S.signed),
-            "Δ relationship-adjusted": sg["relationship_adjusted_change"].map(S.signed),
-            "Unused removed": sg["unused_removed"].map(S.usd), "Accounts leaving": sg["accounts_leaving"].map(lambda v: f"{v:,.1f}"),
-        }, index=[S.seg_label(i) if i != "total" else "Total" for i in sg.index]), width="stretch")
-        S.md(f"- Levers combined (Base): {S.signed(h['headline_value'])}; relationship-adjusted "
-             f"{S.signed(h['relationship_adjusted_change'])}; value by type: "
-             + ", ".join(f"{k.replace('_', ' ')} {S.signed(h[k])}" for k in L.VALUE_TYPES) + ".\n"
-             f"- Robustness: {g['statement']}.")
-        cur = cfg["costs"]["fixed_cost_basis"]
-        other = [o for o in cfg["costs"]["fixed_cost_basis_options"] if o != cur][0]
-        a = S.alt({"costs": {"fixed_cost_basis": other}})
-        S.md(f"- Fixed-cost setting `{other}` (B5): approved {S.signed(a['strategies']['approved_combined']['headline_value'])}, "
-             f"{a['screened']:,} cards selected (setting in use `{cur}`: {S.signed(ap['headline_value'])}, "
-             f"{pb['accounts']:,}).")
-        fig2 = go.Figure(go.Bar(x=[f"{m:g}x" for m in stv.index], y=stv["wb_headline_value"],
-                                marker=dict(color=[T.NAVY if v > 0 else T.BURNT for v in stv["wb_headline_value"]])))
-        fig2.add_scatter(x=[f"{m:g}x" for m in stv.index], y=stv["wb_card_profit_change"], name="Card profit only",
-                         mode="lines+markers", line=dict(color=T.ORANGE))
-        fig2.update_layout(title="Approved value by customer reaction multiplier", height=T.fs(320), showlegend=False,
-                           margin=dict(t=50, b=10), yaxis=dict(tickformat="$,.0f"), font=dict(family=T.FONT))
-        st.plotly_chart(fig2, width="stretch")
-    with st.expander("Analyst: the pilot cells"):
-        trt = S.treatment()
-        st.dataframe(trt.groupby(["segment", "pilot_cell"]).size().unstack(fill_value=0).rename(index=S.seg_label),
-                     width="stretch")
-        S.cap(f"Seeded holdout of {hold:.0%} per group among accounts with an action (config treatment.pilot).")
