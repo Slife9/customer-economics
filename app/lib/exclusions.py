@@ -43,6 +43,9 @@ def summary(result: dict) -> dict:
         "charged_off": int(charged_off.sum()),
         "in_collections": int(in_collections.sum()),
         "card_closed": int(closed.sum()),
+        # Card closed but still banking with us: their deposit and loan value stays in portfolio NEP.
+        "card_closed_other": int((closed & (cv["holds_deposit"] | cv["holds_loan"])).sum()),
+        "card_closed_other_nep": float(cv.loc[closed, ["deposit_net_12m", "loan_net_12m"]].sum().sum()),
         "excluded": len(sup) + int(out.sum()),
         "in_scope": int((~out).sum()),
         "out": out,

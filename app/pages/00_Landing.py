@@ -45,7 +45,9 @@ T.kpis([
      [("Protected", f"{ex['protected']:,}")]
      + [(k, f"{v:,}", "sub") for k, v in ex["protected_by_reason"].items()]
      + [("Charged off", f"{ex['charged_off']:,}"), ("90+ days past due", f"{ex['in_collections']:,}"),
-        ("Card closed", f"{ex['card_closed']:,}")]),
+        ("Card closed", f"{ex['card_closed']:,}"),
+        ("Has deposit or loan", f"{ex['card_closed_other']:,}", "sub"),
+        ("No other product", f"{ex['card_closed'] - ex['card_closed_other']:,}", "sub")]),
     ("Portfolio NEP, trailing 12 months", T.short(total_nep), "Card, deposit and loan relationships combined",
      "navy"),
     ("Loss-making customers", f"{below_cost:,}", f"Below cost, {below_cost / max(ex['in_scope'], 1):.1%} of the "
@@ -160,7 +162,10 @@ if ex["excluded"]:
     T.html(f'<div class="pi-note" style="margin-top:22px">Customers not in any strategy are left out of the '
             "loss-making customers, the loss to route and the loss by strategy. Protected customers are also left "
             "out of the portfolio NEP. Charged-off, 90+ days past due and card-closed customers stay in it "
-            f"({T.short(ex['out_nep'], 2)} a year), because that money was really made or lost. Charged-off and "
+            f"({T.short(ex['out_nep'], 2)} a year), because that money was really made or lost. The strategies are "
+            f"for card customers: the {ex['card_closed_other']:,} customers whose card is closed but who still hold "
+            f"a deposit or loan count in the portfolio NEP with their deposit and loan value "
+            f"({T.short(ex['card_closed_other_nep'], 2)} a year), not in any card strategy. Charged-off and "
             "90+ days past due customers belong to the collections team and are not listed in the customer "
             "table.</div>")
 T.footer()
