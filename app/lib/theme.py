@@ -376,7 +376,9 @@ def kpi_html(items: list[tuple[str, str, str | None, str]]) -> str:
     """KPI cards: (label, value, note or None, "navy" | "orange" | "red"); "red" marks a loss."""
     cells = "".join(
         f'<div class="pi-kpi {accent if accent in ("orange", "red") else ""}"><div class="l">{escape(l)}</div>'
-        f'<div class="v">{escape(v)}</div>{f"<div class=n>{escape(n)}</div>" if n else ""}</div>'
+        # A word joiner keeps a minus sign on the same line as its number in a narrow card.
+        f'<div class="v">{escape(v).replace(chr(0x2212), chr(0x2212) + chr(0x2060))}</div>'
+        f'{f"<div class=n>{escape(n)}</div>" if n else ""}</div>'
         for l, v, n, accent in items)
     return f'<div class="pi-kpis" style="grid-template-columns:repeat({len(items)},1fr)">{cells}</div>'
 
