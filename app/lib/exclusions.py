@@ -1,0 +1,56 @@
+"""Customers left out of the strategies, for the Executive summary's cards.
+
+Each customer is counted once, in the first group that applies:
+1. Protected: hardship, accommodation plan or SCRA (engine/core/suppression.py;
+   never in the customer view).
+2. Charged off, 3. In collections (90 or more days past due)
+   (engine/core/collections_recovery.py).
+4. Card closed: no card account open in the latest cycle (some still hold a
+   deposit or loan).
+
+The rest are in strategy scope. Every figure is read from the loaded results;
+nothing is re-derived."""
+from __future__ import annotations
+
+import pandas as pd
+
+PROTECTED_REASONS = {"HARDSHIP": "Hardship", "ACCOMMODATION_PLAN": "Accommodation plan", "SCRA": "SCRA"}
+NEP = "trailing_12m_net_economic_profit"
+
+
+def excluded_mask(cv: pd.DataFrame) -> tuple[pd.Series, pd.Series, pd.Series]:
+    """(charged off, in collections, card closed) masks over the customer view,
+    mutually exclusive."""
+    status = cv["collections_status"] if "collections_status" in cv.columns else pd.Series("", index=cv.index)
+    charged_off = status == "CHARGED_OFF"
+    in_collections = status == "IN_COLLECTIONS"
+    # No card row in the latest cycle; empty when every card closed before the trailing 12 months.
+    closed = cv["latest_cycle_index"].ne(cv["latest_cycle_index"].max())
+    return charged_off, in_collections & ~charged_off, closed & ~charged_off & ~in_collections
+
+
+def summary(result: dict) -> dict:
+    cv = result["customer_view"]
+    sup = result["suppressed"].suppressed
+    reasons = sup["suppression_reason"].astype(str).value_counts() if len(sup) else pd.Series(dtype=int)
+    charged_off, in_collections, closed = excluded_mask(cv)
+    out = charged_off | in_collections | closed
+    below = cv["is_below_cost"].astype(bool) & ~out
+    return {
+        "total": len(cv) + len(sup),
+        "protected": len(sup),
+        "protected_by_reason": {label: int(reasons.get(code, 0)) for code, label in PROTECTED_REASONS.items()},
+        "charged_off": int(charged_off.sum()),
+        "in_collections": int(in_collections.sum()),
+        "card_closed": int(closed.sum()),
+        "excluded": len(sup) + int(out.sum()),
+        "in_scope": int((~out).sum()),
+        "out": out,
+        "out_nep": float(cv.loc[out, NEP].sum()),
+        "below_cost": int(below.sum()),
+        "loss": float(-cv.loc[below, NEP].sum()),
+        "routes": (cv.loc[below].assign(loss=-cv.loc[below, NEP])
+                   .groupby(cv.loc[below, "routed_lever"].astype(str), observed=True)
+                   .agg(customers=("loss", "size"), total_loss=("loss", "sum"))
+                   .sort_values("total_loss", ascending=False)),
+    }

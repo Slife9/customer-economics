@@ -11,8 +11,7 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from app.lib import charts as C, theme as T  # noqa: E402
-from engine.core import collections_recovery as COLL  # noqa: E402
+from app.lib import charts as C, exclusions as EX, theme as T  # noqa: E402
 
 T.heading("Executive summary", "What each customer is worth after every cost, and which strategy fixes it.")
 result = T.require_result()
@@ -23,32 +22,36 @@ cv = result["customer_view"]
 # charts.py:revenue_cost_waterfall's own docstring requires.
 led = result["ledger"]["card"]
 led = led.loc[led["Masked Customer Number"].isin(cv["Masked Customer Number"]), C.WATERFALL_COLUMNS]
-routing = result["routing_summary"]
-# Collections and recovery (90+ days past due, or charged off) sits outside
-# every strategy: its loss stays in portfolio NEP but not in the loss to route.
-coll = COLL.summary(cv)
-in_coll = (cv["in_collections_recovery"].fillna(False).astype(bool)
-           if "in_collections_recovery" in cv.columns else False)
-strategy_routes = routing[routing.index.notna() & (routing.index != COLL.ROUTE)]
+# Customers left out of the strategies (protected, charged off, 90+ days past
+# due, card closed; app/lib/exclusions.py): their loss stays in portfolio NEP
+# but not in the below-cost count, the loss to route or the strategy chart.
+ex = EX.summary(result)
+strategy_routes = ex["routes"]
 
 total_customers = len(cv)
-suppressed_n = len(result["suppressed"].suppressed)
-below_cost = int((cv["is_below_cost"] & ~in_coll).sum())
+suppressed_n = ex["protected"]
+below_cost = ex["below_cost"]
 total_nep = cv["trailing_12m_net_economic_profit"].sum()
-total_loss = -cv.loc[cv["is_below_cost"] & ~in_coll, "trailing_12m_net_economic_profit"].sum()
+total_loss = ex["loss"]
 covers_n = int(cv["relationship_covers_card_loss"].sum())
 card_loss_n = int((cv["card_only_net_economic_profit"] < 0).sum())
-structural_n = int(routing.loc["STRUCTURAL", "customers"]) if "STRUCTURAL" in routing.index else 0
+structural_n = int(strategy_routes.loc["STRUCTURAL", "customers"]) if "STRUCTURAL" in strategy_routes.index else 0
 
 # 1. KPI cards
 T.kpis([
-    ("Customers scored", f"{total_customers:,}", "After data checks, all products", "navy"),
-    ("Protected customers", f"{suppressed_n:,}", "Hardship, accommodation or SCRA; no strategy applied", "navy"),
+    ("Total customers", f"{ex['total']:,}", "In the portfolio, all products", "navy"),
+    ("Not in any strategy", f"{ex['excluded']:,}", f"{ex['excluded'] / max(ex['total'], 1):.1%} of customers, "
+     "each counted once", "navy",
+     [("Protected", f"{ex['protected']:,}")]
+     + [(k, f"{v:,}", "sub") for k, v in ex["protected_by_reason"].items()]
+     + [("Charged off", f"{ex['charged_off']:,}"), ("90+ days past due", f"{ex['in_collections']:,}"),
+        ("Card closed", f"{ex['card_closed']:,}")]),
     ("Portfolio NEP, trailing 12 months", T.short(total_nep), "Card, deposit and loan relationships combined",
      "navy"),
-    ("Below-cost customers", f"{below_cost:,}", f"{below_cost / max(total_customers, 1):.1%} of the book"
-     + ("*" if coll["customers"] else ""), "orange"),
-    ("Annual loss to route", T.short(total_loss, 2), "Below-cost loss assigned to a strategy", "orange"),
+    ("Loss-making customers", f"{below_cost:,}", f"Below cost, {below_cost / max(ex['in_scope'], 1):.1%} of the "
+     f"{ex['in_scope']:,} customers in strategy scope", "orange"),
+    ("Annual loss to route", T.short(total_loss, 2), "What the loss-making customers cost the bank a year, "
+     "excluding every customer not in a strategy", "orange"),
 ])
 
 # 2. The book in dollars
@@ -152,11 +155,12 @@ rows = "".join(
 T.html(f'<div class="pi-section" style="border-bottom:1px solid {T.LINE};padding-bottom:14px">Where to look '
         f'next</div><div style="border-top:1px solid {T.LINE};margin-top:6px">{rows}</div>')
 
-# Footnote: collections and recovery is not a strategy and is not shown above.
-if coll["customers"]:
-    T.html(f'<div class="pi-note" style="margin-top:22px">* Not shown: {coll["customers"]:,} customers in '
-            f'collections (90 or more days past due) or charged off ({coll["charged_off"]:,} charged off). They belong '
-            "to the collections team, not to a strategy, so they are left out of the below-cost count, the loss to "
-            f"route and the customer table. Their net economic profit ({T.short(coll['nep_usd'], 2)} a year) stays in "
-            "the customers scored and the portfolio NEP.</div>")
+# Footnote: what "not in any strategy" means for the figures above.
+if ex["excluded"]:
+    T.html(f'<div class="pi-note" style="margin-top:22px">Customers not in any strategy are left out of the '
+            "loss-making customers, the loss to route and the loss by strategy. Protected customers are also left "
+            "out of the portfolio NEP. Charged-off, 90+ days past due and card-closed customers stay in it "
+            f"({T.short(ex['out_nep'], 2)} a year), because that money was really made or lost. Charged-off and "
+            "90+ days past due customers belong to the collections team and are not listed in the customer "
+            "table.</div>")
 T.footer()
