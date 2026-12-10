@@ -16,20 +16,50 @@ T.heading("Strategy guide and regulation", "Summarised from the Reward Profitabi
           "segment definitions. Terms are illustrative designs: adapt to your products, test against a holdout, and "
           "clear with Compliance before launch.", legend="none")
 
+S.require()
 timing = S.cfg()["lever_timing"]
 names = [g[0] for g in LEVER_GUIDE]  # LEVER_GUIDE is in LEVERS order
 
+# Which groups each strategy is used for in the Base plan, and what it adds to
+# each group's card profit a year (its share of the group's change, as below).
+SHORT = {"relationship": "Relationship", "quasi_cash": "Quasi-cash", "bonus_chasers": "Bonus chasers",
+         "optimizers": "Optimizers", "low_spend": "Low-spend"}
+SMALL = 5_000  # a strategy worth under this for every group it is used for gets one summary label
+base_values = S.lever_values("base")[0]
+base_levers = S.cfg()["levers"]["base"]
+main = {seg: base_values[seg].idxmax() for seg in ORDER if base_values[seg].max() > 0}
+
+
+def used_for(k: str) -> T.Raw:
+    segs = sorted((seg for seg in ORDER if base_levers[k][seg] != 0), key=lambda seg: -base_values.loc[k, seg])
+    if not segs:
+        other = [scn.capitalize() for scn in SCENARIOS if scn != "base"
+                 and any(v != 0 for v in S.cfg()["levers"][scn][k].values())]
+        return T.Raw('<span class="pi-note">Not used in the Base plan'
+                     + (f" ({escape(' and '.join(other))} only)" if other else "") + "</span>")
+    if all(abs(base_values.loc[k, seg]) < SMALL for seg in segs):
+        who = "All five groups" if len(segs) == len(ORDER) else ", ".join(SHORT[seg] for seg in segs)
+        return T.Raw(T.chip(who, f"under {T.short(SMALL, k=0)} each"))
+    return T.Raw("".join(T.chip(SHORT[seg], T.short(base_values.loc[k, seg], k=0), main.get(seg) == k)
+                         for seg in segs))
+
+
 T.section("The nine reward strategies")
 T.html(T.table_html(
-    [("Strategy", "l"), ("What it is", "l"), ("Example (Base scenario)", "l"), ("Compliance", "l"), ("When it pays", "l")],
+    [("Strategy", "l"), ("What it is", "l"), ("Example (Base scenario)", "l"), ("Compliance", "l"), ("When it pays", "l"),
+     (T.Raw('Used for, Base plan<span class="pi-th-sub">groups it applies to, and what it adds a year</span>'), "l")],
     [[*g, f"Starts month {timing[k]['months_to_start']:g}; full value from about month "
-          f"{timing[k]['months_to_full_value']:g}; {timing[k]['year1_share']:.0%} of the annual value in year 1"]
-     for g, k in zip(LEVER_GUIDE, LEVERS)], wrap=True, widths=["16%", "20%", "22%", "22%", "20%"]))
+          f"{timing[k]['months_to_full_value']:g}; {timing[k]['year1_share']:.0%} of the annual value in year 1",
+      used_for(k)]
+     for g, k in zip(LEVER_GUIDE, LEVERS)], wrap=True, widths=["12%", "14%", "17%", "16%", "16%", "25%"])
+    + f'<div class="pi-legend-row" style="align-items:center;margin-top:10px">'
+      f'<span>{T.chip("Group", main=True)}this is the group\'s main strategy</span>'
+      f'<span>{T.chip("Group")}also applied to this group</span>'
+      "<span>Dollars: what the strategy adds to the group's card profit a year, Base plan</span></div>")
 
 # ---------------------------------------------------- timing
 T.section("When each strategy pays off")
 T.html(f'<div class="pi-callout"><b>{escape(TIMING_HEADLINE)}</b></div>')
-S.require()
 S.edited_badge()
 scn = T.scenario_control("guide", SCENARIOS, S.scenario())
 annual, year1 = (v.sum(axis=1) for v in S.lever_values(scn))

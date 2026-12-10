@@ -215,6 +215,12 @@ header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSideb
 .pi-story th {{ white-space: normal; background: #f5f8fd; }}
 .pi-story td {{ overflow-wrap: anywhere; }}
 .pi-story td .g {{ display: block; font-weight: 700; color: {NAVY}; cursor: help; }}
+.pi-chip {{ display: inline-block; font-size: 11.5px; line-height: 16px; padding: 2px 8px; border-radius: 10px;
+  margin: 0 4px 5px 0; border: 1px solid {LINE}; color: {INK}; background: #fff; white-space: nowrap; }}
+.pi-chip.main {{ background: {NAVY}; border-color: {NAVY}; color: #fff; font-weight: 700; }}
+.pi-chip i {{ font-style: normal; color: {MUTED}; }}
+.pi-chip.main i {{ color: {NAV_TEXT}; }}
+.pi-th-sub {{ display: block; font-weight: 400; color: {MUTED}; white-space: normal; }}
 .pi-badge {{ display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 10px; font-size: 11px;
   font-weight: 700; line-height: 16px; }}
 
@@ -397,6 +403,21 @@ def pair_bars_html(rows: list[tuple[str, float, float]], colours: tuple[str, str
             f'{cells}</div>')
 
 
+class Raw(str):
+    """Table text that is already HTML, built by the caller from escaped
+    pieces; table_html inserts it as is. Everything else is escaped."""
+
+
+def _text(v) -> str:
+    return v if isinstance(v, Raw) else escape(v)
+
+
+def chip(text: str, note: str = "", main: bool = False) -> str:
+    """A small rounded label, e.g. a group and its value; `main` fills it navy."""
+    n = f" <i>{escape(note)}</i>" if note else ""
+    return f'<span class="pi-chip{" main" if main else ""}">{escape(text)}{n}</span>'
+
+
 def table_html(columns: list[tuple[str, str]], rows: list[list], on: int | None = None,
                total: bool = False, first: str = "lab", widths: list[str] | None = None, tight: bool = False,
                wrap: bool = False) -> str:
@@ -404,7 +425,7 @@ def table_html(columns: list[tuple[str, str]], rows: list[list], on: int | None 
     or (text, css class). `on` highlights a column header (the selected
     scenario); `total` styles the last row as a total."""
     cols = "".join(f'<col style="width:{w}">' for w in widths) if widths else ""
-    head = "".join(f'<th class="{"r" if a == "r" else ""}{" on" if i == on else ""}">{escape(h)}</th>'
+    head = "".join(f'<th class="{"r" if a == "r" else ""}{" on" if i == on else ""}">{_text(h)}</th>'
                    for i, (h, a) in enumerate(columns))
     body = []
     for n, row in enumerate(rows):
@@ -414,7 +435,7 @@ def table_html(columns: list[tuple[str, str]], rows: list[list], on: int | None 
             align = "r" if columns[i][1] == "r" else ""
             lab = first if i == 0 else ""
             title = f' title="{escape(text)}"' if "cut" in cls else ""
-            cells.append(f'<td class="{lab} {align} {cls}"{title}>{escape(text)}</td>')
+            cells.append(f'<td class="{lab} {align} {cls}"{title}>{_text(text)}</td>')
         tr = ' class="total"' if total and n == len(rows) - 1 else ""
         body.append(f"<tr{tr}>{''.join(cells)}</tr>")
     return (f'<div class="pi-tw"><table class="pi-table{" tight" if tight else ""}{" wrap" if wrap else ""}"><colgroup>{cols}</colgroup><thead><tr>{head}</tr></thead>'
