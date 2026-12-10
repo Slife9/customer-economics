@@ -211,6 +211,10 @@ header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSideb
 .st-key-pi_others [data-testid="stLinkButton"] a {{ background: #ffffff; border: 1px solid {NAVY}; border-radius: 4px;
   min-height: 28px; height: 28px; padding: 0 14px; }}
 .st-key-pi_others [data-testid="stLinkButton"] a p {{ color: {NAVY}; font-size: 13px; font-weight: 700; }}
+.st-key-pi_others a[data-testid="stPageLink-NavLink"] {{ background: {NAVY} !important; border: 1px solid {NAVY};
+  border-radius: 4px; min-height: 28px; height: 28px; padding: 0 14px; margin: 0; display: flex; align-items: center;
+  box-sizing: border-box; }}
+.st-key-pi_others a[data-testid="stPageLink-NavLink"] p {{ color: #ffffff; font-size: 13px; font-weight: 700; }}
 .pi-logo {{ background: #fff; border-radius: 4px; padding: 6px 12px; font-size: 15px; font-weight: 700;
   color: {NAVY}; line-height: 19px; white-space: nowrap; }}
 .pi-logo b {{ color: {ORANGE}; }}
@@ -451,6 +455,7 @@ def chrome(current: str, other_systems: list[tuple[str, str, str]]) -> None:
             st.html(f'<span class="pi-strip-text">{_data_line()}</span>', width="content")
             with st.container(key="pi_others", horizontal=True, width="content"):
                 st.html('<span class="pi-strip-text">Other Profit Insight systems</span>', width="content")
+                st.page_link("pages/01_Systems.py", label="All systems", help="The front door to the three systems")
                 for label, url, about in other_systems:
                     st.link_button(label, url, help=about)
 

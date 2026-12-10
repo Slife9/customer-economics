@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+SYSTEMS = "pages/01_Systems.py"  # the front door: the app's default page (Dec 2026)
 HOME = "pages/00_Landing.py"
 LOAD_DATA = "pages/05_Load_Data.py"
 PORTFOLIO_ECONOMICS = "pages/10_Portfolio_Economics.py"
@@ -50,7 +51,8 @@ def pages() -> dict[str, st.Page]:
     00_Landing.py, not 00_Home.py, because a page inferring "Home" collides
     with the Home.py entrypoint."""
     reg = {
-        HOME: st.Page(HOME, title="Executive summary", default=True),
+        SYSTEMS: st.Page(SYSTEMS, title="Profit Insight systems", default=True),
+        HOME: st.Page(HOME, title="Executive summary", url_path="executive-summary"),
         PORTFOLIO_ECONOMICS: st.Page(PORTFOLIO_ECONOMICS, title="Portfolio economics",
                                      url_path="portfolio-economics"),
         LEVERS: st.Page(LEVERS, title="Strategies", url_path="strategies"),
