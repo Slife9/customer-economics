@@ -123,7 +123,7 @@ if len(u):
                 "interchange, a customer who pays in full loses money on every dollar. The Optimizer rule needs "
                 "bonus-category spend, so flat-rate transactors match no segment.</div>")
     T.html(text + f'<div class="pi-callout" style="margin-top:12px">{T.pill("recommendation")}&nbsp; Keep '
-                  "Unassigned below about 10%, or refine the thresholds on Strategies and assumptions.</div>",
+                  "Unassigned below about 10%, or refine the segment thresholds in the model's assumptions.</div>",
            where=left)
     names = u["program"].map(S.program_label)
     prog = names.value_counts()

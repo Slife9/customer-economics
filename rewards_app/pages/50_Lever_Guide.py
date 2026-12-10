@@ -83,7 +83,7 @@ T.html(T.table_html(
          "worth $1M a year may deliver only part of that in its first year. Each strategy's annual value is its share "
          "of the scenario's total change in card profit (what it adds on top of the others, averaged over every order "
          "they could be switched on in), so the nine add up exactly to the scenario total. Timings and shares are "
-         "editable on Strategies and assumptions.</div>")
+         "planning estimates kept in the model's assumptions file.</div>")
 
 used = [k for k in annual.sort_values(ascending=False).index if annual[k]]
 c1, c2 = st.columns(2, gap="small")
