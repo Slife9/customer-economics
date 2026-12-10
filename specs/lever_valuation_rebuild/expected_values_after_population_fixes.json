@@ -3,191 +3,191 @@
   "L1": {
    "low": {
     "components": {
-     "fee_revenue": 395865.0,
-     "downgrade_reward_saving": 444175.5,
-     "closure_card_profit_lost": -227120.48,
-     "group1_programme_saving": 66498.33
+     "fee_revenue": 370595.0,
+     "downgrade_reward_saving": 414416.3,
+     "closure_card_profit_lost": -205379.43,
+     "group1_programme_saving": 63846.15
     },
-    "total": 679418.34,
-    "total_if_closers_leave_bank": -584977.9,
-    "offered_fee": 8334.0
+    "total": 643478.01,
+    "total_if_closers_leave_bank": -538328.83,
+    "offered_fee": 7802.0
    },
    "base": {
     "components": {
-     "fee_revenue": 514624.5,
-     "downgrade_reward_saving": 462682.81,
-     "closure_card_profit_lost": -113560.24,
-     "group1_programme_saving": 132996.65
+     "fee_revenue": 481773.5,
+     "downgrade_reward_saving": 431683.64,
+     "closure_card_profit_lost": -102689.72,
+     "group1_programme_saving": 127692.29
     },
-    "total": 996743.72,
-    "total_if_closers_leave_bank": 364545.6,
-    "offered_fee": 8334.0
+    "total": 938459.72,
+    "total_if_closers_leave_bank": 347556.3,
+    "offered_fee": 7802.0
    },
    "high": {
     "components": {
-     "fee_revenue": 633384.0,
-     "downgrade_reward_saving": 333131.62,
-     "closure_card_profit_lost": -56780.12,
-     "group1_programme_saving": 199494.98
+     "fee_revenue": 592952.0,
+     "downgrade_reward_saving": 310812.22,
+     "closure_card_profit_lost": -51344.86,
+     "group1_programme_saving": 191538.44
     },
-    "total": 1109230.48,
-    "total_if_closers_leave_bank": 793131.42,
-    "offered_fee": 8334.0
+    "total": 1043957.81,
+    "total_if_closers_leave_bank": 748506.09,
+    "offered_fee": 7802.0
    }
   },
   "L2": {
    "low": {
     "components": {
-     "decrease_credit_loss_avoided": 77142.07,
-     "decrease_liquidity_avoided": 86572.2,
-     "decrease_slr_capital_freed": 18065.2,
-     "increase_interest": 270171.83,
-     "increase_funding_cost": -58714.29,
-     "increase_extra_credit_loss": -29918.88,
-     "increase_extra_slr_capital": -3094.77,
-     "reactivation_net": -10090.45
+     "decrease_credit_loss_avoided": 73222.63,
+     "decrease_liquidity_avoided": 82669.29,
+     "decrease_slr_capital_freed": 17226.72,
+     "increase_interest": 202675.54,
+     "increase_funding_cost": -45672.86,
+     "increase_extra_credit_loss": -21524.76,
+     "increase_extra_slr_capital": -2415.52,
+     "reactivation_net": -9783.15
     },
-    "total": 350132.92,
-    "dormant_rightsizing": 69266.53,
-    "total_with_dormant_rightsizing": 419399.45
+    "total": 296397.9,
+    "dormant_rightsizing": 67691.79,
+    "total_with_dormant_rightsizing": 364089.68
    },
    "base": {
     "components": {
-     "decrease_credit_loss_avoided": 154284.14,
-     "decrease_liquidity_avoided": 115429.6,
-     "decrease_slr_capital_freed": 24086.93,
-     "increase_interest": 472800.71,
-     "increase_funding_cost": -102750.01,
-     "increase_extra_credit_loss": -78537.06,
-     "increase_extra_slr_capital": -2514.5,
-     "reactivation_net": 66299.1
+     "decrease_credit_loss_avoided": 146445.27,
+     "decrease_liquidity_avoided": 110225.72,
+     "decrease_slr_capital_freed": 22968.96,
+     "increase_interest": 354682.19,
+     "increase_funding_cost": -79927.51,
+     "increase_extra_credit_loss": -56502.49,
+     "increase_extra_slr_capital": -1962.61,
+     "reactivation_net": 64477.7
     },
-    "total": 649098.92,
-    "dormant_rightsizing": 143198.43,
-    "total_with_dormant_rightsizing": 792297.35
+    "total": 560407.23,
+    "dormant_rightsizing": 139942.89,
+    "total_with_dormant_rightsizing": 700350.12
    },
    "high": {
     "components": {
-     "decrease_credit_loss_avoided": 347139.33,
-     "decrease_liquidity_avoided": 129858.3,
-     "decrease_slr_capital_freed": 27097.8,
-     "increase_interest": 675429.59,
-     "increase_funding_cost": -146785.73,
-     "increase_extra_credit_loss": -224391.6,
-     "increase_extra_slr_capital": -1934.23,
-     "reactivation_net": 160945.17
+     "decrease_credit_loss_avoided": 329501.85,
+     "decrease_liquidity_avoided": 124003.94,
+     "decrease_slr_capital_freed": 25840.08,
+     "increase_interest": 506688.84,
+     "increase_funding_cost": -114182.16,
+     "increase_extra_credit_loss": -161435.68,
+     "increase_extra_slr_capital": -1509.7,
+     "reactivation_net": 156488.5
     },
-    "total": 967358.62,
-    "dormant_rightsizing": 231364.49,
-    "total_with_dormant_rightsizing": 1198723.11
+    "total": 865395.67,
+    "dormant_rightsizing": 226104.53,
+    "total_with_dormant_rightsizing": 1091500.2
    }
   },
   "L3": {
    "low": {
     "components": {
-     "extra_interest": 10957.4,
-     "card_profit_lost": -10740.75,
-     "notice_cost": -1652.0
+     "extra_interest": 8478.44,
+     "card_profit_lost": -7685.42,
+     "notice_cost": -1344.0
     },
-    "total": -1435.34,
-    "steady_state": 24131.93,
-    "total_if_leavers_leave_bank": -59991.76,
-    "targeted": 826.0,
-    "flagged": 3502.0
+    "total": -550.98,
+    "steady_state": 19232.04,
+    "total_if_leavers_leave_bank": -48250.61,
+    "targeted": 672.0,
+    "flagged": 3274.0
    },
    "base": {
     "components": {
-     "extra_interest": 22237.08,
-     "card_profit_lost": -5728.4,
-     "notice_cost": -826.0
+     "extra_interest": 17206.24,
+     "card_profit_lost": -4098.89,
+     "notice_cost": -672.0
     },
-    "total": 15682.68,
-    "steady_state": 37919.77,
-    "total_if_leavers_leave_bank": -15547.41,
-    "targeted": 826.0,
-    "flagged": 3502.0
+    "total": 12435.35,
+    "steady_state": 29641.59,
+    "total_if_leavers_leave_bank": -13004.45,
+    "targeted": 672.0,
+    "flagged": 3274.0
    },
    "high": {
     "components": {
-     "extra_interest": 34290.22,
-     "card_profit_lost": -2864.2,
-     "notice_cost": -413.0
+     "extra_interest": 26532.52,
+     "card_profit_lost": -2049.44,
+     "notice_cost": -336.0
     },
-    "total": 31013.03,
-    "steady_state": 45708.84,
-    "total_if_leavers_leave_bank": 15397.98,
-    "targeted": 826.0,
-    "flagged": 3502.0
+    "total": 24147.08,
+    "steady_state": 35518.15,
+    "total_if_leavers_leave_bank": 11427.17,
+    "targeted": 672.0,
+    "flagged": 3274.0
    }
   },
   "L4": {
    "low": {
     "components": {
-     "calls_to_self_service": 21574.31,
-     "paper_to_electronic": 56832.91,
-     "outreach_cost_year1": -56405.0
+     "calls_to_self_service": 17928.4,
+     "paper_to_electronic": 47050.61,
+     "outreach_cost_year1": -43676.0
     },
-    "total": 22002.22,
-    "from_year2": 78407.22,
-    "annual_avoidable_calls": 62209.67,
-    "annual_paper_statements": 323006.0
+    "total": 21303.02,
+    "from_year2": 64979.02,
+    "annual_avoidable_calls": 51696.67,
+    "annual_paper_statements": 267409.0
    },
    "base": {
     "components": {
-     "calls_to_self_service": 39975.93,
-     "paper_to_electronic": 100293.36,
-     "outreach_cost_year1": -28202.5
+     "calls_to_self_service": 33220.28,
+     "paper_to_electronic": 83030.49,
+     "outreach_cost_year1": -21838.0
     },
-    "total": 112066.79,
-    "from_year2": 140269.29,
-    "annual_avoidable_calls": 62209.67,
-    "annual_paper_statements": 323006.0
+    "total": 94412.77,
+    "from_year2": 116250.77,
+    "annual_avoidable_calls": 51696.67,
+    "annual_paper_statements": 267409.0
    },
    "high": {
     "components": {
-     "calls_to_self_service": 60281.17,
-     "paper_to_electronic": 148211.3,
-     "outreach_cost_year1": -14101.25
+     "calls_to_self_service": 50094.07,
+     "paper_to_electronic": 122700.62,
+     "outreach_cost_year1": -10919.0
     },
-    "total": 194391.22,
-    "from_year2": 208492.47,
-    "annual_avoidable_calls": 62209.67,
-    "annual_paper_statements": 323006.0
+    "total": 161875.69,
+    "from_year2": 172794.69,
+    "annual_avoidable_calls": 51696.67,
+    "annual_paper_statements": 267409.0
    }
   },
   "L5": {
    "low": {
     "components": {
-     "value_kept": 64123.21,
-     "outreach_cost": -116625.0,
-     "offer_cost": -174937.5
+     "value_kept": 55872.26,
+     "outreach_cost": -101850.0,
+     "offer_cost": -152775.0
     },
-    "net_conditional": -227439.29,
-    "breakeven_keep_rate": 0.45,
-    "value_at_risk": 9160458.54,
-    "customers": 7775.0
+    "net_conditional": -198752.74,
+    "breakeven_keep_rate": 0.46,
+    "value_at_risk": 7981752.01,
+    "customers": 6790.0
    },
    "base": {
     "components": {
-     "value_kept": 183209.17,
-     "outreach_cost": -77750.0,
-     "offer_cost": -97187.5
+     "value_kept": 159635.04,
+     "outreach_cost": -67900.0,
+     "offer_cost": -84875.0
     },
-    "net_conditional": 8271.67,
+    "net_conditional": 6860.04,
     "breakeven_keep_rate": 0.19,
-    "value_at_risk": 9160458.54,
-    "customers": 7775.0
+    "value_at_risk": 7981752.01,
+    "customers": 6790.0
    },
    "high": {
     "components": {
-     "value_kept": 329776.51,
-     "outreach_cost": -38875.0,
-     "offer_cost": -38875.0
+     "value_kept": 287343.07,
+     "outreach_cost": -33950.0,
+     "offer_cost": -33950.0
     },
-    "net_conditional": 252026.51,
+    "net_conditional": 219443.07,
     "breakeven_keep_rate": 0.07,
-    "value_at_risk": 9160458.54,
-    "customers": 7775.0
+    "value_at_risk": 7981752.01,
+    "customers": 6790.0
    }
   },
   "L6": {
@@ -236,191 +236,191 @@
   "L1": {
    "low": {
     "components": {
-     "fee_revenue": 18525.0,
-     "downgrade_reward_saving": 22484.1,
-     "closure_card_profit_lost": -9562.39,
-     "group1_programme_saving": 4605.27
+     "fee_revenue": 17385.0,
+     "downgrade_reward_saving": 20876.67,
+     "closure_card_profit_lost": -8687.54,
+     "group1_programme_saving": 4483.1
     },
-    "total": 36051.97,
-    "total_if_closers_leave_bank": -21565.2,
-    "offered_fee": 390.0
+    "total": 34057.23,
+    "total_if_closers_leave_bank": -20799.58,
+    "offered_fee": 366.0
    },
    "base": {
     "components": {
-     "fee_revenue": 24082.5,
-     "downgrade_reward_saving": 23420.93,
-     "closure_card_profit_lost": -4781.2,
-     "group1_programme_saving": 9210.54
+     "fee_revenue": 22600.5,
+     "downgrade_reward_saving": 21746.53,
+     "closure_card_profit_lost": -4343.77,
+     "group1_programme_saving": 8966.2
     },
-    "total": 51932.78,
-    "total_if_closers_leave_bank": 23124.19,
-    "offered_fee": 390.0
+    "total": 48969.46,
+    "total_if_closers_leave_bank": 21541.05,
+    "offered_fee": 366.0
    },
    "high": {
     "components": {
-     "fee_revenue": 29640.0,
-     "downgrade_reward_saving": 16863.07,
-     "closure_card_profit_lost": -2390.6,
-     "group1_programme_saving": 13815.81
+     "fee_revenue": 27816.0,
+     "downgrade_reward_saving": 15657.5,
+     "closure_card_profit_lost": -2171.89,
+     "group1_programme_saving": 13449.3
     },
-    "total": 57928.29,
-    "total_if_closers_leave_bank": 43523.99,
-    "offered_fee": 390.0
+    "total": 54750.91,
+    "total_if_closers_leave_bank": 41036.71,
+    "offered_fee": 366.0
    }
   },
   "L2": {
    "low": {
     "components": {
-     "decrease_credit_loss_avoided": 4258.1,
-     "decrease_liquidity_avoided": 5260.71,
+     "decrease_credit_loss_avoided": 4047.09,
+     "decrease_liquidity_avoided": 5057.29,
      "decrease_slr_capital_freed": 0.0,
-     "increase_interest": 14070.91,
-     "increase_funding_cost": -2964.97,
-     "increase_extra_credit_loss": -1575.99,
+     "increase_interest": 10084.93,
+     "increase_funding_cost": -2186.39,
+     "increase_extra_credit_loss": -1100.12,
      "increase_extra_slr_capital": -0.0,
-     "reactivation_net": -376.22
+     "reactivation_net": -354.03
     },
-    "total": 18672.53,
-    "dormant_rightsizing": 2831.75,
-    "total_with_dormant_rightsizing": 21504.28
+    "total": 15548.76,
+    "dormant_rightsizing": 2769.71,
+    "total_with_dormant_rightsizing": 18318.47
    },
    "base": {
     "components": {
-     "decrease_credit_loss_avoided": 8516.2,
-     "decrease_liquidity_avoided": 7014.28,
+     "decrease_credit_loss_avoided": 8094.18,
+     "decrease_liquidity_avoided": 6743.05,
      "decrease_slr_capital_freed": 0.0,
-     "increase_interest": 24624.09,
-     "increase_funding_cost": -5188.7,
-     "increase_extra_credit_loss": -4136.98,
+     "increase_interest": 17648.62,
+     "increase_funding_cost": -3826.19,
+     "increase_extra_credit_loss": -2887.81,
      "increase_extra_slr_capital": -0.0,
-     "reactivation_net": 3467.57
+     "reactivation_net": 3387.93
     },
-    "total": 34296.45,
-    "dormant_rightsizing": 5854.22,
-    "total_with_dormant_rightsizing": 40150.67
+    "total": 29159.78,
+    "dormant_rightsizing": 5725.98,
+    "total_with_dormant_rightsizing": 34885.76
    },
    "high": {
     "components": {
-     "decrease_credit_loss_avoided": 19161.45,
-     "decrease_liquidity_avoided": 7891.06,
+     "decrease_credit_loss_avoided": 18211.9,
+     "decrease_liquidity_avoided": 7585.93,
      "decrease_slr_capital_freed": 0.0,
-     "increase_interest": 35177.27,
-     "increase_funding_cost": -7412.43,
-     "increase_extra_credit_loss": -11819.95,
+     "increase_interest": 25212.32,
+     "increase_funding_cost": -5465.98,
+     "increase_extra_credit_loss": -8250.9,
      "increase_extra_slr_capital": -0.0,
-     "reactivation_net": 8240.95
+     "reactivation_net": 8035.89
     },
-    "total": 51238.35,
-    "dormant_rightsizing": 9458.62,
-    "total_with_dormant_rightsizing": 60696.97
+    "total": 45329.16,
+    "dormant_rightsizing": 9251.42,
+    "total_with_dormant_rightsizing": 54580.57
    }
   },
   "L3": {
    "low": {
     "components": {
-     "extra_interest": 570.59,
-     "card_profit_lost": -230.96,
-     "notice_cost": -80.0
+     "extra_interest": 404.71,
+     "card_profit_lost": -50.1,
+     "notice_cost": -68.0
     },
-    "total": 259.63,
-    "steady_state": 1591.01,
-    "total_if_leavers_leave_bank": -2562.1,
-    "targeted": 40.0,
-    "flagged": 173.0
+    "total": 286.61,
+    "steady_state": 1230.95,
+    "total_if_leavers_leave_bank": -2324.02,
+    "targeted": 34.0,
+    "flagged": 162.0
    },
    "base": {
     "components": {
-     "extra_interest": 1157.97,
-     "card_profit_lost": -123.18,
-     "notice_cost": -40.0
+     "extra_interest": 821.33,
+     "card_profit_lost": -26.72,
+     "notice_cost": -34.0
     },
-    "total": 994.79,
-    "steady_state": 2152.76,
-    "total_if_leavers_leave_bank": -510.14,
-    "targeted": 40.0,
-    "flagged": 173.0
+    "total": 760.61,
+    "steady_state": 1581.94,
+    "total_if_leavers_leave_bank": -631.72,
+    "targeted": 34.0,
+    "flagged": 162.0
    },
    "high": {
     "components": {
-     "extra_interest": 1785.62,
-     "card_profit_lost": -61.59,
-     "notice_cost": -20.0
+     "extra_interest": 1266.52,
+     "card_profit_lost": -13.36,
+     "notice_cost": -17.0
     },
-    "total": 1704.03,
-    "steady_state": 2469.3,
-    "total_if_leavers_leave_bank": 951.57,
-    "targeted": 40.0,
-    "flagged": 173.0
+    "total": 1236.16,
+    "steady_state": 1778.95,
+    "total_if_leavers_leave_bank": 539.99,
+    "targeted": 34.0,
+    "flagged": 162.0
    }
   },
   "L4": {
    "low": {
     "components": {
-     "calls_to_self_service": 1083.06,
-     "paper_to_electronic": 2827.4,
-     "outreach_cost_year1": -2735.0
+     "calls_to_self_service": 895.67,
+     "paper_to_electronic": 2351.81,
+     "outreach_cost_year1": -2120.0
     },
-    "total": 1175.46,
-    "from_year2": 3910.46,
-    "annual_avoidable_calls": 3123.0,
-    "annual_paper_statements": 16069.33
+    "total": 1127.48,
+    "from_year2": 3247.48,
+    "annual_avoidable_calls": 2582.67,
+    "annual_paper_statements": 13366.33
    },
    "base": {
     "components": {
-     "calls_to_self_service": 2006.84,
-     "paper_to_electronic": 4989.53,
-     "outreach_cost_year1": -1367.5
+     "calls_to_self_service": 1659.62,
+     "paper_to_electronic": 4150.25,
+     "outreach_cost_year1": -1060.0
     },
-    "total": 5628.87,
-    "from_year2": 6996.37,
-    "annual_avoidable_calls": 3123.0,
-    "annual_paper_statements": 16069.33
+    "total": 4749.87,
+    "from_year2": 5809.87,
+    "annual_avoidable_calls": 2582.67,
+    "annual_paper_statements": 13366.33
    },
    "high": {
     "components": {
-     "calls_to_self_service": 3026.19,
-     "paper_to_electronic": 7373.41,
-     "outreach_cost_year1": -683.75
+     "calls_to_self_service": 2502.6,
+     "paper_to_electronic": 6133.14,
+     "outreach_cost_year1": -530.0
     },
-    "total": 9715.85,
-    "from_year2": 10399.6,
-    "annual_avoidable_calls": 3123.0,
-    "annual_paper_statements": 16069.33
+    "total": 8105.75,
+    "from_year2": 8635.75,
+    "annual_avoidable_calls": 2582.67,
+    "annual_paper_statements": 13366.33
    }
   },
   "L5": {
    "low": {
     "components": {
-     "value_kept": 2745.04,
-     "outreach_cost": -5430.0,
-     "offer_cost": -8145.0
+     "value_kept": 2370.93,
+     "outreach_cost": -4725.0,
+     "offer_cost": -7087.5
     },
-    "net_conditional": -10829.96,
-    "breakeven_keep_rate": 0.49,
-    "value_at_risk": 392148.33,
-    "customers": 362.0
+    "net_conditional": -9441.57,
+    "breakeven_keep_rate": 0.5,
+    "value_at_risk": 338704.75,
+    "customers": 315.0
    },
    "base": {
     "components": {
-     "value_kept": 7842.97,
-     "outreach_cost": -3620.0,
-     "offer_cost": -4525.0
+     "value_kept": 6774.1,
+     "outreach_cost": -3150.0,
+     "offer_cost": -3937.5
     },
-    "net_conditional": -302.03,
+    "net_conditional": -313.4,
     "breakeven_keep_rate": 0.21,
-    "value_at_risk": 392148.33,
-    "customers": 362.0
+    "value_at_risk": 338704.75,
+    "customers": 315.0
    },
    "high": {
     "components": {
-     "value_kept": 14117.34,
-     "outreach_cost": -1810.0,
-     "offer_cost": -1810.0
+     "value_kept": 12193.37,
+     "outreach_cost": -1575.0,
+     "offer_cost": -1575.0
     },
-    "net_conditional": 10497.34,
+    "net_conditional": 9043.37,
     "breakeven_keep_rate": 0.08,
-    "value_at_risk": 392148.33,
-    "customers": 362.0
+    "value_at_risk": 338704.75,
+    "customers": 315.0
    }
   },
   "L6": {
@@ -471,6 +471,7 @@
   "fixture_5k_demo": "generator/out/demo, full pipeline, default leverage regime",
   "fixture_100k_bundle": "bundle_100k_v2.zip, schema v2, case_a_slr_category_iii",
   "L2_hold_group": "L2 blocks recomputed by the reference implementation after the HOLD_LIMIT_RISK_REVIEW group (Dec 2026); 100k from demo_portfolio_100k_bundle.zip",
-  "collections_group": "all lever blocks recomputed by the reference implementation after the collections-and-recovery group (Dec 2026); 100k from demo_portfolio_100k_bundle.zip"
+  "collections_group": "all lever blocks recomputed by the reference implementation after the collections-and-recovery group (Dec 2026); 100k from demo_portfolio_100k_bundle.zip",
+  "closed_cards_group": "all lever blocks recomputed by the reference implementation after the closed-card group (Dec 2026); 100k from bundle_100k_closed.zip"
  }
 }
