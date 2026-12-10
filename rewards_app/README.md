@@ -50,19 +50,18 @@ Save the prepared `.parquet` the page offers. Uploading it later skips the
 rebuild. A browser refresh starts a new session on the bundled sample.
 
 The header links the first five pages below; the others open from the strip and from
-*Strategies and assumptions*.
+*Strategies and assumptions*, which also holds the strategy guide and regulation.
 
 | Page | What it shows |
 |---|---|
 | Overview (landing) | Figure cards (today, measured; with the reward strategies, expected, for the scenario chosen), key takeaways, and charts: who the unprofitable accounts are, where the loss sits, the revenue-to-cost waterfall, the improvement by segment, reward cost % of revenue by segment, and the stress test |
 | Scenario dashboard | The scenario comparison table (Baseline, Conservative, Base, Aggressive), results by segment for one scenario, and a stress test at 1.5x / 2x customer response |
 | Segments | Screen funnel, segment mix and loss, segment profiles and charts, the rules, and why accounts end up Unassigned |
-| Strategies and assumptions | First, "Who we change and how": the six groups in plain sentences (who they are, why they lose money, what changes, what happens), always the Base plan, figures from the loaded portfolio (`rewards_app/lib/group_story.py`). Links to the strategy guide, data and downloads pages. The model's settings are not edited in the app: they live in `engine/rewards/config/reward_model_assumptions.json`, and Downloads offers the ones in use |
+| Strategies and assumptions | First, "Who we change and how": the six groups in plain sentences (who they are, why they lose money, what changes, what happens), always the Base plan, figures from the loaded portfolio (`rewards_app/lib/group_story.py`). Under it, the strategy guide and regulation: the nine strategies (what each is, an example, compliance, when it pays, and which groups it is used for in the Base plan with its value); when each starts earning and reaches full value, its year-1 share, and its annual and year-1 value for a scenario (table, timeline, annual vs year-1 chart); what drives the timing; actions by segment; how the model works; US guardrails. Links to the data and downloads pages. The model's settings are not edited in the app: they live in `engine/rewards/config/reward_model_assumptions.json`, and Downloads offers the ones in use |
 | Customer drill-down | Worklist (filters, CSV). For one account: the screen and every segment rule, baseline and post-change P&L, leave probability and spend change, recommended actions |
 | Analyse a new portfolio | Upload a zipped portfolio or a prepared .parquet; instant check of the zip's contents; step-by-step run; headline results; save the prepared file; back to the bundled sample. Tables 25-27 are computed if missing and the zip has a build manifest |
 | Data and calibration | Where each figure comes from, reconciliation to the engine, limitations |
 | Downloads | Account results, segment summary, and the assumptions in use |
-| Strategy guide and regulation | What each strategy is and when it pays; when each starts earning and reaches full value, its year-1 share, and its annual and year-1 value for a scenario (table, timeline, annual vs year-1 chart); what drives the timing; actions by segment; how the model works; US guardrails |
 
 **What's measured and what's assumed.**
 - **Measured:** each account's trailing-12-month P&L from the engine's card
@@ -74,9 +73,9 @@ The header links the first five pages below; the others open from the strip and 
   sha256.
 - **Timing (estimated, not from the workbook):** when each strategy starts
   earning, when it reaches full value, and the share of its annual value
-  earned in year 1 (`lever_timing` in the same file, editable). Scenario
+  earned in year 1 (`lever_timing` in the same file). Scenario
   figures are full annual values; the Year 1 figures on the Overview,
-  Scenario dashboard and Strategy guide split each scenario's change across
+  Scenario dashboard and Strategies and assumptions split each scenario's change across
   the nine strategies (Shapley values, which add up exactly to the total) and
   apply each one's year-1 share.
 - Every post-change figure is an expected value. Pilot before acting.

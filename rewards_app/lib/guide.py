@@ -1,6 +1,6 @@
 """Recommended actions and regulation, summarised from the Reward
 Profitability Scenario Model v2 (Segment Definitions, Lever Guide). One source
-for the drill-down and the Strategy guide page. On screen the workbook's
+for the drill-down and the Strategies and assumptions page. On screen the workbook's
 "levers" are called strategies."""
 
 SEGMENT_ACTIONS = {

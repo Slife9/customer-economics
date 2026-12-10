@@ -29,7 +29,6 @@ PAGES = [("05_Overview.py", "Overview", "overview"),
          ("40_Customers.py", "Customer drill-down", "customers"),
          ("30_Assumptions.py", "Strategies and assumptions", "assumptions"),
          ("00_Load.py", "Analyse a new portfolio", "upload"),
-         ("50_Lever_Guide.py", "Strategy guide and regulation", "guide"),
          ("60_Data.py", "Data and calibration", "data"),
          ("70_Downloads.py", "Downloads", "downloads")]
 S.PAGES.update({u: st.Page(P / f, title=title, url_path=u, default=u == "overview") for f, title, u in PAGES})
