@@ -12,7 +12,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from unused_lines_app.lib import state as S, theme as T, guide as G, results as R, group_story as GS  # noqa: E402
-from engine.unused_lines import levers as L, strategies as ST, treatment as TR  # noqa: E402
+from engine.unused_lines import levers as L, treatment as TR  # noqa: E402
 
 S.header("The four strategies", "What each strategy does, who it reaches, what it is worth, and how it rolls out.")
 cfg = S.cfg()
@@ -34,12 +34,7 @@ T.html(GS.table_html(GS.rows(f, cfg, st_)))
 CHART_NAME = {"use_it_or_lose_it": "Dormant cards"}
 LANE = {"right_size": "1. Right-size unused limits", "re_engage": "2. Re-engage low-use customers",
         "use_it_or_lose_it": "3. “Use it or lose it”", "stop_auto_increases": "4. Stop automatic increases"}
-STEP_TEXT = {"Act (if approved)": "Act, if approved", "Don't reissue at expiry (if approved)": "Don’t reissue"}
-
-
-def main_status(key: str) -> str:
-    s = tb.loc[tb["strategy"] == key, "status"]
-    return "awaiting_decision" if (s == "awaiting_decision").any() else s.iloc[0]
+STEP_TEXT = {"Act (if approved)": "Act", "Don't reissue at expiry (if approved)": "Don’t reissue"}
 
 
 # ---------------------------------------------------- what they are worth
@@ -49,7 +44,8 @@ stv = S.stress("base")
 g = stv.attrs["go_no_go"]
 T.section("What the strategies are worth")
 
-# one chart: stand-alone value per strategy, coloured by status
+# one chart: stand-alone value per strategy (no approval-status labels or
+# status colours, at the user's request: navy gains, burnt losses)
 bars = []
 for key in order:
     part = tb[tb["strategy"] == key]
@@ -68,20 +64,20 @@ zero = 1 + neg / span * 86
 rows = []
 for label, status, v in bars:
     w = abs(v) / span * 86
-    colour = T.BURNT if v < 0 else T.STATUS_BAR[status]
+    colour = T.BURNT if v < 0 else T.NAVY
     left = zero - w if v < 0 else zero
     txt_left = f"calc({zero:.2f}% + 8px)" if v < 0 else f"calc({zero + w:.2f}% + 8px)"
-    rows.append(f'<div class="lab">{escape(label)}<br>{T.status_pill(status, ST.STATUS_LABELS[status])}</div>'
+    rows.append(f'<div class="lab">{escape(label)}</div>'
                 f'<div class="plot"><div class="axis" style="left:{zero:.2f}%"></div>'
                 f'<div class="bar" style="left:{left:.2f}%;width:{w:.2f}%;background:{colour}"></div>'
                 f'<div class="txt{" pi-neg" if v < 0 else ""}" style="left:{txt_left}">{R.signed_short(v)}</div></div>')
 T.html(f'<div class="pi-box">{T.card_head("What each strategy is worth a year, on its own", "diagnostic", "Base case")}'
        f'<div class="pi-signed">{"".join(rows)}</div><div class="pi-note" style="margin-top:22px">Values are for each '
-       "strategy on its own. Strategies 1 and 2 (with the Invite) together give the approved "
-       f"{R.short(ap['headline_value'])}: some customers receive more than one action, so the parts do not add up "
-       "exactly. Negative bars are approved but lose money at today’s offer costs, so they are tested only.</div></div>")
+       "strategy on its own. Strategies 1 and 2 (with the Invite) together give "
+       f"{R.short(ap['headline_value'])} a year: some customers receive more than one action, so the parts do not add "
+       "up exactly. Negative bars lose money at today’s offer costs, so they are tested only.</div></div>")
 
-# the approved actions in detail
+# the base plan (Strategies 1 and 2 and the Invite) in detail
 detail = T.table_html([("Measure", "l"), ("Value", "l")], [
     ["Annual value", f"{R.short(ap['headline_value'])}: {R.short(ap['drawdown_reduction'])} less expected drawdown "
                      f"loss, {R.short(ap['card_profit_change'])} card profit"],
@@ -94,14 +90,14 @@ detail = T.table_html([("Measure", "l"), ("Value", "l")], [
 ], first="plain", widths=["354px", "auto"], wrap=True)
 lower_risk = ap["drawdown_reduction"] >= ap["headline_value"] > 0
 callout = (f'<div class="pi-list" style="background:{T.TINT};height:auto"><p><b>'
-           f'{"Most of the value is lower risk." if lower_risk else "Where the value comes from."}</b> The approved '
+           f'{"Most of the value is lower risk." if lower_risk else "Where the value comes from."}</b> The base plan’s '
            f'{R.short(ap["headline_value"])} is {R.short(ap["drawdown_reduction"])} less expected drawdown loss and '
            f'{R.short(ap["card_profit_change"])} of card profit {"lost" if ap["card_profit_change"] < 0 else "gained"} '
            "to campaign costs and customers spending less or leaving. "
            + ("On card profit alone it is slightly negative. " if ap["card_profit_change"] < 0 else "")
            + "Capital freed is a one-time amount and is never added to the annual value.</p></div>")
 T.html(f'<div style="display:grid;grid-template-columns:minmax(0,776fr) minmax(0,563fr);gap:21px;align-items:start">'
-       f'<div><div class="pi-card-title" style="margin-bottom:14px">The approved actions in more detail</div>{detail}'
+       f'<div><div class="pi-card-title" style="margin-bottom:14px">The base plan in more detail</div>{detail}'
        f'</div><div style="padding-top:0">{callout}</div></div>')
 
 # ---------------------------------------------------- implementation
@@ -118,11 +114,9 @@ M = im["months_total"]
 INK_ON = {T.NAVY: "#ffffff", T.BLUE: "#ffffff", T.GREY: "#ffffff", T.INK: "#ffffff", T.ORANGE: T.INK, T.PEACH: T.INK}
 lanes = [("Prepare (all strategies)", [(ph["Prepare"]["start"], ph["Prepare"]["end"], "Prepare", T.GREY)])]
 for key in order:
-    status = main_status(key)
     segs = []
     for step in im["by_strategy"][key]:
-        colour = ("dash" if status == "approved_test_only" else
-                  T.PEACH if "if approved" in step["step"] else T.STATUS_BAR[status])
+        colour = T.NAVY  # one colour: no approval-status colours (user's request)
         segs.append((step["start"], step["end"], STEP_TEXT.get(step["step"], step["step"]), colour))
     lanes.append((LANE.get(key, f"{defs[key]['number']}. {defs[key]['name']}"), segs))
 lanes.append(("Decide and scale", [(im["decision_month"], im["decision_month"], "Decide", T.INK)]))
@@ -134,13 +128,12 @@ for r, (lane, segs) in enumerate(lanes, start=2):
         style = "" if colour == "dash" else f"background:{colour};color:{INK_ON[colour]}"
         cells.append(f'<div class="seg{" dash" if colour == "dash" else ""}" style="grid-row:{r};'
                      f'grid-column:{a + 1} / {b + 2};{style}">{escape(text)}</div>')
-T.html(f'<div class="pi-box">{T.card_head("Implementation timeline", "recommendation", f"{M} months from approval")}'
+T.html(f'<div class="pi-box">{T.card_head("Implementation timeline", "recommendation", f"{M} months from the start")}'
        f'<div class="pi-tl" style="--m:{M}">{"".join(cells)}</div>'
-       + T.legend_row([("Approved", T.NAVY), ("Approved: test only", "outline"), ("Awaiting decision", T.ORANGE),
-                       ("Proposed", T.BLUE), ("Preparation", T.GREY)])
+       + T.legend_row([("Strategy actions", T.NAVY), ("Preparation", T.GREY), ("Decision", T.INK)])
        + '<div class="pi-note" style="margin-top:14px">Strategy 2 is tested, not scaled, because it loses money at '
          "today’s offer costs. Strategy 3’s actions start only after the dormant-card decision and the 90-day warning. "
-         "Timing is indicative, from approval.</div></div>")
+         "Timing is indicative, from the start.</div></div>")
 T.html('<div style="display:grid;grid-template-columns:1fr 1fr;gap:21px">'
        + T.list_box("Before the pilot (prepare)", [escape(p) for p in G.PREPARE])
        + T.list_box("Pilot design and success criteria", [escape(p.format(holdout=hold)) for p in G.PILOT], "peach")
@@ -150,7 +143,7 @@ T.html('<div style="display:grid;grid-template-columns:1fr 1fr;gap:21px">'
 rows_ = R.strategy_rows(st_)
 with st.expander("Each strategy: value, components, customers"):
     st.dataframe(pd.DataFrame({
-        "Strategy": rows_["number"].astype(str) + ". " + rows_["name"], "Status": rows_["status"],
+        "Strategy": rows_["number"].astype(str) + ". " + rows_["name"],
         "Annual value (on its own)": rows_["value"].map(S.signed), "Made up of": rows_["components"],
         "Customers affected": rows_["customers"].map(lambda v: f"{v:,}"),
         "Expected to leave": rows_["leaving"].map(lambda v: f"{v:,.0f}"),

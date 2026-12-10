@@ -55,7 +55,7 @@ def rows(f: pd.DataFrame, cfg: dict, st_: dict) -> list[dict]:
                     "do": do, "happens": happens, "tip": tip, "cards": float(x["cards"]), "cost": float(x["total"])})
     ap = st_["approved_combined"]
     happens = (f"Base plan {R.signed_short(ap['headline_value'])} a year; "
-               f"{R.signed_short(st_['awaiting_decision'])} awaiting decision; "
+               f"{R.signed_short(st_['awaiting_decision'])} more if you decide on the unused cards; "
                f"{R.signed_short(st_['proposed'])} from stopping automatic increases; "
                f"{R.short(ap['capital_released'])} of capital freed (one-time); "
                f"about {ap['accounts_leaving']:,.0f} cards may close.")
@@ -132,7 +132,7 @@ def _copy(key, x, cfg, st_, tb, pb, f) -> tuple[str, str, str, str]:
         happens = (f"Up to {R.signed_short(total)} a year: "
                    + ", ".join(f"{label} {R.short(s['headline_value'])}" for s, label in parts) + ".")
         if any(s["status"] == "awaiting_decision" for s, _ in parts):
-            happens += " Awaiting your decision, so it's not yet counted in the base plan."
+            happens += " This needs your decision, so it's not yet counted in the base plan."
         inv = step(tb, "use_it_or_lose_it", "invite")
         if inv is not None and inv["headline_value"] < 0:
             happens += f" The invite itself costs {R.short(-inv['headline_value'])} a year and is in the base plan."
