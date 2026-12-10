@@ -28,6 +28,10 @@ GRID = "#e9edf3"
 TINT = "#eef2f8"
 PAGE = "#fbfbfc"
 NAV_TEXT = "#c9d5ea"
+# A loss figure (the user's choice, not from the mock-up): light red card, red value.
+LOSS_RED = "#d64545"
+LOSS_RED_LINE = "#ef8a8a"
+LOSS_RED_TINT = "#fdf1f1"
 # Clickable text (customer IDs, routed strategies): underlined, orange on hover.
 LINK = "#2c5c9c"
 BAND_GRADIENT = ["#a9c3e6", "#8fb0dc", "#7299cf", "#487ec6", "#33609f", "#1c3c7e", "#132a5a"]
@@ -230,6 +234,8 @@ header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSideb
 .pi-kpi {{ background: #fff; border: 1px solid {LINE}; border-top: 3px solid {NAVY}; border-radius: 6px;
   padding: 17px 19px 16px; }}
 .pi-kpi.orange {{ border-top-color: {ORANGE}; }}
+.pi-kpi.red {{ border-top-color: {LOSS_RED_LINE}; background: {LOSS_RED_TINT}; }}
+.pi-kpi.red .v {{ color: {LOSS_RED}; }}
 .pi-kpi .l {{ font-size: 13px; font-weight: 700; color: {MUTED}; }}
 .pi-kpi .v {{ font-size: 32px; font-weight: 700; color: {NAVY}; margin-top: 6px; line-height: 38px; }}
 .pi-kpi .n {{ font-size: 12px; color: {MUTED}; margin-top: 7px; line-height: 17px; }}
@@ -367,9 +373,9 @@ def heading(title: str, subtitle: str, legend: str = "inline") -> None:
 
 
 def kpi_html(items: list[tuple[str, str, str | None, str]]) -> str:
-    """KPI cards: (label, value, note or None, "navy" | "orange")."""
+    """KPI cards: (label, value, note or None, "navy" | "orange" | "red"); "red" marks a loss."""
     cells = "".join(
-        f'<div class="pi-kpi {"orange" if accent == "orange" else ""}"><div class="l">{escape(l)}</div>'
+        f'<div class="pi-kpi {accent if accent in ("orange", "red") else ""}"><div class="l">{escape(l)}</div>'
         f'<div class="v">{escape(v)}</div>{f"<div class=n>{escape(n)}</div>" if n else ""}</div>'
         for l, v, n, accent in items)
     return f'<div class="pi-kpis" style="grid-template-columns:repeat({len(items)},1fr)">{cells}</div>'

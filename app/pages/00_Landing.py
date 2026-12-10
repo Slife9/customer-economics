@@ -46,8 +46,8 @@ T.kpis([
      "navy"),
     ("Loss-making customers", f"{below_cost:,}", f"Below cost, {below_cost / max(ex['in_scope'], 1):.1%} of the "
      f"{ex['in_scope']:,} customers in strategy scope", "orange"),
-    ("Annual loss to route", T.short(total_loss, 2), "What the loss-making customers cost the bank a year, "
-     "excluding every customer not in a strategy", "orange"),
+    ("Annual loss to route", T.short(-total_loss, 2), "What the loss-making customers cost the bank a year, "
+     "excluding every customer not in a strategy", "red"),
 ])
 
 # 1b. Who is not in any strategy, each customer counted once
