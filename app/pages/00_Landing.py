@@ -18,7 +18,7 @@ result = T.require_result()
 cv = result["customer_view"]
 # Two bases, each named on the page (app/lib/exclusions.py):
 # - the whole portfolio, all customers including the protected ones: total
-#   customers, portfolio NEP, the book in dollars, the card economics chart;
+#   customers, portfolio NEP, the card economics chart;
 # - strategy scope, every customer less those not in any strategy (protected,
 #   charged off, 90+ days past due, card closed): loss-making customers, loss to
 #   route, value bands, card-only vs. full relationship, loss by strategy.
@@ -28,9 +28,6 @@ scope = cv.loc[~ex["out"]]
 # result["ledger"]["card"] is built before suppression, so it holds every
 # customer's cards: the whole portfolio, as the waterfall needs.
 led = result["ledger"]["card"][C.WATERFALL_COLUMNS]
-everyone = EX.all_customers(result, ["Masked Customer Number", "card_closed", "current_limit",
-                                     "latest_purchase_balance"])
-open_cards = everyone.loc[~everyone["card_closed"].fillna(False).astype(bool)]
 
 suppressed_n = ex["protected"]
 below_cost = ex["below_cost"]
@@ -73,13 +70,7 @@ T.html('<div class="pi-box" style="display:block">'
                       "Each customer counted once, in the first group that applies")
         + f'<div class="pi-xtable">{cells}</div></div>')
 
-# 2. The book in dollars
-T.html(f'<div class="pi-box">{T.pill("measured")}<span>The {len(open_cards):,} customers with an open card hold '
-        f'credit lines of <b>{T.short(open_cards["current_limit"].sum())}</b> and carry '
-        f'<b>{T.short(open_cards["latest_purchase_balance"].sum())}</b> in balances as of the latest cycle.'
-        '</span></div>')
-
-# 3. Card economics waterfall | customers by value band
+# 2. Card economics waterfall | customers by value band
 left, right = st.columns([780, 558], gap="small")
 with left, T.card("waterfall"):
     T.html(T.card_head("Card economics, trailing 12 months", "measured",
@@ -103,7 +94,7 @@ with right, T.card("bands"):
               "customer from the largest drain on profit to the most valuable. Detractors are the loss-making "
               "customers.</div>")
 
-# 4. Card-only loss vs. full relationship | below-cost loss by strategy
+# 3. Card-only loss vs. full relationship | below-cost loss by strategy
 left, right = st.columns([767, 767], gap="small")
 with left, T.card("relationship"):
     still = card_loss_n - covers_n
@@ -156,7 +147,7 @@ with right, T.card("levers"):
             + f'<div class="pi-bars" style="grid-template-columns:200px minmax(0,1fr) auto;margin-top:22px;row-gap:12px">'
               f'{rows}</div>{note}')
 
-# 5. Where to look next
+# 4. Where to look next
 findings = []
 actionable = strategy_routes[strategy_routes.index != "STRUCTURAL"]
 if len(actionable):
@@ -185,7 +176,7 @@ T.html(f'<div class="pi-section" style="border-bottom:1px solid {T.LINE};padding
 # Footnote: what "not in any strategy" means for the figures above.
 if ex["excluded"]:
     T.html(f'<div class="pi-note" style="margin-top:22px">Two bases are used on this page. The whole portfolio, all '
-            f"{ex['total']:,} customers: total customers, portfolio NEP, the credit lines and card economics. "
+            f"{ex['total']:,} customers: total customers, portfolio NEP and card economics. "
             f"Strategy scope, the {ex['in_scope']:,} customers left once the {ex['excluded']:,} not in any strategy "
             "are set aside: loss-making customers, the loss to route, value bands, card-only vs. full relationship "
             "and loss by strategy. The customers not in any strategy stay in the portfolio NEP "

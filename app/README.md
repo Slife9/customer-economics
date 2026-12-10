@@ -68,7 +68,7 @@ in `.streamlit/config.toml` (16 x SCALE). Change both together.
 
 **Header pages**
 - **Executive summary** (`pages/00_Landing.py`, mock-up page 1) — five KPI
-  cards, the book in dollars, the card economics waterfall, customers by value
+  cards, the card economics waterfall, customers by value
   band, card-only loss vs. full relationship, below-cost loss by strategy, and
   "Where to look next" built from this run's findings.
 - **Portfolio economics** (mock-up page 2) — the three measured rates, product
