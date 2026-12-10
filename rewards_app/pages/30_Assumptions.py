@@ -17,7 +17,6 @@ T.heading("Strategies and assumptions", "Who each group of unprofitable reward c
           "changes for it and what happens under the Base plan; then the nine reward strategies, when they pay off "
           "and the regulation that applies. Strategy terms are illustrative designs: adapt to your products, test "
           "against a holdout, and clear with Compliance before launch.", legend="none")
-T.links("more", [("Data and calibration", "data"), ("Downloads", "downloads")], S.PAGES)
 
 # Who we change and how: always the Base plan, whatever scenario is chosen elsewhere.
 S.require()
