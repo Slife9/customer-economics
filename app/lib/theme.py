@@ -233,12 +233,13 @@ header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSideb
 .pi-kpi .l {{ font-size: 13px; font-weight: 700; color: {MUTED}; }}
 .pi-kpi .v {{ font-size: 32px; font-weight: 700; color: {NAVY}; margin-top: 6px; line-height: 38px; }}
 .pi-kpi .n {{ font-size: 12px; color: {MUTED}; margin-top: 7px; line-height: 17px; }}
-.pi-kpi .b {{ display: flex; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 17px;
-  color: {MUTED}; padding: 4px 0; border-top: 1px solid {LINE}; }}
-.pi-kpi .n + .b, .pi-kpi .v + .b {{ margin-top: 8px; }}
-.pi-kpi .b b {{ color: {INK}; white-space: nowrap; }}
-.pi-kpi .b.sub {{ padding-left: 12px; border-top: none; padding-top: 0; }}
-.pi-kpi .b.sub b {{ font-weight: 400; color: {MUTED}; }}
+.pi-xtable {{ display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,2fr) 110px 90px;
+  font-size: 13px; color: {INK}; margin-top: 12px; }}
+.pi-xtable > div {{ padding: 7px 10px; border-bottom: 1px solid {LINE}; }}
+.pi-xtable .h {{ font-weight: 700; color: {NAVY}; background: {TINT}; }}
+.pi-xtable .r {{ text-align: right; }}
+.pi-xtable .m {{ color: {MUTED}; }}
+.pi-xtable .t {{ font-weight: 700; border-bottom: none; }}
 .pi-box {{ background: #fff; border: 1px solid {LINE}; border-radius: 6px; padding: 14px 19px;
   display: flex; align-items: center; gap: 16px; font-size: 15px; color: {INK}; }}
 .pi-box b {{ color: {NAVY}; }}
@@ -365,19 +366,12 @@ def heading(title: str, subtitle: str, legend: str = "inline") -> None:
     st.html(f'<div style="padding-top:4px"><div class="pi-title">{escape(title)}</div>{body}</div>')
 
 
-def kpi_html(items: list[tuple]) -> str:
-    """KPI cards: (label, value, note or None, "navy" | "orange"[, breakdown]),
-    where breakdown is an optional list of (label, value[, "sub"]) rows under
-    the note; "sub" indents a row under the one above."""
-    def rows(breakdown):
-        return "".join(f'<div class="b{" sub" if len(r) > 2 else ""}"><span>{escape(r[0])}</span>'
-                       f'<b>{escape(r[1])}</b></div>' for r in breakdown)
-
+def kpi_html(items: list[tuple[str, str, str | None, str]]) -> str:
+    """KPI cards: (label, value, note or None, "navy" | "orange")."""
     cells = "".join(
-        f'<div class="pi-kpi {"orange" if it[3] == "orange" else ""}"><div class="l">{escape(it[0])}</div>'
-        f'<div class="v">{escape(it[1])}</div>{f"<div class=n>{escape(it[2])}</div>" if it[2] else ""}'
-        f'{rows(it[4]) if len(it) > 4 else ""}</div>'
-        for it in items)
+        f'<div class="pi-kpi {"orange" if accent == "orange" else ""}"><div class="l">{escape(l)}</div>'
+        f'<div class="v">{escape(v)}</div>{f"<div class=n>{escape(n)}</div>" if n else ""}</div>'
+        for l, v, n, accent in items)
     return f'<div class="pi-kpis" style="grid-template-columns:repeat({len(items)},1fr)">{cells}</div>'
 
 

@@ -40,14 +40,8 @@ structural_n = int(strategy_routes.loc["STRUCTURAL", "customers"]) if "STRUCTURA
 # 1. KPI cards
 T.kpis([
     ("Total customers", f"{ex['total']:,}", "In the portfolio, all products", "navy"),
-    ("Not in any strategy", f"{ex['excluded']:,}", f"{ex['excluded'] / max(ex['total'], 1):.1%} of customers, "
-     "each counted once", "navy",
-     [("Protected", f"{ex['protected']:,}")]
-     + [(k, f"{v:,}", "sub") for k, v in ex["protected_by_reason"].items()]
-     + [("Charged off", f"{ex['charged_off']:,}"), ("90+ days past due", f"{ex['in_collections']:,}"),
-        ("Card closed", f"{ex['card_closed']:,}"),
-        ("Has deposit or loan", f"{ex['card_closed_other']:,}", "sub"),
-        ("No other product", f"{ex['card_closed'] - ex['card_closed_other']:,}", "sub")]),
+    ("Not in any strategy", f"{ex['excluded']:,}", f"{ex['excluded'] / max(ex['total'], 1):.1%} of customers; "
+     "groups in the table below", "navy"),
     ("Portfolio NEP, trailing 12 months", T.short(total_nep), "Card, deposit and loan relationships combined",
      "navy"),
     ("Loss-making customers", f"{below_cost:,}", f"Below cost, {below_cost / max(ex['in_scope'], 1):.1%} of the "
@@ -55,6 +49,26 @@ T.kpis([
     ("Annual loss to route", T.short(total_loss, 2), "What the loss-making customers cost the bank a year, "
      "excluding every customer not in a strategy", "orange"),
 ])
+
+# 1b. Who is not in any strategy, each customer counted once
+reasons = {"Hardship": "Protected: in hardship", "Accommodation plan": "Protected: on an accommodation plan",
+           "SCRA": "Protected: Servicemembers Civil Relief Act"}
+groups = ([(k, reasons[k], v) for k, v in ex["protected_by_reason"].items()]
+          + [("Charged off", "The loss is final; only recoveries remain", ex["charged_off"]),
+             ("90+ days past due", "With the collections team", ex["in_collections"]),
+             ("Card closed, has deposit or loan", "No open card; the deposit or loan continues",
+              ex["card_closed_other"]),
+             ("Card closed, no other product", "No open card", ex["card_closed"] - ex["card_closed_other"])])
+cells = "".join(f'<div class="h{" r" if i > 1 else ""}">{h}</div>'
+                for i, h in enumerate(["Group", "Why no strategy applies", "Customers", "Share"]))
+cells += "".join(f'<div>{g}</div><div class="m">{why}</div><div class="r">{n:,}</div>'
+                 f'<div class="r m">{n / max(ex["total"], 1):.1%}</div>' for g, why, n in groups)
+cells += (f'<div class="t">Total</div><div class="t"></div><div class="t r">{ex["excluded"]:,}</div>'
+          f'<div class="t r">{ex["excluded"] / max(ex["total"], 1):.1%}</div>')
+T.html('<div class="pi-box" style="display:block">'
+        + T.card_head("Customers not in any strategy", "measured",
+                      "Each customer counted once, in the first group that applies")
+        + f'<div class="pi-xtable">{cells}</div></div>')
 
 # 2. The book in dollars
 T.html(f'<div class="pi-box">{T.pill("measured")}<span>Managed card credit lines of '
