@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from rewards_app.lib import state as S, theme as T  # noqa: E402
+from rewards_app.lib import state as S, theme as T, group_story as G  # noqa: E402
 from engine.rewards.assumptions import LEVERS, LEVER_LABELS, SCENARIOS, SEGMENTS  # noqa: E402
 
 c = S.cfg()
@@ -14,6 +14,11 @@ T.heading("Strategies and assumptions", "The reward strategies each scenario app
           "respond, and the segment thresholds. Edits apply to this session only.", legend="none")
 T.links("more", [("Strategy guide and regulation", "guide"), ("Data and calibration", "data"),
                  ("Downloads", "downloads")], S.PAGES)
+
+# Who we change and how: always the Base plan, whatever scenario is chosen
+# elsewhere. Filled at the end of the page, after this run's edits below.
+S.require()
+story = st.container()
 T.html(f'<div class="pi-note">Defaults are the Reward Profitability Scenario Model v2\'s values (illustrative '
        f'industry averages, workbook sha256 {c["_source"]["workbook_sha256"][:12]}…). Download your edits below to '
        "keep them.</div>")
@@ -82,3 +87,11 @@ tdf = pd.DataFrame({"Value": pd.Series(th, dtype=float)})
 ted = st.data_editor(tdf, key="ed_thresholds", width="stretch")
 for k in th:
     th[k] = float(ted.loc[k, "Value"])
+
+with story:
+    t_story, _, sm_story = S.run("base")
+    meta = st.session_state["meta"]
+    dataset = "Reward stress book" if S.is_sample() else st.session_state["label"]
+    T.section("Who we change and how", f"Base plan. {dataset}, trailing 12 months to "
+              f"{T.month_label(meta['last'])}. Hover on a group for its exact figures.")
+    T.html(G.table_html(G.rows(t_story, sm_story, c["levers"]["base"], c["thresholds"])))

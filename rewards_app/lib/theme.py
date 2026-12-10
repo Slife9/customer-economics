@@ -211,6 +211,12 @@ header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSideb
 .pi-table td.cut {{ max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; }}
 .pi-table tr.total td {{ background: {TINT}; font-weight: 700; color: {NAVY}; }}
 .pi-table tr.total td.neg {{ color: {BURNT}; }}
+.pi-story {{ table-layout: fixed; font-size: 13px; }}
+.pi-story th {{ white-space: normal; background: #f5f8fd; }}
+.pi-story td {{ overflow-wrap: anywhere; }}
+.pi-story td .g {{ display: block; font-weight: 700; color: {NAVY}; cursor: help; }}
+.pi-badge {{ display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 10px; font-size: 11px;
+  font-weight: 700; line-height: 16px; }}
 
 /* funnel */
 .pi-funnel {{ display: grid; grid-template-columns: 310px minmax(0,1fr); row-gap: 10px; column-gap: 28px;

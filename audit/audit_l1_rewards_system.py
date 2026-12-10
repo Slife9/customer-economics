@@ -144,6 +144,20 @@ def portfolio_checks(label: str, root: Path, cfg: dict) -> pd.DataFrame:
         ok &= abs(M.year_one(v, cfg).values.sum() - (v.sum(axis=1) * share).sum()) < 1e-6
     record(f"{label}: per-lever values add up to each scenario's change by segment; unused levers get 0; "
            f"year 1 = value x year-1 share (3 scenarios)", ok and worst < 1e-4, f"largest difference ${worst:.8f}")
+
+    from rewards_app.lib import group_story as G
+    base = A.levers_for(cfg, "base")
+    sm = M.summary(t, M.apply(t, cfg, base))
+    story = G.rows(t, sm, base, cfg["thresholds"])
+    groups, total = story[:-1], story[-1]
+    adds = all(abs(sum(r[k] for r in groups) - total[k]) < 1e-6 and abs(total[k] - sm.loc["total", c]) < 1e-6
+               for k, c in [("cards", "accounts"), ("before", "baseline_fully_loaded_profit"),
+                            ("after", "post_fully_loaded_profit"), ("leaving", "accounts_lost")])
+    words = " ".join(r[k] for r in story for k in ("who", "why", "do", "happens")).lower()
+    banned = [w for w in ("interchange", " pp", "leq", "nep", "attrition", "lever", "scenario") if w in words]
+    record(f"{label}: 'Who we change and how' rows add up to the Base total; no jargon in the text",
+           adds and not banned, f"{total['cards']:,.0f} cards, {G.money(total['before'])} -> {total['after']:,.0f}"
+           + (f"; jargon: {banned}" if banned else ""))
     return t
 
 
