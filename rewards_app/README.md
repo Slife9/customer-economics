@@ -54,7 +54,7 @@ The header links the first five pages below; the others open from the strip and 
 
 | Page | What it shows |
 |---|---|
-| Overview (landing) | Figure cards (today, measured; with the reward strategies, expected, for the scenario chosen), key takeaways, and charts: profit today vs each scenario, profit gained vs accounts lost, who the unprofitable accounts are, where the loss sits, the revenue-to-cost waterfall, the improvement by segment, reward cost % of revenue by segment, and the stress test |
+| Overview (landing) | Figure cards (today, measured; with the reward strategies, expected, for the scenario chosen), key takeaways, and charts: who the unprofitable accounts are, where the loss sits, the revenue-to-cost waterfall, the improvement by segment, reward cost % of revenue by segment, and the stress test |
 | Scenario dashboard | The scenario comparison table (Baseline, Conservative, Base, Aggressive), results by segment for one scenario, and a stress test at 1.5x / 2x customer response |
 | Segments | Screen funnel, segment mix and loss, segment profiles and charts, the rules, and why accounts end up Unassigned |
 | Strategies and assumptions | The model's defaults: strategies by scenario and segment, customer response, timing, portfolio rates, thresholds. Editable for this session, with reset and download. Links to the strategy guide, data and downloads pages |

@@ -26,13 +26,6 @@ def reward_share(sm, when: str):
     return (sm[f"{when}_reward_cost"] + sm[f"{when}_signup_bonus"]) / sm[f"{when}_revenue"].where(sm[f"{when}_revenue"] != 0)
 
 
-def ratio_words(r: float) -> str:
-    """2.0 -> 'twice', 2.17 -> 'about twice', 3.4 -> '3.4 times'."""
-    if abs(r - 2) <= 0.25:
-        return "twice" if abs(r - 2) <= 0.05 else "about twice"
-    return f"{r:.1f} times"
-
-
 # The revenue and cost lines of the "Why they lose money" waterfall below. The
 # "Today" card's reward-only loss is read from the same columns, so they agree.
 lines = [("Interchange", "interchange", 1), ("Net interest", "net_interest", 1), ("Annual fees", "annual_fee", 1),
@@ -135,55 +128,6 @@ def step_for(span: float) -> float:
             return st_
     return 1e8
 
-
-# ---------------------------------------------------- profit by scenario | gained vs lost
-labels = [sc.capitalize() for sc in SCENARIOS]
-c1, c2 = st.columns(2, gap="small")
-with T.card("profit", c1):
-    T.html(T.card_head("Annual card profit of the unprofitable accounts", "diagnostic",
-                       "Today versus each scenario, a year"))
-    vals = [tot["base"].baseline_fully_loaded_profit] + [tot[sc].post_fully_loaded_profit for sc in SCENARIOS]
-    lo, hi = min(min(vals), 0), max(max(vals), 0)
-    stp = step_for(hi - lo)
-    fig = go.Figure(go.Bar(x=["Today"] + labels, y=vals, marker_color=[T.BURNT] + [T.SCENARIO_COLOURS[sc] for sc in SCENARIOS],
-                           text=label_text(vals, T.short), textposition="outside", cliponaxis=False,
-                           textfont=dict(size=T.fs(12), color=T.INK),
-                           hovertemplate="%{x}: %{text}<extra></extra>"))
-    T.plotly_layout(fig, 330, bargap=0.32, top=22)
-    fig.update_yaxes(**T.money_axis(lo - stp * 0.6, hi + stp * 0.6, stp))
-    T.chart(fig)
-
-with T.card("gained", c2):
-    T.html(T.card_head("Profit gained vs. accounts lost", "diagnostic", "By scenario, a year"))
-    g = {sc: tot[sc].change_fully_loaded_profit for sc in SCENARIOS}
-    lost = {sc: tot[sc].accounts_lost for sc in SCENARIOS}
-    gtop, ltop = max(abs(v) for v in g.values()) or 1, max(lost.values()) or 1
-    rows = "".join(
-        f'<div class="nm">{sc.capitalize()}</div>'
-        f'<div><div class="b" style="width:{abs(g[sc]) / gtop * 100:.1f}%;background:{T.SCENARIO_COLOURS[sc]}"></div></div>'
-        f'<div class="v">{T.short(g[sc], plus=True)}</div>'
-        f'<div><div class="b" style="width:{lost[sc] / ltop * 100:.1f}%;background:{T.ORANGE}"></div></div>'
-        f'<div class="v">{lost[sc]:,.0f}</div>' for sc in SCENARIOS)
-    con, base, agg = SCENARIOS
-    note = ""
-    if g[con] > 0 and lost[con] > 0:
-        note = (f"Base recovers {ratio_words(g[base] / g[con])} the Conservative profit for "
-                f"{ratio_words(lost[base] / lost[con])} the attrition; Aggressive adds "
-                f"{T.short(g[agg] - g[base], m=1)} more but loses another {lost[agg] - lost[base]:,.0f} accounts.")
-    T.html(f"""<style>
-.pi-gl {{ display: grid; grid-template-columns: 124px minmax(0,1fr) 104px minmax(0,1fr) 64px; column-gap: 0;
-  align-items: center; margin-top: 22px; }}
-.pi-gl > div {{ height: 45px; display: flex; align-items: center; border-bottom: 1px solid {T.LINE}; white-space: nowrap; }}
-.pi-gl > div:nth-child(5n+7) {{ padding-left: 20px; }}
-.pi-gl > .h:nth-child(3) {{ padding-left: 20px; }}
-.pi-gl > div > .b {{ height: 20px; border-radius: 2px; }}
-.pi-gl .h {{ height: 34px; font-size: 12px; font-weight: 700; color: {T.MUTED}; }}
-.pi-gl .nm {{ font-size: 14px; font-weight: 700; color: {T.INK}; }}
-.pi-gl .v {{ font-size: 13px; font-weight: 700; color: {T.INK}; justify-content: flex-end; }}
-.pi-gl > div:nth-last-child(-n+5) {{ border-bottom: 0; }}
-</style><div class="pi-gl"><div class="h">Scenario</div><div class="h" style="grid-column:span 2">Profit improvement
- a year</div><div class="h" style="grid-column:span 2">Accounts expected to leave</div>{rows}</div>
-<div class="pi-note" style="margin-top:20px">{note}</div>""")
 
 # ---------------------------------------------------- who | where the loss sits
 c3, c4 = st.columns(2, gap="small")
