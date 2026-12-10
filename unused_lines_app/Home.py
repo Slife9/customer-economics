@@ -28,7 +28,6 @@ P = Path(__file__).parent / "pages"
 PAGES = [("01_Summary.py", "Executive summary", "summary"),
          ("02_Cost.py", "Where the cost sits", "cost"),
          ("03_Strategies.py", "The four strategies", "strategies"),
-         ("04_Safeguards.py", "Safeguards and evidence", "safeguards"),
          ("40_What_If.py", "What-if", "whatif"),
          ("50_Lever_Guide.py", "Strategy guide", "guide"),
          ("70_Data.py", "Data and calibration", "data"),

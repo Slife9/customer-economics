@@ -12,14 +12,14 @@ python -m streamlit run unused_lines_app/Home.py
 ```
 
 - **Look:** the design mock-up `Unused_Credit_Line_Dashboard_Mockup.pdf` (Dec 2026), shared with the
-  Customer Economics and Rewards systems: navy header with the four pages, the "Data loaded" strip
+  Customer Economics and Rewards systems: navy header with three pages, the "Data loaded" strip
   with the other two systems, the mock-up's cards, pills, tables and charts
   (`unused_lines_app/lib/theme.py`; content drawn 1.25x the mock-up's size, `baseFontSize = 20` in
   `.streamlit/config.toml`). On screen the title badge reads Credit line management, not "Lever L2".
-- **Four pages** in the header, the project report's story in its order: Executive summary (with the
+- **Three pages** in the header, the project report's story in its order: Executive summary (with the
   problem), Where the cost sits (how unused credit costs money, the customer groups), The four
-  strategies (what they are worth, implementation), Safeguards and evidence (fairness, one account's
-  evidence). Detail sits in expanders under each page.
+  strategies (who we change and how, what they are worth, implementation). The mock-up's fourth page,
+  Safeguards and evidence, was removed at the user's request (Dec 2026).
 - **Under every page:** links to the analyst pages (What-if, Strategy guide, Data and calibration,
   Technical) and the **Analyst view** switch, which adds formulas, value types, the levers and full
   tables to every page, and the dataset switch (stress book or 5k demo). The default view is always

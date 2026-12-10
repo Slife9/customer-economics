@@ -46,7 +46,7 @@ STRATEGY = "Credit line management"
 # Top navigation: (label, url path). The analyst pages (what-if, strategy guide,
 # data, technical) are linked under every page.
 TOP_NAV = [("Executive summary", "summary"), ("Where the cost sits", "cost"),
-           ("The four strategies", "strategies"), ("Safeguards and evidence", "safeguards")]
+           ("The four strategies", "strategies")]
 
 # A strategy's status: its pill (fill, border, text) and its colour on cards,
 # bars and the timeline. Always shown with the status in words.

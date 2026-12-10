@@ -800,8 +800,9 @@ mi = psutil.Process().memory_info()
 print(json.dumps({"pages": out, "peak_gb": round((getattr(mi, "peak_wset", None) or mi.rss) / 1e9, 3)}))
 """
 # Design mock-up (Dec 2026): the project report's story in its order, on the
-# mock-up's four pages (revision E's nine pages merged).
-DECISION_PAGES = ["01_Summary.py", "02_Cost.py", "03_Strategies.py", "04_Safeguards.py"]
+# mock-up's pages (revision E's nine pages merged). Safeguards and evidence
+# was removed at the user's request (Dec 2026), leaving three.
+DECISION_PAGES = ["01_Summary.py", "02_Cost.py", "03_Strategies.py"]
 TECHNICAL_LABELS = ["Screened accounts", "Headline value", "Go/no-go", "Pending approval (B6)", "Capital released"]
 JARGON = r"\b(PD|LGD|LEQ|RWA|LCR)\b"   # never in the executive view (the report's terms instead)
 
@@ -875,13 +876,13 @@ def app_checks() -> None:
                    for lab in TECHNICAL_LABELS for t in words(p) if lab in t}
                   | {f"{p['page']}: {m}" for p in exe if p["page"] in DECISION_PAGES
                      for t in words(p) for m in re.findall(JARGON, t)})
-    record("executive view: no PD / LGD / LEQ / RWA / LCR, technical labels or value-type badges on the four report "
-           "pages", not badges and not tech, f"jargon or technical labels {tech or 'none'}; badges {badges or 'none'}")
+    record("executive view: no PD / LGD / LEQ / RWA / LCR, technical labels or value-type badges on the "
+           "report pages", not badges and not tech, f"jargon or technical labels {tech or 'none'}; badges {badges or 'none'}")
     story = [p for p in exe if p["page"] in DECISION_PAGES]
     heads = {p["page"]: sum('class="pi-headline"' in h for h in p["html"]) for p in story}
     rows = [h.count('class="pi-kpi"') for p in story for h in p["html"] if 'class="pi-kpis"' in h]
     order = [p["page"] for p in story if p["dataset"] == "stress"]
-    record("page rules: a headline sentence opening every section, at most four figure cards in a row, the four "
+    record("page rules: a headline sentence opening every section, at most four figure cards in a row, the "
            "mock-up pages in the report's order, each with its title",
            all(v >= 1 for v in heads.values()) and rows and max(rows) <= 4 and order == DECISION_PAGES
            and all(p["titles"] == 1 for p in s["pages"]),
