@@ -1,5 +1,7 @@
-"""The four strategies: the design mock-up's third page - what each strategy
-does and for whom, what they are worth, and how they roll out."""
+"""The four strategies: the design mock-up's third page - who we change and
+how (the six groups in plain sentences), what the strategies are worth, and
+how they roll out. The strategy cards, the 90-day warning table and "What we
+deliberately don't do" were removed at the user's request (Dec 2026)."""
 import sys
 from html import escape
 from pathlib import Path
@@ -39,62 +41,6 @@ def main_status(key: str) -> str:
     s = tb.loc[tb["strategy"] == key, "status"]
     return "awaiting_decision" if (s == "awaiting_decision").any() else s.iloc[0]
 
-
-def money(v: float) -> str:
-    return f'<span class="{"pi-neg" if v < 0 else ""}">{R.signed_short(v)}</span>'
-
-
-# 1. headline sentence
-said = {"approved": "approved", "approved_test_only": "approved for testing only", "proposed": "proposed"}
-parts = []
-for k in order:
-    n, s = defs[k]["number"], main_status(k)
-    if s == "awaiting_decision":
-        parts.append(f"Strategy {n}’s invite approved with its actions awaiting a decision")
-    else:
-        parts.append(f"Strategy {n} {said[s]}")
-T.headline("Four strategies, each matched to a customer problem: " + "; ".join(parts) + ".")
-
-
-# 2. one card per strategy (what, who, why, status, value)
-def strategy_card(key: str) -> str:
-    d, v, txt = defs[key], st_["strategies"][key], G.strategy_text(key, cfg)
-    status = main_status(key)
-    extra = ""
-    if key == "use_it_or_lose_it":
-        steps = []
-        for s in d["steps"]:
-            ss = ST.step_status(cfg, d, s)
-            val = v["components"][s["name"]]
-            steps.append(f'<div style="border-left-color:{T.NAVY if ss == "approved" else T.ORANGE}"><b>'
-                         f'{escape(s["name"])}</b><span class="jv{" pi-neg" if val < 0 else ""}">'
-                         f'{R.signed_short(val)}</span> <span class="jn">a year</span></div>')
-        extra = f'<div class="pi-journey">{"".join(steps)}</div>'
-    who = "".join(f"<li>{escape(x)}</li>" for x in txt["who"])
-    return (f'<div class="pi-strat" style="border-top-color:{T.STATUS_ACCENT[status]}"><div class="top"><div>'
-            f'<div class="t">{d["number"]}. {escape(d["name"])}</div>{T.status_pill(status, v["status_label"])}</div>'
-            f'<div><div class="v{" pi-neg" if v["headline_value"] < 0 else ""}">{R.signed_short(v["headline_value"])}'
-            f'</div><div class="vn">a year, Base case</div></div></div>'
-            f'<p><b>What:</b> {escape(txt["what"])}</p><p><b>Who:</b></p><ul>{who}</ul>{extra}'
-            f'<p class="why"><b>Why:</b> {escape(txt["why"])}</p></div>')
-
-
-T.html('<div style="display:grid;grid-template-columns:1fr 1fr;gap:21px">'
-       + "".join(strategy_card(k) for k in order) + "</div>")
-
-# the warning step | what we deliberately don't do
-wt = G.strategy_text("use_it_or_lose_it", cfg)["warning"]
-reset = cfg["warning"]
-warn = (T.band("The 90-day warning (Strategy 3)", "diagnostic", "What we assume customers do; to be tested in the pilot")
-        + '<div style="margin-top:14px">'
-        + T.table_html([("Response", "l"), ("Share of customers warned", "r")],
-                       [[a, f"{b:.0%}"] for a, b in wt], first="plain")
-        + f'</div><div class="pi-note" style="margin-top:10px">A customer who responds to the Invite is not warned. Each '
-          f'letter costs ${reset["letter_cost_usd"]:,.2f}; the warning never carries a fee. Letters in the Base case: '
-          f'{st_["warning_letters"]:,.0f}.</div>')
-T.html(f'<div style="display:grid;grid-template-columns:minmax(0,726fr) minmax(0,613fr);gap:21px;align-items:start">'
-       f'<div>{warn}</div>{T.list_box("What we deliberately don’t do", [escape(p) + "." for p in cfg["strategies"]["not_done"]])}'
-       "</div>")
 
 # ---------------------------------------------------- what they are worth
 lo = S.run("conservative")["strategies"]["approved_combined"]["headline_value"]
