@@ -48,16 +48,6 @@ hi = S.run("aggressive")["strategies"]["approved_combined"]["headline_value"]
 stv = S.stress("base")
 g = stv.attrs["go_no_go"]
 T.section("What the strategies are worth")
-T.headline(f"If all four strategies go ahead, the value is about <b>{R.short(st_['total_potential'])} a year</b> in the "
-           f"Base case: {R.short(ap['headline_value'])} approved, {R.short(st_['proposed'])} proposed and "
-           f"{R.short(st_['awaiting_decision'])} awaiting a decision.")
-T.kpis([
-    ("Approved", R.signed_short(ap["headline_value"]), "A year: Strategies 1 and 2 and the Invite, together", T.NAVY),
-    ("Proposed", R.signed_short(st_["proposed"]), "A year: Strategy 4, stop automatic increases", T.BLUE),
-    ("Awaiting a decision", R.signed_short(st_["awaiting_decision"]),
-     "A year: Strategy 3’s actions, after the 90-day warning", T.ORANGE),
-    ("Total potential", R.signed_short(st_["total_potential"]), "A year if all four go ahead", T.NAVY),
-])
 
 # one chart: stand-alone value per strategy, coloured by status
 bars = []
