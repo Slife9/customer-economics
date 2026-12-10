@@ -337,6 +337,13 @@ header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSideb
 .pi-table .c {{ text-align: center; }}
 .pi-table .neg {{ color: {BURNT}; }}
 .pi-table td.cut {{ max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; }}
+.pi-story {{ table-layout: fixed; font-size: 13px; }}
+.pi-story th {{ white-space: normal; background: #f5f8fd; }}
+.pi-story td {{ overflow-wrap: anywhere; }}
+.pi-story td .g {{ display: block; font-weight: 700; color: {NAVY}; cursor: help; }}
+.pi-story tr.total td {{ background: {TINT}; font-weight: 700; color: {NAVY}; }}
+.pi-gbadge {{ display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 10px; font-size: 11px;
+  font-weight: 700; line-height: 16px; }}
 
 /* widgets */
 .stApp [data-testid="stWidgetLabel"] p {{ font-size: 13px; font-weight: 700; color: {MUTED}; }}

@@ -9,7 +9,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from unused_lines_app.lib import state as S, theme as T, guide as G, results as R  # noqa: E402
+from unused_lines_app.lib import state as S, theme as T, guide as G, results as R, group_story as GS  # noqa: E402
 from engine.unused_lines import levers as L, strategies as ST, treatment as TR  # noqa: E402
 
 S.header("The four strategies", "What each strategy does, who it reaches, what it is worth, and how it rolls out.")
@@ -22,6 +22,11 @@ defs = cfg["strategies"]["definitions"]
 order = cfg["strategies"]["order"]
 f = S.frame()
 pb = R.problem(f)
+
+# Who we change and how: the six groups in plain sentences, always the Base case.
+T.section("Who we change and how", f"Base plan. {S.DATASET_NAMES[S.dataset()]}. Hover on a group for its exact "
+          "figures.")
+T.html(GS.table_html(GS.rows(f, cfg, st_)))
 
 # How the mock-up shortens a strategy on the value chart and the timeline.
 CHART_NAME = {"use_it_or_lose_it": "Dormant cards"}
