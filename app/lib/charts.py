@@ -12,7 +12,7 @@ COLORS = {
 }
 LEVER_COLORS = {
     "L1": "#2563eb", "L2": "#7c3aed", "L3": "#0891b2", "L4": "#16a34a",
-    "L5": "#d97706", "L6": "#db2777", "STRUCTURAL": "#64748b", "COLLECTIONS": "#94a3b8",
+    "L5": "#d97706", "L6": "#db2777", "STRUCTURAL": "#64748b", "COLLECTIONS": "#94a3b8", "CARD_CLOSED": "#94a3b8",
 }
 
 

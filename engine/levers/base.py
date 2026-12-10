@@ -95,13 +95,17 @@ class Lever:
     @staticmethod
     def strategy_pool(out: pd.DataFrame) -> pd.DataFrame:
         """Every lever's population() returns through this: customers in
-        collections or charged off (core/collections_recovery.py) are never
-        a strategy's customers, whatever else they qualify for. Applied to
-        the population, not the frame, so portfolio-wide figures a lever
-        derives from the whole view (peer APRs, channel ranks) are unchanged."""
-        if "in_collections_recovery" not in out.columns:
-            return out
-        return out[~out["in_collections_recovery"].fillna(False).astype(bool)].copy()
+        collections or charged off (core/collections_recovery.py), and
+        customers with no card open at the latest cycle (core/closed_cards.py),
+        are never a strategy's customers, whatever else they qualify for.
+        Applied to the population, not the frame, so portfolio-wide figures a
+        lever derives from the whole view (peer APRs, channel ranks) are
+        unchanged."""
+        keep = pd.Series(True, index=out.index)
+        for col in ("in_collections_recovery", "card_closed"):
+            if col in out.columns:
+                keep &= ~out[col].fillna(False).astype(bool)
+        return out[keep].copy()
 
     def size(self, pop: SuppressedPopulation) -> SizeResult:
         raise NotImplementedError

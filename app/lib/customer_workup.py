@@ -119,6 +119,9 @@ def render_actions_across_levers(result: dict, picked: str) -> None:
                 st.info("In **collections and recovery** "
                         f"({'charged off' if row.get('collections_status') == 'CHARGED_OFF' else '90+ days past due'}): "
                         "set aside before routing, so no strategy applies. The loss stays in the portfolio total.")
+            elif bool(row.get("card_closed", False)):
+                st.info("**Card closed**: no card open at the latest cycle, so no card strategy applies. "
+                        "Any deposit or loan stays in the relationship and in the portfolio total.")
             elif bool(row["is_below_cost"]):
                 st.info(f"Below cost, routed to **{T.strategy(row.get('routed_lever', 'STRUCTURAL'))}** "
                        f"but did not clear that strategy's population threshold. "

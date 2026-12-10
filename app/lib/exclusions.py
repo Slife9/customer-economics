@@ -24,8 +24,10 @@ def excluded_mask(cv: pd.DataFrame) -> tuple[pd.Series, pd.Series, pd.Series]:
     status = cv["collections_status"] if "collections_status" in cv.columns else pd.Series("", index=cv.index)
     charged_off = status == "CHARGED_OFF"
     in_collections = status == "IN_COLLECTIONS"
-    # No card row in the latest cycle; empty when every card closed before the trailing 12 months.
-    closed = cv["latest_cycle_index"].ne(cv["latest_cycle_index"].max())
+    if "card_closed" in cv.columns:  # the engine's own flag (engine/core/closed_cards.py)
+        closed = cv["card_closed"].fillna(False).astype(bool)
+    else:  # an older results bundle: no card row in the latest cycle, or none in the trailing 12 months
+        closed = cv["latest_cycle_index"].ne(cv["latest_cycle_index"].max())
     return charged_off, in_collections & ~charged_off, closed & ~charged_off & ~in_collections
 
 

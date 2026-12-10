@@ -33,13 +33,15 @@ it just never gets to be the reason a customer is routed anywhere.
 Collections and recovery comes first: a below-cost customer who is in
 collections (90+ days past due) or charged off is routed to "COLLECTIONS",
 never to a strategy, whatever their dominant cost (see collections_recovery.py).
-Their loss stays in the routing summary on its own line.
+Their loss stays in the routing summary on its own line. Next, a below-cost
+customer with no card open at the latest cycle is routed to "CARD_CLOSED"
+(see closed_cards.py): the strategies act on an open card.
 """
 from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from . import collections_recovery as COLLECTIONS
+from . import closed_cards as CLOSED_CARDS, collections_recovery as COLLECTIONS
 from .suppression import SuppressedPopulation, require_suppressed
 
 DOMINANCE_THRESHOLD = 0.40
@@ -104,6 +106,11 @@ def route(suppressed: SuppressedPopulation) -> SuppressedPopulation:
             lever.append(COLLECTIONS.ROUTE)
             reason.append(f"in collections ({row['latest_days_past_due']:.0f} days past due) - "
                           f"the account belongs to the collections team, not to a strategy")
+            continue
+        if bool(row.get("card_closed", False)):
+            lever.append(CLOSED_CARDS.ROUTE)
+            reason.append("no card open at the latest cycle - the strategies act on an open card, "
+                          "so none applies; deposits and loans stay in the relationship")
             continue
         if share < DOMINANCE_THRESHOLD:
             lever.append("STRUCTURAL")

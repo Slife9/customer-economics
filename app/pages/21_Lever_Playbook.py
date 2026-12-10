@@ -64,6 +64,20 @@ the Executive summary gives their count. They are left out of the
 `engine/config/collections_policy.json` (defaults 90 and 180).
 """)
 
+with st.expander("What happens to customers whose card is closed?"):
+    st.markdown("""
+The strategies are card strategies: rewards, credit lines, pricing, servicing,
+retention and channel quality all act on an open card. A customer with **no
+card open at the latest cycle** is set aside before routing, the same way as
+customers in collections, even when they still hold a deposit or a loan.
+
+Their figures are **not** removed. The card's results from before it closed,
+and every deposit and loan, stay in the portfolio's net economic profit. They
+are left out of the loss-making customers and the "annual loss to route". The
+Executive summary counts them under "Not in any strategy", split by whether
+they still hold a deposit or loan.
+""")
+
 with st.expander("How is each strategy valued, and what does 'assumption-based' mean?"):
     st.markdown("""
 Every strategy (except retention targeting) is valued as a **low / base / high** range, built

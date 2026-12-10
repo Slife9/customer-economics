@@ -27,6 +27,10 @@ def plain_reason(lever, reason, collections_status="") -> tuple[str, str]:
         return ("Collections and recovery: in collections",
                 "The account is 90 or more days past due and belongs to the collections team. It is "
                 "outside every strategy; its loss stays in the portfolio total.")
+    if lever == "CARD_CLOSED":
+        return ("No strategy: card closed",
+                "The customer has no card open at the latest cycle. The strategies act on an open card, so "
+                "none applies; any deposit or loan stays in the relationship and in the portfolio total.")
     if T.is_na(lever):
         return "No strategy needed", "This customer is not below cost, so no strategy is recommended."
     if lever == "STRUCTURAL":

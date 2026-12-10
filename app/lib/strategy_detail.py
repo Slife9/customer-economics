@@ -131,6 +131,10 @@ def why(code: str, r: pd.Series, wrow: pd.Series | None) -> str:
                     "largest cost.")
         return (f"This account is {dpd:.0f} days past due, which puts it in collections. It is set aside "
                 "before routing and no strategy is applied, whatever its largest cost.")
+    if code == "CARD_CLOSED":
+        return ("This customer has no card open at the latest cycle. The strategies act on an open card, so "
+                "the customer is set aside before routing and no strategy is applied, whatever their largest "
+                "cost.")
     if code == "STRUCTURAL":
         m = re.search(r"largest: (.+?) at (\d+%)", reason)
         if m:
@@ -176,6 +180,10 @@ def fix(code: str, r: pd.Series, wrow: pd.Series | None, result: dict) -> str:
                 "that is already in default. The account belongs to the collections team, and its loss "
                 "stays in the portfolio total on the collections-and-recovery line, not in the loss a "
                 "strategy is asked to fix." + recorded)
+    if code == "CARD_CLOSED":
+        return ("With the card closed there is no line, rate, reward or card servicing left to change. The "
+                "card's past results and any deposit or loan stay in the portfolio total, not in the loss a "
+                "strategy is asked to fix.")
     if code == "STRUCTURAL":
         return ("No customer-level action is expected to remove this loss. It is part of the structural "
                 "floor the Executive summary reports: customers who cost more than they earn whatever "
@@ -264,6 +272,10 @@ def steps(code: str, r: pd.Series, wrow: pd.Series | None) -> list[str]:
                 "Leave it with the collections team: settlement, a hardship or workout plan, or "
                 "charge-off at 180 days past due.",
                 "If the customer catches up, the account returns to routing at the next run."]
+    if code == "CARD_CLOSED":
+        return ["Take no card strategy action: the customer has no open card.",
+                "Keep serving any deposit or loan as usual.",
+                "If the customer opens a card again, they return to routing at the next run."]
     if code == "STRUCTURAL":
         return ["Take no customer-level action: no strategy is estimated to fix this loss.",
                 "Keep the account on its current terms and count it in the structural floor.",
@@ -412,11 +424,12 @@ def _value_html(result: dict, code: str, r: pd.Series, wrow: pd.Series | None, n
                       f"<b>{T.short(sc['base']['total_usd'])}</b> a year "
                       f"({T.short(sc['low']['total_usd'])} cautious, {T.short(sc['high']['total_usd'])} "
                       "optimistic).")
-    if code in ("STRUCTURAL", "COLLECTIONS") or wrow is None:
+    if code in ("STRUCTURAL", "COLLECTIONS", "CARD_CLOSED") or wrow is None:
         why_none = ("No strategy is estimated to recover this loss, so no value is counted for this customer."
                     if code == "STRUCTURAL" else
                     "No strategy value is counted: the account is outside every strategy while it is in "
                     "collections or charged off." if code == "COLLECTIONS" else
+                    "No strategy value is counted: the customer has no open card." if code == "CARD_CLOSED" else
                     "Nothing is counted for this customer until the account is past its first year.")
         return (head + f'<div class="pi-sd-text">{why_none}</div>'
                 + (f'<div class="pi-sd-text" style="margin-top:8px">{whole_book}</div>' if whole_book else ""))

@@ -144,9 +144,12 @@ def render_scope(spec: LeverSpec, result: dict) -> None:
         cv = result["customer_view"]
         if "in_collections_recovery" in cv.columns:
             n = int(cv["in_collections_recovery"].fillna(False).astype(bool).sum())
+            closed = (int((cv["card_closed"].fillna(False).astype(bool)
+                           & ~cv["in_collections_recovery"].fillna(False).astype(bool)).sum())
+                      if "card_closed" in cv.columns else 0)
             st.markdown(f"- **Outside every strategy:** customers in collections (90 or more days past due) "
-                        f"or charged off, {n:,} in this portfolio. They belong to the collections team "
-                        "(footnote on the Executive summary).")
+                        f"or charged off, {n:,} in this portfolio, and customers with no card open at the "
+                        f"latest cycle, {closed:,}. See \"Not in any strategy\" on the Executive summary.")
 
 
 def render_value(spec: LeverSpec, result: dict, size) -> None:

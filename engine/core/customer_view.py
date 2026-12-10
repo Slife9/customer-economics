@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import collections_recovery as COLLECTIONS
+from . import closed_cards as CLOSED_CARDS, collections_recovery as COLLECTIONS
 
 _LIQUIDITY_POLICY_PATH = Path(__file__).resolve().parents[1] / "config" / "liquidity_policy.json"
 
@@ -372,5 +372,8 @@ def build(ledger: dict, portfolio, trailing_months: int = 12) -> pd.DataFrame:
     # Customers already in default (90+ days past due, or charged off) are
     # flagged here so routing and every lever see the same status.
     cv = COLLECTIONS.flag(cv, portfolio)
+    # Customers with no card open in the latest cycle: the strategies are for
+    # card customers, so they are set aside the same way (closed_cards.py).
+    cv = CLOSED_CARDS.flag(cv, card_w, window[-1])
 
     return cv
