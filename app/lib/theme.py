@@ -425,10 +425,10 @@ def _data_line() -> str:
     if stats is None or stats[0] is not st.session_state["result"]:
         result = st.session_state["result"]
         cycles = int(result["ledger"]["card"]["Cycle Month"].nunique())
-        stats = (result, len(result["customer_view"]), cycles)
+        stats = (result, len(result["customer_view"]) + len(result["suppressed"].suppressed), cycles)
         st.session_state["_pi_stats"] = stats
-    return (f"<b>Data loaded:</b> {escape(label)}, {stats[1]:,} customers scored, "
-            f"{stats[2]} monthly cycles")
+    count = "" if f"{stats[1]:,}" in label else f"{stats[1]:,} customers, "  # the sample's label has it
+    return f"<b>Data loaded:</b> {escape(label)}, {count}{stats[2]} monthly cycles"
 
 
 def chrome(current: str, other_systems: list[tuple[str, str, str]]) -> None:

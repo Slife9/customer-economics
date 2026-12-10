@@ -31,6 +31,14 @@ def excluded_mask(cv: pd.DataFrame) -> tuple[pd.Series, pd.Series, pd.Series]:
     return charged_off, in_collections & ~charged_off, closed & ~charged_off & ~in_collections
 
 
+def all_customers(result: dict, columns: list[str]) -> pd.DataFrame:
+    """The whole portfolio: the customer view plus the protected customers set
+    aside by suppression (same columns, one row per customer)."""
+    sup = result["suppressed"].suppressed
+    parts = [result["customer_view"][columns]] + ([sup[columns]] if len(sup) else [])
+    return pd.concat(parts, ignore_index=True)
+
+
 def summary(result: dict) -> dict:
     cv = result["customer_view"]
     sup = result["suppressed"].suppressed
@@ -52,6 +60,8 @@ def summary(result: dict) -> dict:
         "in_scope": int((~out).sum()),
         "out": out,
         "out_nep": float(cv.loc[out, NEP].sum()),
+        "protected_nep": float(sup[NEP].sum()) if len(sup) else 0.0,
+        "portfolio_nep": float(cv[NEP].sum() + (sup[NEP].sum() if len(sup) else 0.0)),
         "below_cost": int(below.sum()),
         "loss": float(-cv.loc[below, NEP].sum()),
         "routes": (cv.loc[below].assign(loss=-cv.loc[below, NEP])
