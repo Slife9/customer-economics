@@ -1,5 +1,7 @@
 """Executive summary: the design mock-up's first page
-(Unused_Credit_Line_Dashboard_Mockup.pdf), with the problem below it."""
+(Unused_Credit_Line_Dashboard_Mockup.pdf). The opening sentence, its four
+figure cards and the four-strategies box were removed at the user's request
+(Dec 2026); the page opens with the problem."""
 import sys
 from html import escape
 from pathlib import Path
@@ -18,43 +20,6 @@ f = S.frame()
 pb = R.problem(f)
 st_ = S.run("base")["strategies"]
 ap = st_["approved_combined"]
-tb = st_["table"]
-
-# 1. headline sentence (the report's summary)
-T.headline(f"{pb['share']:.0%} of open cards ({pb['accounts']:,} of {pb['open']:,}) lose money while holding "
-           f"<b>{R.short(pb['ucl'])}</b> of unused credit that costs about <b>{R.short(pb['cost'])}</b> a year. Four "
-           f"strategies could deliver up to about <b>{R.short(st_['total_potential'])}</b> a year, "
-           f"{R.short(ap['headline_value'])} of it already approved.")
-
-# 2. four cards
-T.kpis([
-    ("The problem", f"{pb['accounts']:,} cards", f"Lose {R.short(-pb['card_profit'])} a year ({R.short(pb['per_card'])} "
-     f"each) and use about {pb['used_at_statement']:.0%} of their limits at statement date", T.BURNT),
-    ("Cost of unused credit", R.short(pb["cost"]), f"A year: {R.short(pb['carrying'])} to hold plus "
-     f"{R.short(pb['drawdown'])} expected drawdown loss", T.ORANGE),
-    ("Approved now", R.signed_short(ap["headline_value"]), "A year: Strategies 1 and 2 and the Invite, together", T.NAVY),
-    ("Total potential", R.signed_short(st_["total_potential"]), f"A year: {R.signed_short(st_['proposed'])} proposed "
-     f"plus {R.short(st_['awaiting_decision'])} awaiting a decision", T.BLUE),
-])
-
-
-# 3. the four strategies with status and value
-def main_status(key: str) -> str:
-    s = tb.loc[tb["strategy"] == key, "status"]
-    return "awaiting_decision" if (s == "awaiting_decision").any() else s.iloc[0]
-
-
-rows = "".join(
-    f'<div class="pi-srow"><span class="pi-num">{r.number}</span><span class="nm">{escape(r.name)}</span>'
-    f'{T.status_pill(main_status(r.key), r.status)}<span class="v{" neg" if r.value < 0 else ""}">'
-    f'{R.signed_short(r.value)}</span></div>' for r in R.strategy_rows(st_).itertuples())
-T.html(f'<div class="pi-box" style="padding-bottom:18px">'
-       f'{T.band("The four strategies", "recommendation", "Base case, each on its own, a year")}'
-       f'<div style="margin-top:16px">{rows}</div>'
-       f'<div class="pi-note" style="margin-top:16px">'
-       f'{escape(R.mix_sentence(st_))} Strategies 1 and 2 overlap, so the stand-alone values do not add up to the '
-       f'approved {R.short(ap["headline_value"])}. Capital freed ({S.usd(ap["capital_released"])}, one time) is '
-       "never added to the annual value.</div></div>")
 
 # ---------------------------------------------------- the problem
 T.section("The problem")
