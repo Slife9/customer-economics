@@ -20,8 +20,8 @@ review* strategy; the app in `app/` is separate and unchanged. The model
 lives in `engine/rewards/`.
 
 **Look.** The pages follow the design mock-up
-`Rewards_Dashboard_Mockup.pdf` (Dec 2026): a navy header with the five main
-pages, a "Data loaded" strip with links to the other Profit Insight systems
+`Rewards_Dashboard_Mockup.pdf` (Dec 2026): a navy header with the four main
+pages (the mock-up's Scenario dashboard was removed at the user's request), a "Data loaded" strip with links to the other Profit Insight systems
 and **Analyse a new portfolio**, cards, bar lists and tables in the mock-up's
 colours. `rewards_app/lib/theme.py` holds the colours, sizes and helpers;
 page content is drawn 1.25x the mock-up's size (`SCALE`, matched by
@@ -49,7 +49,7 @@ python -m rewards_app.build_sample
 Save the prepared `.parquet` the page offers. Uploading it later skips the
 rebuild. A browser refresh starts a new session on the bundled sample.
 
-The header links the first five pages below (*Strategies and assumptions* also
+The header links the first four pages below (*Strategies and assumptions* also
 holds the strategy guide and regulation). *Analyse a new portfolio* opens from the
 strip; *Data and calibration* and *Downloads* have no link and open only by their
 URL (`/data`, `/downloads`).
@@ -57,7 +57,6 @@ URL (`/data`, `/downloads`).
 | Page | What it shows |
 |---|---|
 | Overview (landing) | Figure cards (today, measured; with the reward strategies, expected, for the scenario chosen), key takeaways, and charts: who the unprofitable accounts are, where the loss sits, the revenue-to-cost waterfall, the improvement by segment, reward cost % of revenue by segment, and the stress test |
-| Scenario dashboard | The scenario comparison table (Baseline, Conservative, Base, Aggressive), results by segment for one scenario, and a stress test at 1.5x / 2x customer response |
 | Segments | Screen funnel, segment mix and loss, segment profiles and charts, the rules, and why accounts end up Unassigned |
 | Strategies and assumptions | First, "Who we change and how": the six groups in plain sentences (who they are, why they lose money, what changes, what happens), always the Base plan, figures from the loaded portfolio (`rewards_app/lib/group_story.py`). Under it, the strategy guide and regulation: the nine strategies (what each is, an example, compliance, when it pays, and which groups it is used for in the Base plan with its value); when each starts earning and reaches full value, its year-1 share, and its annual and year-1 value for a scenario (table, timeline, annual vs year-1 chart); what drives the timing; actions by segment; how the model works; US guardrails. The model's settings are not edited in the app: they live in `engine/rewards/config/reward_model_assumptions.json`, and Downloads offers the ones in use |
 | Customer drill-down | Worklist (filters, CSV). For one account: the screen and every segment rule, baseline and post-change P&L, leave probability and spend change, recommended actions |
@@ -76,8 +75,8 @@ URL (`/data`, `/downloads`).
 - **Timing (estimated, not from the workbook):** when each strategy starts
   earning, when it reaches full value, and the share of its annual value
   earned in year 1 (`lever_timing` in the same file). Scenario
-  figures are full annual values; the Year 1 figures on the Overview,
-  Scenario dashboard and Strategies and assumptions split each scenario's change across
+  figures are full annual values; the Year 1 figures on the Overview
+  and Strategies and assumptions split each scenario's change across
   the nine strategies (Shapley values, which add up exactly to the total) and
   apply each one's year-1 share.
 - Every post-change figure is an expected value. Pilot before acting.
