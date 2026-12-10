@@ -39,6 +39,9 @@ st.session_state.setdefault("dataset", S.DEFAULT_DATASET)
 page = st.navigation(list(S.PAGES.values()), position="hidden")
 T.chrome(page.url_path or "summary", S.PAGES, S.data_line(), OS.SYSTEMS)
 page.run()
-if page.url_path != "strategies":  # the user removed it from The four strategies
+# The user removed the "More detail" footer from these pages, and the page
+# footer from Where the cost sits (Dec 2026).
+if page.url_path not in ("strategies", "cost"):
     S.more_detail()
-T.footer()
+if page.url_path != "cost":
+    T.footer()

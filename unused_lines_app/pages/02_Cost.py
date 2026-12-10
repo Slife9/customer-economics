@@ -1,15 +1,15 @@
 """Where the cost sits: the design mock-up's second page - how unused credit
-costs money (the worked example) and which customer groups carry the cost."""
+costs money (the worked example) and which customer groups carry the cost.
+The detail and analyst expanders, the "More detail" footer and the page
+footer were removed at the user's request (Dec 2026; Home.py skips both
+footers on this page)."""
 import sys
 from html import escape
 from pathlib import Path
 
-import pandas as pd
-import streamlit as st
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from unused_lines_app.lib import state as S, theme as T, guide as G, results as R  # noqa: E402
-from engine.unused_lines import exposure as X, segments as SG  # noqa: E402
+from engine.unused_lines import exposure as X  # noqa: E402
 
 S.header("Where the cost sits", "What unused credit costs the bank, and which customers carry that cost.")
 cfg = S.cfg()
@@ -21,7 +21,6 @@ rw = cap[f"risk_weight_{ex['risk_weight_basis']}"]
 leq = cfg["drawdown_risk"]["leq_by_segment"][ex["segment"]]
 w = X.worked_example(ex["limit_usd"], ex["average_balance_usd"], rw, cfg, ex["chance_of_default"],
                      ex["loss_if_default"], leq)
-w45 = X.worked_example(ex["limit_usd"], ex["average_balance_usd"], cap["risk_weight_transactor"], cfg)
 usd, cents = S.usd, T.cents
 
 
@@ -112,86 +111,3 @@ means = T.list_box("What this means", [
     "risks upsetting good customers."])
 T.html(f'<div style="display:grid;grid-template-columns:minmax(0,729fr) minmax(0,610fr);gap:21px">'
        f'<div class="pi-box">{chart}</div>{means}</div>')
-
-# details
-with st.expander("The values behind the calculation, and why we use them"):
-    st.dataframe(pd.DataFrame(G.assumptions_table(cfg), columns=["Value", "Used for", "Type", "Why we use it"]),
-                 width="stretch", hide_index=True)
-    S.cap("Only the account inputs (limits, balances, payment history, default probability, loss rate) are measured. "
-          "The capital ratio, cost of equity and carry should be confirmed by the bank's finance team. "
-          f"If the example customer paid in full every month, the risk weight would be "
-          f"{cap['risk_weight_transactor']:.0%} and the capital cost {cents(w45['capital_cost_unused'])}.")
-with st.expander("Share of the unused line drawn before default, by customer group"):
-    d = cfg["drawdown_risk"]["leq_by_segment"]
-    rows = [(S.seg_label(k), f"{d[k]:.0%}") for k in ["deteriorating", "sock_drawer", "dormant", "transactors",
-                                                     "relationship"]]
-    rows.append((S.seg_label("unassigned"), f"{S.data()[1]['leq_unassigned_measured']:.0%} (portfolio average)"))
-    st.dataframe(pd.DataFrame(rows, columns=["Group", "Share drawn before default"]), width="stretch", hide_index=True)
-    S.cap("Workbook estimate: the most influential input. It will be replaced with each account's measured behaviour "
-          "once real data is available.")
-with st.expander("Working assumptions versus current law"):
-    st.dataframe(pd.DataFrame(G.current_law(cfg), columns=["Topic", "Current US rules", "Working assumption"]),
-                 width="stretch", hide_index=True)
-    S.cap("If the proposal is not adopted, most of the capital and liquidity cost disappears. The drawdown risk, which "
-          "is most of the cost and most of the value, applies under any rules.")
-with st.expander("How it feeds into card profit"):
-    S.md("The system starts from the card's profit after all costs, replaces the old capital charge with the new "
-         "capital cost, and subtracts the liquidity cost. Expected drawdown loss is shown beside profit, not deducted, "
-         "because realised drawdown losses already appear in the card's recorded credit losses; deducting the expected "
-         "figure too would count them twice.")
-with st.expander("How cards qualify in practice"):
-    for k in order:
-        S.md(f"- **{S.seg_label(k)}:** {R.qualify(f, k, cfg)}")
-    S.cap("Investments are not in the data, so the relationship deposit rule uses deposits only.")
-with st.expander("Full figures by group"):
-    tab = pd.DataFrame({
-        "Cards": gt["cards"].map(lambda v: f"{v:,.0f}"),
-        "Unused credit": gt["ucl"].map(lambda v: f"${v / 1e6:,.1f}M"),
-        "Cost to hold": gt["carrying"].map(lambda v: f"${v / 1e6:,.2f}M"),
-        "Expected drawdown loss": gt["drawdown"].map(lambda v: f"${v / 1e6:,.2f}M"),
-        "Total cost of unused lines": gt["total"].map(lambda v: f"${v / 1e6:,.2f}M"),
-        "Card profit": gt["card_profit"].map(lambda v: R.short(v)),
-    })
-    tab.index = [S.seg_label(k) for k in order]
-    tot = gt[["cards", "ucl", "carrying", "drawdown", "total", "card_profit"]].sum()
-    tab.loc["Total"] = [f"{tot['cards']:,.0f}", f"${tot['ucl'] / 1e6:,.1f}M", f"${tot['carrying'] / 1e6:,.2f}M",
-                        f"${tot['drawdown'] / 1e6:,.2f}M", f"${tot['total'] / 1e6:,.2f}M", R.short(tot["card_profit"])]
-    st.dataframe(tab, width="stretch")
-if S.analyst():
-    with st.expander("Analyst: formulas, current-rules comparison"):
-        S.md(f"- Capital cost = UCL × CCF {cap['ccf_unused_card_lines']:.0%} × RW × capital ratio "
-             f"{cap['capital_ratio']:.1%} × cost of equity {cap['cost_of_equity']:.0%}\n"
-             f"- Liquidity cost = UCL × LCR outflow {liq['lcr_outflow_unused_card_lines']:.0%} × negative carry "
-             f"{liq['negative_carry']:.2%}\n- Drawdown loss = annual PD × LGD × LEQ × UCL (LEQ source "
-             f"`{cfg['drawdown_risk']['leq_source']}`)")
-        sc = f[f["screened"]]
-        cur = X.current_rules(sc, cfg)
-        st.dataframe(pd.DataFrame({
-            "Working assumptions": [sc["rwa"].sum(), sc["rwa_unused"].sum(), sc["capital_cost"].sum(),
-                                    sc["liquidity_cost"].sum(), float("nan")],
-            "Current US rules": [cur["rwa_current_rules"].sum(), 0.0, cur["capital_cost_current_rules"].sum(),
-                                 cur["liquidity_cost_current_rules"].sum(), cur["slr_capital_required"].sum()]},
-            index=["RWA", "RWA from unused lines", "Capital cost a year", "Liquidity cost a year",
-                   "SLR capital (10% CCF, 3%)"]).map(S.usd), width="stretch")
-        S.md("**Value types:** " + " ".join(T.vt(k) for k in ["measured", "regulatory", "business", "workbook"])
-             + " - the worked example's inputs: the chance of default and loss rate are measured, the conversion "
-               "factor, risk weight and liquidity outflow regulatory, the capital ratio, cost of equity and carry "
-               "business assumptions, the share drawn a workbook estimate.", unsafe_allow_html=True)
-    with st.expander("Analyst: segment summary, rule mapping and the LEQ comparison"):
-        summ = SG.summary(f, cfg)
-        st.dataframe(summ.style.format("{:,.2f}"), width="stretch")
-        sc = f[f["screened"]]
-        base = sc["pd_used"] * sc["lgd"].fillna(cfg["workbook"]["portfolio"]["lgd"]) * sc["ucl"]
-        cmp = pd.DataFrame({
-            "Mean LEQ (account Behavioral CCF)": sc.groupby("rule_segment")["leq_measured"].mean(),
-            "Workbook LEQ": sc.groupby("rule_segment")["leq_workbook"].mean(),
-            "Drawdown loss - account LEQ": (base * sc["leq_measured"].fillna(sc["leq_workbook"])).groupby(sc["rule_segment"]).sum(),
-            "Drawdown loss - workbook LEQ": (base * sc["leq_workbook"]).groupby(sc["rule_segment"]).sum(),
-        }).reindex(order)
-        cmp.index = [S.seg_label(k) for k in order]
-        st.dataframe(cmp.style.format("{:,.3f}", subset=cmp.columns[:2]).format("${:,.0f}", subset=cmp.columns[2:]),
-                     width="stretch")
-        S.cap(f"LEQ source in use: `{cfg['drawdown_risk']['leq_source']}`. The account Behavioral CCF is a generator "
-              "parameter on this synthetic data (0.42, or 0.798 after a risk-deterioration limit event): "
-              "ISSUES_FOUND.md #16. The segmentation transactor rule (10 of 12) is separate from the regulatory "
-              "transactor test (12 of 12) that sets the 45% risk weight.")
