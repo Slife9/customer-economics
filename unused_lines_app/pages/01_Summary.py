@@ -1,25 +1,20 @@
 """Executive summary: the design mock-up's first page
 (Unused_Credit_Line_Dashboard_Mockup.pdf). The opening sentence, its four
-figure cards and the four-strategies box were removed at the user's request
-(Dec 2026); the page opens with the problem."""
+figure cards, the four-strategies box, the detail and analyst expanders and
+the "More detail" footer were removed at the user's request (Dec 2026; Home.py
+skips the footer here); the page opens with the problem."""
 import sys
 from html import escape
 from pathlib import Path
 
-import pandas as pd
-import streamlit as st
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from unused_lines_app.lib import state as S, theme as T, guide as G, results as R  # noqa: E402
-from engine.unused_lines import segments as SG  # noqa: E402
 
 S.header("Executive summary", "Which cards hold unused credit that costs more than it earns, and what to do about it.",
          legend="below")
 cfg = S.cfg()
 f = S.frame()
 pb = R.problem(f)
-st_ = S.run("base")["strategies"]
-ap = st_["approved_combined"]
 
 # ---------------------------------------------------- the problem
 T.section("The problem")
@@ -55,45 +50,3 @@ chosen = f'{T.card_head("How the cards were selected", "measured", "A card must 
          f'<div class="pi-steps">{tests}</div>'
 T.html(f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:21px"><div class="pi-box">{usage}</div>'
        f'<div class="pi-box">{chosen}</div></div>')
-
-# details
-with st.expander("The figures in a table"):
-    st.dataframe(pd.DataFrame([
-        ("Cards selected", f"{pb['accounts']:,} of {pb['open']:,} open cards ({pb['share']:.1%})"),
-        ("Card profit on these cards", f"{S.usd(pb['card_profit'])} a year ({S.usd(pb['per_card'])} per card)"),
-        ("Unused credit", f"{R.short(pb['ucl'])} ({S.usd(pb['ucl_per_card'])} per card)"),
-        ("Share of the limit used at statement date", f"about {pb['used_at_statement']:.0%} "
-         f"({R.short(pb['statement_balance'])} of {R.short(pb['limits'])} in limits)"),
-        ("Cards with no statement balance all year", f"about {pb['no_statement_balance']:.0%}"),
-    ], columns=["Measure", "Value"]), width="stretch", hide_index=True)
-    basis = cfg["balance_basis"]
-    S.cap("Usage is the 12-month average at statement date (before the customer's payment). Unused credit is the "
-          "12-month average of limit minus the balance outstanding during the month (the average of the statement and "
-          "after-payment balances)." if basis["cost"] == "midpoint" else
-          "Unused credit uses the balance after the customer's monthly payment.")
-with st.expander("How many open cards pass each test"):
-    st.dataframe(pd.DataFrame(R.funnel(f, cfg), columns=["Test (cumulative)", "Open cards still in"]).assign(
-        **{"Open cards still in": lambda d: d["Open cards still in"].map(lambda v: f"{v:,}")}),
-        width="stretch", hide_index=True)
-with st.expander("Key terms"):
-    st.dataframe(pd.DataFrame(G.KEY_TERMS, columns=["Term", "Meaning"]), width="stretch", hide_index=True)
-    S.cap("All figures come from a synthetic stress book of 100,000 customers and assume the March 2026 Basel III "
-          "endgame proposal is adopted; they are illustrative, not a forecast for any real bank.")
-if S.analyst():
-    with st.expander("Analyst: the approved value in detail, screen settings and sensitivity"):
-        S.md(f"- Approved combined (Base): {S.signed(ap['headline_value'])} = change in card profit "
-             f"{S.signed(ap['card_profit_change'])} + reduction in expected drawdown loss "
-             f"{S.signed(ap['drawdown_reduction'])}; relationship-adjusted {S.signed(ap['relationship_adjusted_change'])}.\n"
-             f"- Proposed {S.signed(st_['proposed'])}; awaiting decision {S.signed(st_['awaiting_decision'])}; "
-             f"warning letters {st_['warning_letters']:,.0f}.")
-        st.dataframe(R.strategy_rows(st_)[["number", "name", "status", "value", "components"]], width="stretch",
-                     hide_index=True)
-        sens = SG.drawdown_sensitivity(f)
-        S.md(f"- Utilisation basis: `balance_basis.screen = {cfg['balance_basis']['screen']}`; cost basis "
-             f"`balance_basis.cost = {cfg['balance_basis']['cost']}`; lever values "
-             f"`balance_basis.lever_values = {cfg['balance_basis']['lever_values']}`.\n"
-             f"- Counting expected drawdown loss in the screen would add **{sens['extra_accounts']:,}** cards "
-             f"({S.usd(-sens['extra_loss_after_drawdown'])} more loss after expected losses); default off.")
-        st.dataframe(pd.DataFrame([(SG.SCREEN_LABELS[k].format(**cfg["screen"]), int((~f[f"met:{k}"]).sum()))
-                                   for k in SG.SCREEN_LABELS], columns=["Criterion", "Accounts failing it"]),
-                     width="stretch", hide_index=True)

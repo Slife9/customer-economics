@@ -40,7 +40,8 @@ T.chrome(page.url_path or "summary", S.PAGES, S.data_line(), OS.SYSTEMS)
 page.run()
 # The user removed the "More detail" footer from these pages, and the page
 # footer from Where the cost sits (Dec 2026).
-if page.url_path not in ("strategies", "cost"):
+here = page.url_path or "summary"  # the default page's url_path can be empty
+if here not in ("summary", "strategies", "cost"):
     S.more_detail()
-if page.url_path != "cost":
+if here != "cost":
     T.footer()
