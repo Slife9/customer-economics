@@ -44,8 +44,8 @@ STRATEGY = "Rewards and promotions review"
 
 # Top navigation: (label, url path). The other pages (upload, data, downloads,
 # strategy guide) are linked from the pages themselves.
-TOP_NAV = [("Overview", "overview"), ("Segments", "segments"),
-           ("Customer drill-down", "customers"), ("Strategies and assumptions", "assumptions")]
+TOP_NAV = [("Overview", "overview"), ("Customer drill-down", "customers"),
+           ("Strategies and assumptions", "assumptions")]
 
 # Size of everything inside the pages relative to the mock-up's sizes, as on the
 # Customer Economics System. The header bar and the data strip keep the

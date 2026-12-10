@@ -24,7 +24,6 @@ st.set_page_config(page_title="Profit Insight — Rewards Profitability System",
 
 P = Path(__file__).parent / "pages"
 PAGES = [("05_Overview.py", "Overview", "overview"),
-         ("20_Segments.py", "Segments", "segments"),
          ("40_Customers.py", "Customer drill-down", "customers"),
          ("30_Assumptions.py", "Strategies and assumptions", "assumptions"),
          ("00_Load.py", "Analyse a new portfolio", "upload"),

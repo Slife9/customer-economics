@@ -49,7 +49,7 @@ python -m rewards_app.build_sample
 Save the prepared `.parquet` the page offers. Uploading it later skips the
 rebuild. A browser refresh starts a new session on the bundled sample.
 
-The header links the first four pages below (*Strategies and assumptions* also
+The header links the first three pages below (*Strategies and assumptions* also
 holds the strategy guide and regulation). *Analyse a new portfolio* opens from the
 strip; *Data and calibration* and *Downloads* have no link and open only by their
 URL (`/data`, `/downloads`).
@@ -57,7 +57,6 @@ URL (`/data`, `/downloads`).
 | Page | What it shows |
 |---|---|
 | Overview (landing) | Figure cards (today, measured; with the reward strategies, expected, for the scenario chosen), key takeaways, and charts: who the unprofitable accounts are, where the loss sits, the revenue-to-cost waterfall, the improvement by segment, reward cost % of revenue by segment, and the stress test |
-| Segments | Screen funnel, segment mix and loss, segment profiles and charts, the rules, and why accounts end up Unassigned |
 | Strategies and assumptions | First, "Who we change and how": the six groups in plain sentences (who they are, why they lose money, what changes, what happens), always the Base plan, figures from the loaded portfolio (`rewards_app/lib/group_story.py`). Under it, the strategy guide and regulation: the nine strategies (what each is, an example, compliance, when it pays, and which groups it is used for in the Base plan with its value); when each starts earning and reaches full value, its year-1 share, and its annual and year-1 value for a scenario (table, timeline, annual vs year-1 chart); what drives the timing; actions by segment; how the model works; US guardrails. The model's settings are not edited in the app: they live in `engine/rewards/config/reward_model_assumptions.json`, and Downloads offers the ones in use |
 | Customer drill-down | Worklist (filters, CSV). For one account: the screen and every segment rule, baseline and post-change P&L, leave probability and spend change, recommended actions |
 | Analyse a new portfolio | Upload a zipped portfolio or a prepared .parquet; instant check of the zip's contents; step-by-step run; headline results; save the prepared file; back to the bundled sample. Tables 25-27 are computed if missing and the zip has a build manifest |

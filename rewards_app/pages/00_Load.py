@@ -7,8 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from rewards_app.lib import state as S, theme as T  # noqa: E402
 from engine.core.contract import REQUIRED  # noqa: E402
 
-T.heading("Analyse a new portfolio", "Upload a portfolio and every page (Overview, Segments, "
-          "Customer drill-down and Downloads) runs the rewards analysis on it. The data stays on the machine running "
+T.heading("Analyse a new portfolio", "Upload a portfolio and every page (Overview, "
+          "Customer drill-down, Strategies and assumptions and Downloads) runs the rewards analysis on it. The data stays on the machine running "
           "this app.", legend="none")
 
 
