@@ -168,6 +168,19 @@ def portfolio_checks(label: str, root: Path, cfg: dict) -> pd.DataFrame:
             and abs(sum(r["year1"] for r in strategies) - total["year1"]) < 1e-6)
     words = " ".join(r[k] for r in table for k in ("problem", "change", "when", "rules", "who")).lower()
     banned = [w for w in ("interchange", " pp", "leq", "nep", "attrition", "lever", "scenario") if w in words]
+    from rewards_app.lib import customer_table as CT
+    worst = 0.0
+    for scn in A.SCENARIOS:
+        lv = A.levers_for(cfg, scn)
+        v = M.lever_values(t, cfg, lv)
+        y1 = M.year_one(v, cfg)
+        rec = CT.recovered(t, M.apply(t, cfg, lv), CT.shares(v, y1))
+        by_group = rec.groupby(t.loc[rec.index, "segment"]).sum()
+        worst = max(worst, max(abs(by_group.get(g, 0.0) - y1[g].sum()) for g in A.SEGMENTS),
+                    abs(by_group.get("unassigned", 0.0)))
+    record(f"{label}: customer table 'Recovered, year 1' adds up to each group's year-1 value (3 scenarios)",
+           worst < 1e-4, f"largest difference ${worst:.8f}")
+
     record(f"{label}: the nine strategies table adds up to the Base change; no jargon in the text",
            adds and not banned, f"{G.money(total['value'])} a year, {G.money(total['year1'])} in year 1"
            + (f"; jargon: {banned}" if banned else ""))
@@ -181,8 +194,12 @@ import sys, warnings; warnings.filterwarnings("ignore")
 from pathlib import Path
 repo, sample = Path(sys.argv[1]), Path(sys.argv[2]); sys.path.insert(0, str(repo))
 from streamlit.testing.v1 import AppTest
-from rewards_app.lib import state as S
+from rewards_app.lib import customer_grid, state as S
 from engine.rewards import data as D
+# AppTest cannot mount st.components.v2 components (Streamlit 1.54 raises a
+# TypeError for any of them), so the customer table's component is stood in
+# for; everything else on Customer drill-down still runs.
+customer_grid.render = lambda *a, **k: None
 if sample.suffix == ".parquet":
     root, added = sample, []; _, meta = D.load_account_frame(root)
 else:

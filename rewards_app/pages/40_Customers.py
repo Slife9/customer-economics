@@ -1,138 +1,74 @@
-"""Customer drill-down: the worklist and one account's screen, segment rules,
-P&L before and after, and the recommended actions (no mock-up page of its
-own; built from the mock-up's parts)."""
+"""Customer drill-down: the customer table, in the Customer Economics
+System's customer table style. A customer ID opens the account's details; a
+strategy opens its group's plan in plain English (rewards_app/lib/customer_table.py)."""
 import sys
 from html import escape
 from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from rewards_app.lib import state as S, theme as T  # noqa: E402
-from rewards_app.lib.guide import SEGMENT_ACTIONS  # noqa: E402
-from engine.rewards import segments as SG  # noqa: E402
+from rewards_app.lib import customer_grid as GRID, customer_table as CT, state as S, theme as T  # noqa: E402
 from engine.rewards.assumptions import SCENARIOS  # noqa: E402
 
+VISIBLE_ROWS = 20
 S.require()
-T.heading("Customer drill-down", "Find an account: why it is in scope, its card P&L, and what the reward strategies "
-          "do to it.")
+T.heading("Customer drill-down", "Every unprofitable reward card: its group, the strategy for that group, and what the "
+          "strategy recovers.")
 S.edited_badge()
 scn = T.scenario_control("customers", SCENARIOS, S.scenario())
-t, post, _ = S.run(scn)
-s = t[t["screened"]]
+t, post, sm = S.run(scn)
+table = CT.rows(t, post, scn)
 
-# ---------------------------------------------------- worklist
-T.section("Worklist", "Screened (unprofitable) reward accounts, largest loss first")
+T.section("Customer table", "Screened (unprofitable) reward accounts, largest loss first")
 f1, f2, f3 = st.columns(3)
-order = S.seg_order(s)
-segs = f1.multiselect("Segment", order, format_func=S.seg_label)
-progs = f2.multiselect("Programme", sorted(s["program"].dropna().unique()), format_func=S.program_label)
-search = f3.text_input("Search masked account or customer ID")
-view = s
+order = S.seg_order(t[t["screened"]])
+segs = f1.multiselect("Reward segment", order, format_func=S.seg_label)
+progs = f2.multiselect("Programme", sorted(table["program"].dropna().unique()), format_func=S.program_label)
+search = f3.text_input("Search account or customer ID")
+view = table
 if segs:
     view = view[view["segment"].isin(segs)]
 if progs:
     view = view[view["program"].isin(progs)]
-if search:
-    q = search.strip().upper()
+q = search.strip().upper()
+if q:
     view = view[view.index.str.contains(q, regex=False) | view["customer"].str.contains(q, regex=False)]
-wl = pd.DataFrame({
-    "Account": view.index, "Customer": view["customer"], "Segment": view["segment"].map(S.seg_label),
-    "Programme": view["program"].map(S.program_label), "Annual spend": view["spend"],
-    "Card profit (12m)": view["fully_loaded_profit"],
-    f"Change ({scn.capitalize()})": post.loc[view.index, "fully_loaded_profit"] - view["fully_loaded_profit"],
-    "Leave probability": post.loc[view.index, "attrition"]}).sort_values("Card profit (12m)")
-T.html(f'<div class="pi-note">{len(wl):,} of {len(s):,} screened accounts.</div>')
-st.dataframe(wl.style.format({"Annual spend": S.usd, "Card profit (12m)": S.usd, f"Change ({scn.capitalize()})": S.usd,
-                              "Leave probability": S.pct}), hide_index=True, width="stretch", height=360)
-st.download_button("Download this worklist (CSV)", wl.to_csv(index=False), f"rewards_worklist_{scn}.csv", "text/csv")
 
-# ---------------------------------------------------- one account
-T.section("One account")
-c1, c2 = st.columns(2)
-pick = c1.selectbox("Pick an account (first 1,000 of the worklist)", [""] + wl["Account"].head(1000).tolist())
-typed = c2.text_input("…or type any masked account number (screened or not)")
-acct = (typed.strip().upper() or pick)
-if not acct:
-    T.html('<div class="pi-note">Pick an account to see why it is in scope, its P&amp;L and what each reward strategy '
-           "does to it.</div>")
-    st.stop()
-if acct not in t.index:
-    st.error(f"{acct} is not a card account in this portfolio.")
-    st.stop()
+which = f"{len(view):,} of {len(table):,} screened accounts" if len(view) < len(table) else \
+    f"all {len(table):,} screened accounts"
+T.html(f'<div class="pi-note">Showing {which}, largest loss first. Scroll the table to see more. Click a customer ID '
+       "for the card's details, or a strategy for the problem, the plan, how it is put in place and what it is "
+       "worth.</div>")
+clicked = None
+if len(view):
+    clicked = GRID.render(view, CT.HEADERS + [CT.recovered_header(scn)], f"cust_grid_{scn}", VISIBLE_ROWS)
+else:
+    T.html('<div class="pi-note">No screened accounts match these filters.</div>')
+    if q in t.index:  # a card outside the screened population can still be opened
+        T.html(f'<div class="pi-note">{escape(q)} is a card account, but not in the screened (unprofitable) '
+               "population.</div>")
+        if st.button(f"Open {q}"):
+            CT.customer_dialog(q, t, post, scn)
+T.html(f'<div class="pi-note"><b>{escape(CT.recovered_header(scn))}</b>: what the strategy adds to this card\'s '
+       "profit in the first 12 months after launch, with the 45-day notice period inside those 12 months. It is an "
+       "expected value: it allows for the chance that the customer leaves. Cards in Unassigned get no reward change, "
+       "so nothing is recovered from them here.</div>")
+st.download_button(
+    "Download this table (CSV)",
+    view.assign(segment=view["segment_name"], program=view["programme"])
+        .rename(columns={"customer": "Customer", "segment": "Reward segment", "program": "Programme",
+                         "plan": "Strategy", "profit": "Card profit (12m)",
+                         "change": f"Full yearly change ({scn.capitalize()})",
+                         "recovered": CT.recovered_header(scn), "leave": "Leave probability"})
+        .drop(columns=["segment_name", "programme"]).rename_axis("Account").reset_index()
+        .to_csv(index=False),
+    f"rewards_customers_{scn}.csv", "text/csv")
 
-row = t.loc[acct]
-seg = row["segment"] if row["screened"] else None
-T.html(f'<div class="pi-card-title" style="font-size:20px">{escape(acct)} &nbsp;·&nbsp; customer '
-       f'{escape(str(row["customer"]))}</div>')
-ic = row["effective_interchange"]
-T.kpis([
-    ("Segment", S.seg_label(seg) if seg else "Not screened", None, T.NAVY),
-    ("Programme", S.program_label(row["program"]), None, T.ORANGE),
-    ("Tenure", f"{row['tenure_months']:.0f} months", None, T.BLUE),
-    ("Card profit, trailing 12 months", T.whole(row["fully_loaded_profit"]), None, T.BURNT,
-     "neg" if row["fully_loaded_profit"] < 0 else ""),
-])
-T.kpis([
-    ("Annual spend", T.whole(row["spend"]), None, T.NAVY),
-    ("Earn rate vs. interchange", f"{row['earn_rate']:.2%} / {ic:.2%}" if pd.notna(ic) else "n/a", None, T.ORANGE),
-    ("Paid in full (of 12 months)", f"{row['paid_in_full_months']:.0f}", None, T.BLUE),
-    ("Credit inquiries, 12 months", "n/a" if pd.isna(row["inquiries_12m"]) else f"{row['inquiries_12m']:.0f}", None,
-     T.NAVY),
-])
-
-trace = SG.segment_trace(t, acct, S.cfg())
-mark = lambda b: ("Met", "") if b else ("Not met", "neg")
-
-
-def trace_table(rules: list[dict]) -> str:
-    cols = [c for c in pd.DataFrame(rules).columns if c != "met"]
-    return T.table_html([(c.replace("_", " ").capitalize(), "l") for c in cols] + [("Result", "l")],
-                        [[(str(r[c]), "plain") for c in cols] + [mark(r["met"])] for r in rules], first="plain")
-
-
-T.html('<div class="pi-card-title">The screen</div>')
-T.html(trace_table(trace["screen"]))
-T.html('<div class="pi-card-title">Segment rules, in priority order</div>'
-       '<div class="pi-note" style="margin-top:4px">The first segment whose rules are all met wins.</div>')
-for sgt in trace["segments"]:
-    with st.expander(f"{'✅' if sgt['all_met'] else '▫️'} {S.seg_label(sgt['segment'])}",
-                     expanded=bool(seg and sgt["segment"] == seg)):
-        T.html(trace_table(sgt["rules"]))
-
-if not seg:
-    T.html('<div class="pi-callout">Not in the screened population, so no reward strategy is valued for this '
-           "account.</div>")
-    st.stop()
-
-# ---------------------------------------------------- P&L before / after
-T.section(f"Card P&L: measured baseline vs. {scn.capitalize()}",
-          "Post-change values are expected values (probability-weighted), not a prediction for this customer. "
-          "Costs are shown as positive amounts.")
-p = post.loc[acct]
-lines = [("Interchange", "interchange", "interchange"), ("Net interest (after funding)", "net_interest", "net_interest"),
-         ("Promo cost on new balance", None, "promo_cost"), ("Annual fee", "annual_fee", "annual_fee"),
-         ("Other fees", "other_fee", "other_fee"), ("Reward cost", "reward", "reward"),
-         ("Sign-up bonus (reward-model cost)", "signup_bonus", "signup_bonus"), ("Credit loss", "credit_loss", "credit_loss"),
-         ("Variable operating cost", "variable_opex", "variable_opex"), ("Capital", "capital", "capital"),
-         ("Migrated-account contribution", None, "migrated_contribution"), ("Fixed cost (held constant)", "fixed_cost", "fixed_cost"),
-         ("Fully loaded card profit", "fully_loaded_profit", "fully_loaded_profit"),
-         ("Non-card relationship profit", "noncard_profit", "noncard_profit"),
-         ("Relationship-adjusted profit", "relationship_adjusted_profit", "relationship_adjusted_profit")]
-T.html(T.table_html([("Line", "l"), ("Baseline (measured)", "r"), (scn.capitalize(), "r"), ("Change", "r")],
-                    [[n, T.money_cell(row[b] if b else 0.0), T.money_cell(p[a]),
-                      T.money_cell(p[a] - (row[b] if b else 0.0), plus=True)] for n, b, a in lines],
-                    widths=["46%", "18%", "18%", "18%"]))
-T.kpis([
-    ("Perceived reward value cut", T.pct(p["perceived_value_cut"]), None, T.ORANGE),
-    ("Probability of leaving", T.pct(p["attrition"]), None, T.BURNT),
-    ("Spend change if staying", T.pct(p["spend_change"]), None, T.BLUE),
-])
-
-g = SEGMENT_ACTIONS[seg]
-T.html(f'<div class="pi-callout"><b>Why this segment:</b> {escape(g["why"])}<br><br>{T.pill("recommendation")}'
-       f'&nbsp; <b>Recommended actions</b><ul style="margin:8px 0 0 0">'
-       + "".join(f"<li>{escape(a)}</li>" for a in g["actions"])
-       + f'</ul><br><b>Watch-out:</b> {escape(g["watch"])}</div>')
+if clicked:
+    kind, acct = clicked.split(":", 1)
+    if kind == "c":
+        CT.customer_dialog(acct, t, post, scn)
+    elif kind == "s":
+        CT.strategy_dialog(acct, t, post, sm, scn)
 S.caveat()
