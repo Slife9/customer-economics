@@ -200,6 +200,18 @@ def run(scn: str | None = None, multiplier: float = 1.0) -> dict:
     return _run(dataset(), _cfg_json(), scn or scenario(), float(multiplier))
 
 
+@st.cache_resource(show_spinner="Valuing every customer…", max_entries=3)
+def _accounts(name: str, cfg_json: str, scn: str) -> pd.DataFrame:
+    from unused_lines_app.lib import customer_values as CV
+    return CV.compute(_frame(name, cfg_json), json.loads(cfg_json), scn)
+
+
+def accounts(scn: str | None = None) -> pd.DataFrame:
+    """Per selected card: each strategy step's value, the overlap line and
+    the year-1 total (customer_values.compute). Shared and read-only."""
+    return _accounts(dataset(), _cfg_json(), scn or scenario())
+
+
 @st.cache_resource(show_spinner="Valuing the alternative setting…", max_entries=6)
 def _alt(name: str, cfg_json: str, overrides_json: str) -> dict:
     """Base-scenario headline under an alternative setting (e.g. the fixed

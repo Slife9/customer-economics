@@ -205,6 +205,21 @@ header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSideb
 .pi-legend-row i {{ display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 7px;
   vertical-align: -1px; box-sizing: border-box; }}
 
+/* the Conservative / Base / Aggressive switch (scenario_control), as on the Rewards system */
+.pi-scn-lab {{ font-size: 13px; font-weight: 700; color: {MUTED}; }}
+[class*="st-key-scnrow_"] {{ align-items: center; gap: 10px; }}
+[class*="st-key-scn_"] [data-testid="stButtonGroup"] > div {{ gap: 0 !important; }}
+[class*="st-key-scn_"] button {{ border: 1px solid {NAVY} !important; border-radius: 0 !important; min-height: 40px;
+  height: 40px; padding: 0 16px !important; background: #fff !important; margin: 0 0 0 -1px !important; }}
+[class*="st-key-scn_"] button p {{ color: {NAVY} !important; font-size: 14px !important; font-weight: 700 !important; }}
+[class*="st-key-scn_"] button[kind$="Active"], [class*="st-key-scn_"] button[data-testid$="Active"] {{
+  background: {NAVY} !important; }}
+[class*="st-key-scn_"] button[kind$="Active"] p, [class*="st-key-scn_"] button[data-testid$="Active"] p {{
+  color: #fff !important; }}
+.pi-callout {{ background: {TINT}; border-radius: 6px; padding: 18px 21px; font-size: 14px; color: {INK}; line-height: 21px; }}
+.pi-callout b {{ color: {NAVY}; }}
+.pi-table tr.total td {{ background: {TINT}; font-weight: 700; color: {NAVY}; }}
+
 /* boxes with a list: tint with a navy top line, peach with an orange one */
 .pi-list {{ border-radius: 6px; padding: 18px 23px 16px; height: 100%; box-sizing: border-box; }}
 .pi-list.tint {{ background: {TINT}; border-top: 2px solid {NAVY}; }}
@@ -497,6 +512,19 @@ def card_head(title: str, kind: str | None, subtitle: str | None = None, big: bo
 def card(key: str, where=st):
     """A white bordered card (a keyed container styled by CSS)."""
     return where.container(key=f"card_{key}")
+
+
+def scenario_control(key: str, scenarios: list[str], current: str, where=st) -> str:
+    """The joined Conservative / Base / Aggressive buttons with the "Scenario"
+    label (as on the Rewards system); returns the chosen scenario."""
+    with where.container(key=f"scnrow_{key}", horizontal=True, width="content"):
+        html('<span class="pi-scn-lab">Scenario</span>', width="content")
+        with st.container(key=f"scn_{key}", width="content"):
+            pick = st.segmented_control("Scenario", scenarios, default=current, format_func=str.capitalize,
+                                        key=f"scnw_{key}", label_visibility="collapsed")
+    pick = pick or current
+    st.session_state["scenario"] = pick
+    return pick
 
 
 def legend_row(items: list[tuple[str, str]]) -> str:

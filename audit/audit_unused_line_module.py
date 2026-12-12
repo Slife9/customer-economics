@@ -476,6 +476,23 @@ def strategy_checks(f: pd.DataFrame, cfg: dict, label: str) -> None:
                 and not acted.loc[~s3, "warning_required"].any()),
            f"by primary strategy {acted['strategy'].value_counts().sort_index().to_dict()}; "
            f"{int(acted['warning_required'].sum()):,} need the warning")
+    from unused_lines_app.lib import customer_values as CV
+    worst, parts = 0.0, []
+    for scn in cfg["scenarios"]:
+        sm = ST.evaluate(f, cfg, scn)
+        cv = CV.compute(f, cfg, scn)  # float32 columns: compared relative to each total
+        steps = max(abs(float(cv[f"v:{r.strategy}:{r.step}"].astype(float).sum()) - r.headline_value)
+                    / max(abs(r.headline_value), 1.0) for r in sm["table"].itertuples())
+        y1 = sum(float(cv[f"v:{CV.step_id(k, s)}"].sum()) * CV.year1_share(cfg, d) for k, s, d in CV.steps(cfg)) \
+            + float(cv[f"v:{CV.OVERLAP}"].sum()) * cfg["timing"][CV.CAMPAIGN]["year1_share"]
+        outside = float(cv.loc[~cv[f"t:{CV.OVERLAP}"], f"v:{CV.OVERLAP}"].abs().max())
+        worst = max(worst, steps, abs(float(cv["full"].astype(float).sum()) - sm["total_potential"])
+                    / max(abs(sm["total_potential"]), 1),
+                    abs(float(cv["year1"].sum()) - y1) / max(abs(y1), 1), outside)
+        parts.append(f"{scn} {cv['full'].sum():+,.0f} = total potential {sm['total_potential']:+,.0f}, year 1 "
+                     f"{cv['year1'].sum():+,.0f}")
+    record(f"{label}: customer table: each card's step values add up to every step's value and to the total "
+           "potential; year 1 = each step's value x its year-1 share (3 scenarios)", worst < 1e-4, "; ".join(parts))
 
 
 def sample_checks(cfg: dict) -> None:
@@ -767,6 +784,11 @@ sys.path.insert(0, sys.argv[1])
 import psutil
 from pathlib import Path
 from streamlit.testing.v1 import AppTest
+from unused_lines_app.lib import customer_grid
+# AppTest cannot mount st.components.v2 components (Streamlit 1.54 raises a
+# TypeError for any of them), so the customer table's component is stood in
+# for; everything else on the page still runs.
+customer_grid.render = lambda *a, **k: None
 home = Path(sys.argv[1]) / "unused_lines_app" / "Home.py"
 pages = sorted((home.parent / "pages").glob("*.py"))
 

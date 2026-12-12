@@ -1,6 +1,7 @@
 """The four strategies: the design mock-up's third page - who we change and
-how (the six groups in plain sentences), what the strategies are worth, and
-how they roll out. Removed at the user's request (Dec 2026): the strategy
+how (the six groups in plain sentences), the customer table (every selected
+card, its main strategy and what it recovers, by scenario; Dec 2026), what the
+strategies are worth, and how they roll out. Removed at the user's request (Dec 2026): the strategy
 cards, the 90-day warning table, "What we deliberately don't do", the
 pilot boxes, the detail and analyst panels, and the "More detail" footer
 (Home.py skips it on this page)."""
@@ -8,8 +9,11 @@ import sys
 from html import escape
 from pathlib import Path
 
+import streamlit as st
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from unused_lines_app.lib import state as S, theme as T, results as R, group_story as GS  # noqa: E402
+from unused_lines_app.lib import customer_grid as GRID, customer_table as CT  # noqa: E402
 
 S.header("The four strategies", "What each strategy does, who it reaches, what it is worth, and how it rolls out.")
 cfg = S.cfg()
@@ -26,6 +30,57 @@ pb = R.problem(f)
 T.section("Who we change and how", f"Base plan. {S.DATASET_NAMES[S.dataset()]}. Hover on a group for its exact "
           "figures.")
 T.html(GS.table_html(GS.rows(f, cfg, st_)))
+
+# Customer table: every selected card, its main strategy and what the four strategies recover, by scenario
+# (unused_lines_app/lib/customer_table.py, structured as the Rewards system's Customer drill-down).
+VISIBLE_ROWS = 20
+T.section("Customer table", "Every selected card: its group, its main strategy and what the four strategies "
+          "recover, largest loss first.")
+scn = T.scenario_control("customers", cfg["scenarios"], S.scenario())
+acc = S.accounts(scn)
+table = CT.rows(f, acc, cfg)
+c1, c2, c3 = st.columns(3)
+groups = c1.multiselect("Group", [g for g in GS.ORDER if (table["group"] == g).any()], format_func=GS.NAMES.get)
+plans = c2.multiselect("Strategy", list(dict.fromkeys(sorted(table["plan"].unique()))))
+search = c3.text_input("Search account or customer ID")
+view = table
+if groups:
+    view = view[view["group"].isin(groups)]
+if plans:
+    view = view[view["plan"].isin(plans)]
+q = search.strip().upper()
+if q:
+    view = view[view.index.str.contains(q, regex=False) | view["customer"].str.contains(q, regex=False)]
+which = (f"{len(view):,} of {len(table):,} selected cards" if len(view) < len(table)
+         else f"all {len(table):,} selected cards")
+T.html(f'<div class="pi-note">Showing {which}, largest loss first. Scroll the table to see more. Click a customer ID '
+       "for the card's details, or a strategy for the problem, what changes for this customer, how it is put in "
+       "place and what it is worth.</div>")
+clicked = None
+if len(view):
+    clicked = GRID.render(view, CT.HEADERS + [CT.recovered_header(scn)], f"cust_grid_{scn}", VISIBLE_ROWS)
+else:
+    T.html('<div class="pi-note">No selected cards match these filters.</div>')
+T.html(f'<div class="pi-note"><b>{escape(CT.recovered_header(scn))}</b>: what the four strategies add to this card '
+       "in the first 12 months, as change in card profit plus lower expected loss from unused credit drawn before a "
+       "default. All four strategies count, including the unused-card actions that still need your decision and "
+       "stopping automatic increases. Expected values: they allow for the chance the customer responds, leaves or defaults. "
+       "The strategy shown is the one worth the most for that card; the pop-up lists every step that reaches it."
+       "</div>")
+st.download_button(
+    "Download this table (CSV)",
+    view.assign(group=view["group_name"])
+        .rename(columns={"customer": "Customer", "group": "Group", "unused": "Unused credit", "plan": "Strategy",
+                         "profit": "Card profit (12m)", "full": f"Full yearly value ({scn.capitalize()})",
+                         "recovered": CT.recovered_header(scn)})
+        .drop(columns=["group_name", "main"]).rename_axis("Account").reset_index().to_csv(index=False),
+    f"unused_line_customers_{scn}.csv", "text/csv")
+if clicked:
+    kind, account = clicked.split(":", 1)
+    if kind == "c":
+        CT.customer_dialog(account, f, acc, cfg, scn)
+    elif kind == "s":
+        CT.strategy_dialog(account, f, acc, cfg, scn, S.run(scn)["strategies"])
 
 # How the mock-up shortens a strategy on the value chart and the timeline.
 CHART_NAME = {"use_it_or_lose_it": "Dormant cards"}
