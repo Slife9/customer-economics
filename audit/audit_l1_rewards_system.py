@@ -174,11 +174,19 @@ def portfolio_checks(label: str, root: Path, cfg: dict) -> pd.DataFrame:
         lv = A.levers_for(cfg, scn)
         v = M.lever_values(t, cfg, lv)
         y1 = M.year_one(v, cfg)
-        rec = CT.recovered(t, M.apply(t, cfg, lv), CT.shares(v, y1))
+        per = CT.account_values(t, cfg, lv)
+        seg = t.loc[per.index, "segment"]
+        post = M.apply(t, cfg, lv)
+        change = post.loc[per.index, "fully_loaded_profit"] - t.loc[per.index, "fully_loaded_profit"]
+        rec = CT.recovered(t, cfg, lv)
         by_group = rec.groupby(t.loc[rec.index, "segment"]).sum()
-        worst = max(worst, max(abs(by_group.get(g, 0.0) - y1[g].sum()) for g in A.SEGMENTS),
+        worst = max(worst, float((per.groupby(seg).sum().T.reindex(columns=A.SEGMENTS, fill_value=0.0) - v)
+                                 .abs().max().max()),
+                    float((per.sum(axis=1) - change).abs().max()),
+                    max(abs(by_group.get(g, 0.0) - y1[g].sum()) for g in A.SEGMENTS),
                     abs(by_group.get("unassigned", 0.0)))
-    record(f"{label}: customer table 'Recovered, year 1' adds up to each group's year-1 value (3 scenarios)",
+    record(f"{label}: customer table: each card's strategy values add up to its change and to the group values; "
+           "'Recovered, year 1' adds up to each group's year-1 value (3 scenarios)",
            worst < 1e-4, f"largest difference ${worst:.8f}")
 
     record(f"{label}: the nine strategies table adds up to the Base change; no jargon in the text",

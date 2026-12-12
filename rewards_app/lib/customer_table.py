@@ -2,12 +2,12 @@
 
 - Each screened account gets its group's plan: one name for the group's whole
   package of reward strategies (PLANS).
-- Recovered, year 1: the account's change in card profit under the chosen
-  scenario (model.apply, an expected value that allows for the chance the
-  customer leaves) times its group's year-1 share: the group's year-1 value
-  over its full annual value (model.lever_values and model.year_one, the
-  first 12 months after launch, 45-day notice included). Summed over a group
-  it is exactly that group's year-1 value.
+- Each strategy's value for each account (account_values): the model's own
+  split of the change between strategies (model.lever_values), kept per
+  account. Expected values that allow for the chance the customer leaves.
+- Recovered, year 1: those values times each strategy's year-1 share (the
+  first 12 months after launch, 45-day notice included; model.year_one).
+  Summed over a group it is exactly that group's year-1 value.
 - A customer ID opens the account's details (the screen, the group rules,
   card P&L before and after, recommended actions); a plan opens the plan in
   plain English for that customer's group.
@@ -20,13 +20,15 @@ rewards_app/lib/strategy_table.py.
 from __future__ import annotations
 
 from html import escape
+from math import factorial
 
+import numpy as np
 import pandas as pd
 import streamlit as st
 
 from rewards_app.lib import group_story as G, state as S, strategy_table as ST, theme as T
 from rewards_app.lib.guide import SEGMENT_ACTIONS
-from engine.rewards import assumptions as A, segments as SG
+from engine.rewards import assumptions as A, model as M, segments as SG
 
 PLANS = {"relationship": "Gentle changes to keep the relationship",
          "quasi_cash": "Stop points on cash-like payments",
@@ -67,32 +69,53 @@ STEPS = dict(zip(ST.LEVERS, [
 HEADERS = ["Customer ID", "Reward segment", "Programme", "Strategy", "Card profit, 12 months"]
 
 
-def shares(v: pd.DataFrame, y1: pd.DataFrame) -> dict[str, float]:
-    """Each group's year-1 value as a share of its full annual value, from
-    model.lever_values and model.year_one (strategy x group)."""
-    annual, first = v.sum(), y1.sum()
-    return {g: float(first[g] / annual[g]) if annual[g] else 0.0 for g in annual.index}
+def account_values(t: pd.DataFrame, cfg: dict, levers: dict) -> pd.DataFrame:
+    """Each strategy's value for each account in a reward group (accounts x
+    strategies): model.lever_values' Shapley split, kept per account instead
+    of summed per group, with the model's own formulas (model._inputs,
+    model._lines). A row adds up to the account's change under model.apply;
+    a group's column sums are model.lever_values."""
+    m = cfg["portfolio"]["behavioural_response_multiplier"]
+    s_all = t[t["segment"].isin(A.SEGMENTS)]
+    out = pd.DataFrame(0.0, index=s_all.index, columns=A.LEVERS)
+    for seg in A.SEGMENTS:
+        s = s_all[s_all["segment"] == seg]
+        on = [k for k in A.LEVERS if levers[k][seg] != 0]
+        if s.empty or not on:
+            continue
+        x, n, zero = M._inputs(s, cfg), len(on), np.zeros(len(s))
+        v = []
+        for mask in range(2 ** n):
+            L = {k: zero for k in A.LEVERS}
+            L.update({k: np.full(len(s), float(levers[k][seg])) for i, k in enumerate(on) if mask >> i & 1})
+            v.append(np.asarray(M._lines(x, cfg, L, m)["fully_loaded_profit"], dtype=float))
+        weight = [factorial(j) * factorial(n - j - 1) / factorial(n) for j in range(n)]
+        for i, k in enumerate(on):
+            out.loc[s.index, k] = sum(weight[bin(mask).count("1")] * (v[mask | 1 << i] - v[mask])
+                                      for mask in range(2 ** n) if not mask >> i & 1)
+    return out
 
 
-def year1_shares(scn: str) -> dict[str, float]:
-    return shares(*S.lever_values(scn))
+def year_one(values: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+    """Each strategy's value times its year-1 share (model.year_one, per account)."""
+    return values.mul(pd.Series({k: cfg["lever_timing"][k]["year1_share"] for k in A.LEVERS}), axis=1)
 
 
-def recovered(t: pd.DataFrame, post: pd.DataFrame, share: dict[str, float]) -> pd.Series:
+def recovered(t: pd.DataFrame, cfg: dict, levers: dict) -> pd.Series:
     """Recovered, year 1, for every screened account (0 for Unassigned)."""
     s = t[t["screened"]]
-    change = post.loc[s.index, "fully_loaded_profit"] - s["fully_loaded_profit"]
-    return change * s["segment"].map(share).fillna(0.0)
+    return year_one(account_values(t, cfg, levers), cfg).sum(axis=1).reindex(s.index, fill_value=0.0)
 
 
 def rows(t: pd.DataFrame, post: pd.DataFrame, scn: str) -> pd.DataFrame:
     """Every screened account for the table, indexed by account, largest loss first."""
     s = t[t["screened"]]
+    c = S.cfg()
     change = post.loc[s.index, "fully_loaded_profit"] - s["fully_loaded_profit"]
     return pd.DataFrame({
         "customer": s["customer"], "segment": s["segment"], "segment_name": s["segment"].map(S.seg_label),
         "program": s["program"], "programme": s["program"].map(S.program_label), "plan": s["segment"].map(PLANS),
-        "profit": s["fully_loaded_profit"], "change": change, "recovered": recovered(t, post, year1_shares(scn)),
+        "profit": s["fully_loaded_profit"], "change": change, "recovered": recovered(t, c, A.levers_for(c, scn)),
         "leave": post.loc[s.index, "attrition"],
     }, index=s.index).sort_values("profit")
 
@@ -130,10 +153,65 @@ def _customer_kpis(acct: str, t: pd.DataFrame, post: pd.DataFrame, scn: str, rec
     ])
 
 
+def _values(acct: str, t: pd.DataFrame, scn: str) -> pd.Series:
+    """This account's value per strategy, a year."""
+    c = S.cfg()
+    v = account_values(t.loc[[acct]], c, A.levers_for(c, scn))
+    return v.loc[acct] if acct in v.index else pd.Series(0.0, index=A.LEVERS)
+
+
 def _recovered(acct: str, t: pd.DataFrame, post: pd.DataFrame, scn: str) -> float:
-    seg = t.loc[acct, "segment"]
-    change = post.loc[acct, "fully_loaded_profit"] - t.loc[acct, "fully_loaded_profit"]
-    return float(change * year1_shares(scn).get(seg, 0.0))
+    return float(year_one(_values(acct, t, scn).to_frame().T, S.cfg()).sum(axis=1).iloc[0])
+
+
+def _for_customer(k: str, row: pd.Series, setting: float, tight: bool) -> str:
+    """What strategy `k` means for this card, from its own data and the group's setting."""
+    spend, reward = row["spend"], row["reward"]
+    if k == "earn_rate_reduction_pp":
+        return (f"This card earns {row['earn_rate']:.2%} on purchases today. From [date], future purchases earn "
+                f"{max(row['earn_rate'] - setting, 0):.2%} (−{setting * 100:.2f} points). Rewards already earned are "
+                "not affected.")
+    if k == "excluded_spend_share":
+        return ("No points on wallet top-ups, money transfers, cash-like purchases, tax or gambling, and a reduced 0.5% "
+                f"on rent and utilities. The plan assumes about {T.pct(setting, 0)} of this group's rewarded spending "
+                f"stops earning: about {T.whole(spend * setting)} of this customer's {T.whole(spend)} a year. Today "
+                f"{T.pct(row['flagged_spend_share'], 0)} of their spending is on cash-like payments.")
+    if k == "bonus_category_cap_cut":
+        cap = ("3% on grocery, gas and dining up to $1,500 a quarter, then 1%." if tight else
+               "2% on grocery, gas and dining up to $6,000 a year, then 1%.")
+        cat = row["bonus_category_spend"]
+        reach = ("well above the $6,000 a year the cap covers" if cat > 6_000 else
+                 "under the $6,000 a year the cap covers, so the cap barely touches them")
+        return (f"{cap} This customer spends {T.whole(cat)} a year in those categories "
+                f"({T.pct(row['bonus_category_share'], 0)} of their spending), {reach}. The plan assumes the cap "
+                f"removes about {ST.about(setting, {**ST.SHARES, 0.2: 'a fifth'})} of this group's rewards.")
+    if k == "redemption_steering_cut":
+        return ("Cash and statement credit stay at full value; merchandise is repriced to 0.7–0.8 cents a point, with "
+                f"a $25 minimum for cash and statement credit by default. This card's rewards cost {T.whole(reward)} "
+                f"a year today; each point redeemed gets about {T.pct(setting, 0)} cheaper for the bank.")
+    if k == "annual_fee_increase_usd":
+        first = (" This card is under a year old, so not before its first anniversary." if row["tenure_months"] < 12
+                 else "")
+        return f"A ${setting:,.0f} annual fee, charged at the card's anniversary, with the right to say no.{first}"
+    if k == "merchant_funded_share":
+        return ('Offers switched on in the app, such as "10% back, up to $15, at [shop]". Shops are expected to pay '
+                f"about {T.pct(setting, 0)} of this customer's reward cost, about {T.whole(reward * setting)} a year. "
+                "Nothing is taken away.")
+    if k == "product_change_share":
+        return ('An offer to move to the no-fee "Everyday" card: 1% on everything, an interest rate 2 points lower, the '
+                f"same account, limit and history. About {G.one_in(setting)} customers in this group are expected to "
+                "move, so the value is weighted by that chance.")
+    if k == "revolving_balance_uplift":
+        return ("A balance transfer at 3.99% for 12 months (3% fee) or instalments on purchases of $250+, if their "
+                f"credit score is 700+. This customer carries {T.whole(row['revolving_balance'])} of interest-earning "
+                f"balance today; the offer aims to raise it by about {T.pct(setting, 0)}.")
+    if row["signup_bonus"] > 0.5:
+        return (f"This customer's sign-up bonus cost {T.whole(row['signup_bonus'])} in the last 12 months. The new "
+                "rules ($200 after $4,000 in 6 months, one bonus per card family every 4 years, none after 5+ new "
+                "cards in 2 years, taken back if the card closes within 12 months) cut this group's bonus cost by "
+                f"about {T.pct(setting, 0)}.")
+    return ("This customer had no sign-up bonus in the last 12 months, so the new rules save nothing on this card; "
+            "they shape future sign-ups.")
 
 
 # ------------------------------------------------------------ customer pop-up
@@ -251,19 +329,29 @@ def strategy_dialog(acct: str, t: pd.DataFrame, post: pd.DataFrame, sm: pd.DataF
     _para(escape(story["do"]))
     used = [k for k in ST.LEVERS if levers[k][seg]] if seg != "unassigned" else []
     if used:
-        v, y1 = S.lever_values(scn)
         timing = c["lever_timing"]
-        new_rate = G.rate(1.5 - max(float(x) for x in levers["earn_rate_reduction_pp"].values()) * 100)
-        _title(f"The strategies in this plan, {scn.capitalize()}")
+        mine = _values(acct, t, scn)
+        mine_y1 = year_one(mine.to_frame().T, c).iloc[0]
+        row = t.loc[acct]
+        tight = lambda k: float(levers[k][seg]) >= max(float(x) for x in levers[k].values())  # noqa: E731
+        order = sorted(used, key=lambda k: -mine[k])
+        _title(f"The strategies for this customer, {scn.capitalize()}")
         T.html(T.table_html(
-            [("Strategy", "l"), ("What the customer sees", "l"), ("When the money comes in", "l"),
-             ("Rules we must follow", "l"), ("Worth for this group a year", "r"), ("Year 1", "r")],
-            [[ST.NAMES[k], ST.CHANGE[k].format(new=new_rate) if k == "earn_rate_reduction_pp" else ST.CHANGE[k],
+            [("Strategy", "l"), ("What changes for this customer", "l"), ("When the money comes in", "l"),
+             ("Rules we must follow", "l"), ("Worth a year for this customer", "r"), ("Year 1", "r")],
+            [[ST.NAMES[k], _for_customer(k, row, float(levers[k][seg]), tight(k)),
               f"Starts month {timing[k]['months_to_start']:g}; full value by month "
               f"{timing[k]['months_to_full_value']:g}; {timing[k]['year1_share']:.0%} in year 1",
-              ST.RULES[k], T.money_cell(v.loc[k, seg], plus=True), T.money_cell(y1.loc[k, seg], plus=True)]
-             for k in sorted(used, key=lambda k: -v.loc[k, seg])],
-            wrap=True, widths=["15%", "25%", "17%", "19%", "12%", "12%"]))
+              ST.RULES[k], T.money_cell(mine[k], plus=True), T.money_cell(mine_y1[k], plus=True)]
+             for k in order]
+            + [["All strategies for this customer", "", "", "", T.money_cell(mine[used].sum(), plus=True),
+                T.money_cell(mine_y1[used].sum(), plus=True)]],
+            wrap=True, total=True, widths=["14%", "31%", "15%", "18%", "11%", "11%"]))
+        T.html('<div class="pi-note" style="margin-top:8px">Each value is what that strategy adds to this card\'s '
+               "profit: its share of the card's change, what it adds on top of the others averaged over every order "
+               "they could be switched on in (the same method as the group totals). The rows add up to the card's "
+               "full yearly change, and the year-1 column to \"Recovered in year 1\". Expected values: they allow for "
+               "the chance the customer leaves.</div>")
 
         _title("How to put it in place")
         steps = sorted(used, key=lambda k: (timing[k]["months_to_start"], ST.LEVERS.index(k)))
