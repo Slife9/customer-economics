@@ -91,7 +91,7 @@ export default function (component) {
         + `<div class="cut">${esc(d.segments[d.seg[i]])}</div>`
         + `<div class="cut">${esc(d.scores[d.score[i]])}</div>`
         + `<div><span class="pill" style="background:${pill[0]};color:${pill[1]}">${esc(band)}</span></div>`
-        + `<div class="cut">${strat ? `<a class="s" href="#" data-a="s" data-id="${id}" title="Why this strategy, how to carry it out and what it could be worth">${esc(strat)}</a>` : ''}</div>`
+        + `<div class="cut">${!strat ? '' : d.link5 ? `<a class="s" href="#" data-a="s" data-id="${id}" title="Why this strategy, how to carry it out and what it could be worth">${esc(strat)}</a>` : `<span title="${esc(d.tips[d.strat[i]] || strat)}">${esc(strat)}</span>`}</div>`
         + `<div class="r"><span class="${p < 0 ? 'neg' : 'pos'}">${money(p)}</span></div>`
         + `</div>`;
     }
@@ -115,19 +115,27 @@ def _codes(values: pd.Series) -> tuple[list[int], list[str]]:
     return codes.tolist(), [str(x) for x in names]
 
 
-def render(rows: pd.DataFrame, key: str, visible_rows: int) -> str | None:
+def render(rows: pd.DataFrame, key: str, visible_rows: int,
+           reason: tuple[str, pd.Series, dict[str, str]] | None = None) -> str | None:
     """Draw the table; returns the clicked link ("c:<id>" or "s:<id>") on the
-    run that click triggered, else None."""
+    run that click triggered, else None. `reason` = (header, text per row,
+    tooltip per text) puts plain text in place of the routed strategy links
+    (customers not in any strategy, app/lib/excluded_table.py)."""
     seg, segments = _codes(rows["Segment"].astype(str))
     score, scores = _codes(rows["Credit Score Band"].astype(str).map(T.band_label))
     band, bands = _codes(rows["cev_band"].astype(str))
-    # astype(object): on a categorical, map() keeps the categories and "" (not routed) is not one.
-    strat, strategies = _codes(rows["routed_lever"].astype(object).map(T.strategy))
+    if reason:
+        strat, strategies = _codes(reason[1].astype(str))
+    else:
+        # astype(object): on a categorical, map() keeps the categories and "" (not routed) is not one.
+        strat, strategies = _codes(rows["routed_lever"].astype(object).map(T.strategy))
     ids = rows[K].astype(str).tolist()
     data = {
-        "sig": f"{len(ids)}:{ids[0]}:{ids[-1]}", "headers": HEADERS, "row_h": ROW_HEIGHT,
+        "sig": f"{len(ids)}:{ids[0]}:{ids[-1]}",
+        "headers": HEADERS if not reason else HEADERS[:4] + [reason[0]] + HEADERS[5:], "row_h": ROW_HEIGHT,
         "visible": visible_rows, "id": ids, "seg": seg, "segments": segments, "score": score, "scores": scores,
-        "band": band, "bands": bands, "strat": strat, "strategies": strategies,
+        "band": band, "bands": bands, "strat": strat, "strategies": strategies, "link5": not reason,
+        "tips": [reason[2].get(s, s) for s in strategies] if reason else [],
         "profit": rows[NEP].astype(float).round(0).astype(int).tolist(),
         "pill": {b: list(T.VALUE_BAND_PILL.get(b, (T.TINT, T.INK))) for b in bands},
     }

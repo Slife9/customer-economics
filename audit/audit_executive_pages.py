@@ -123,4 +123,20 @@ for cust in sample_ids:
 assert checked > 0, "no sampled customer had card ledger history to check"
 print(f"  PASS  drill-down waterfall net matches cv['card_net'] for {checked} sampled customers")
 
+sec("T-NOT-IN-STRATEGY: the 'Customers not in any strategy' page lists exactly the customers "
+    "the Executive summary counts, group by group")
+from app.lib import exclusions as EX  # noqa: E402
+result = {"customer_view": cv, "suppressed": suppressed_pop}
+ex = EX.summary(result)
+listed = EX.excluded_customers(result, ["Masked Customer Number", "trailing_12m_net_economic_profit"])
+pbr = ex["protected_by_reason"]
+counted = {"hardship": pbr["Hardship"], "accommodation-plan": pbr["Accommodation plan"], "scra": pbr["SCRA"],
+           "charged-off": ex["charged_off"], "collections": ex["in_collections"],
+           "card-closed-other": ex["card_closed_other"], "card-closed": ex["card_closed"] - ex["card_closed_other"]}
+per_group = listed["group"].value_counts()
+assert all(int(per_group.get(k, 0)) == n for k, n in counted.items()), (per_group.to_dict(), counted)
+assert len(listed) == ex["excluded"] and listed["Masked Customer Number"].is_unique
+assert set(counted) == {k for k, _, _ in EX.GROUPS}
+print(f"  PASS  {len(listed):,} customers listed, one row each; every group's count matches the summary table")
+
 sec("ALL CHECKS PASSED")

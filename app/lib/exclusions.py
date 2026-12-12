@@ -16,6 +16,17 @@ import pandas as pd
 
 PROTECTED_REASONS = {"HARDSHIP": "Hardship", "ACCOMMODATION_PLAN": "Accommodation plan", "SCRA": "SCRA"}
 NEP = "trailing_12m_net_economic_profit"
+# The groups, in the order a customer is counted: (key, name, why no strategy
+# applies). The key is also the ?group= value of the page that lists them
+# (app/pages/03_Not_In_Strategy.py).
+GROUPS = [("hardship", "Hardship", "Protected: in hardship"),
+          ("accommodation-plan", "Accommodation plan", "Protected: on an accommodation plan"),
+          ("scra", "SCRA", "Protected: Servicemembers Civil Relief Act"),
+          ("charged-off", "Charged off", "The loss is final; only recoveries remain"),
+          ("collections", "90+ days past due", "With the collections team"),
+          ("card-closed-other", "Card closed, has deposit or loan", "No open card; the deposit or loan continues"),
+          ("card-closed", "Card closed, no other product", "No open card")]
+PROTECTED_GROUPS = {"HARDSHIP": "hardship", "ACCOMMODATION_PLAN": "accommodation-plan", "SCRA": "scra"}
 
 
 def excluded_mask(cv: pd.DataFrame) -> tuple[pd.Series, pd.Series, pd.Series]:
@@ -36,6 +47,26 @@ def all_customers(result: dict, columns: list[str]) -> pd.DataFrame:
     aside by suppression (same columns, one row per customer)."""
     sup = result["suppressed"].suppressed
     parts = [result["customer_view"][columns]] + ([sup[columns]] if len(sup) else [])
+    return pd.concat(parts, ignore_index=True)
+
+
+def excluded_customers(result: dict, columns: list[str]) -> pd.DataFrame:
+    """Every customer not in any strategy, one row each: `columns` plus
+    `group` (a GROUPS key). Protected customers come from suppression, the
+    rest from the customer view, with the same masks as summary()."""
+    cv = result["customer_view"]
+    sup = result["suppressed"].suppressed
+    charged_off, in_collections, closed = excluded_mask(cv)
+    other = (cv["holds_deposit"] | cv["holds_loan"]).astype(bool)
+    group = pd.Series(None, index=cv.index, dtype=object)
+    group[charged_off] = "charged-off"
+    group[in_collections] = "collections"
+    group[closed & other] = "card-closed-other"
+    group[closed & ~other] = "card-closed"
+    out = group.notna()
+    parts = [cv.loc[out, columns].assign(group=group[out])]
+    if len(sup):
+        parts.insert(0, sup[columns].assign(group=sup["suppression_reason"].astype(str).map(PROTECTED_GROUPS)))
     return pd.concat(parts, ignore_index=True)
 
 

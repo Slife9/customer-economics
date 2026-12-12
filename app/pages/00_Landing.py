@@ -11,7 +11,7 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from app.lib import charts as C, exclusions as EX, theme as T  # noqa: E402
+from app.lib import charts as C, excluded_table as ET, exclusions as EX, theme as T  # noqa: E402
 
 T.heading("Executive summary", "What each customer is worth after every cost, and which strategy fixes it.")
 result = T.require_result()
@@ -50,25 +50,16 @@ T.kpis([
      "excluding every customer not in a strategy", "red"),
 ])
 
-# 1b. Who is not in any strategy, each customer counted once
-reasons = {"Hardship": "Protected: in hardship", "Accommodation plan": "Protected: on an accommodation plan",
-           "SCRA": "Protected: Servicemembers Civil Relief Act"}
-groups = ([(k, reasons[k], v) for k, v in ex["protected_by_reason"].items()]
-          + [("Charged off", "The loss is final; only recoveries remain", ex["charged_off"]),
-             ("90+ days past due", "With the collections team", ex["in_collections"]),
-             ("Card closed, has deposit or loan", "No open card; the deposit or loan continues",
-              ex["card_closed_other"]),
-             ("Card closed, no other product", "No open card", ex["card_closed"] - ex["card_closed_other"])])
-cells = "".join(f'<div class="h{" r" if i > 1 else ""}">{h}</div>'
-                for i, h in enumerate(["Group", "Why no strategy applies", "Customers", "Share"]))
-cells += "".join(f'<div>{g}</div><div class="m">{why}</div><div class="r">{n:,}</div>'
-                 f'<div class="r m">{n / max(ex["total"], 1):.1%}</div>' for g, why, n in groups)
-cells += (f'<div class="t">Total</div><div class="t"></div><div class="t r">{ex["excluded"]:,}</div>'
-          f'<div class="t r">{ex["excluded"] / max(ex["total"], 1):.1%}</div>')
-T.html('<div class="pi-box" style="display:block">'
-        + T.card_head("Customers not in any strategy", "measured",
-                      "Each customer counted once, in the first group that applies")
-        + f'<div class="pi-xtable">{cells}</div></div>')
+# 1b. Who is not in any strategy, each customer counted once; a group name lists its customers
+pbr = ex["protected_by_reason"]
+counts = {"hardship": pbr["Hardship"], "accommodation-plan": pbr["Accommodation plan"], "scra": pbr["SCRA"],
+          "charged-off": ex["charged_off"], "collections": ex["in_collections"],
+          "card-closed-other": ex["card_closed_other"], "card-closed": ex["card_closed"] - ex["card_closed_other"]}
+with T.card("excluded"):
+    T.html(T.card_head("Customers not in any strategy", "measured",
+                       "Each customer counted once, in the first group that applies. Click a group to list its "
+                       "customers."))
+    ET.groups_table(counts, ex["total"], ex["excluded"])
 
 # 2. Card economics waterfall | customers by value band
 left, right = st.columns([780, 558], gap="small")

@@ -17,6 +17,7 @@ import streamlit as st
 
 SYSTEMS = "pages/01_Systems.py"  # the front door: the app's default page (Dec 2026)
 HOME = "pages/00_Landing.py"
+NOT_IN_STRATEGY = "pages/03_Not_In_Strategy.py"  # opened from the Executive summary's groups table
 LOAD_DATA = "pages/05_Load_Data.py"
 PORTFOLIO_ECONOMICS = "pages/10_Portfolio_Economics.py"
 PLAYBOOK = "pages/21_Lever_Playbook.py"
@@ -53,6 +54,8 @@ def pages() -> dict[str, st.Page]:
     reg = {
         SYSTEMS: st.Page(SYSTEMS, title="Profit Insight systems", default=True),
         HOME: st.Page(HOME, title="Executive summary", url_path="executive-summary"),
+        NOT_IN_STRATEGY: st.Page(NOT_IN_STRATEGY, title="Customers not in any strategy",
+                                 url_path="customers-not-in-any-strategy"),
         PORTFOLIO_ECONOMICS: st.Page(PORTFOLIO_ECONOMICS, title="Portfolio economics",
                                      url_path="portfolio-economics"),
         LEVERS: st.Page(LEVERS, title="Strategies", url_path="strategies"),
@@ -69,4 +72,6 @@ def pages() -> dict[str, st.Page]:
 
 def header_page(path: str) -> str:
     """The header link to underline for the page at `path`."""
+    if path == NOT_IN_STRATEGY:
+        return HOME
     return LEVERS if path in _UNDER_LEVERS else path

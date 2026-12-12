@@ -68,7 +68,11 @@ in `.streamlit/config.toml` (16 x SCALE). Change both together.
 
 **Header pages**
 - **Executive summary** (`pages/00_Landing.py`, mock-up page 1) — five KPI
-  cards, the card economics waterfall, customers by value
+  cards, the customers not in any strategy (each group name opens
+  **Customers not in any strategy**, `pages/03_Not_In_Strategy.py`, filtered
+  to that group: the customer economics table's layout with the reason in place
+  of the routed strategy, and the same customer pop-up, protected customers
+  included; `app/lib/excluded_table.py`), the card economics waterfall, customers by value
   band, card-only loss vs. full relationship, below-cost loss by strategy, and
   "Where to look next" built from this run's findings.
 - **Portfolio economics** (mock-up page 2) — the three measured rates, product

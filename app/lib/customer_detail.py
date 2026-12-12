@@ -15,10 +15,20 @@ FRIENDLY = {"reward_expense": "Rewards", "funding_cost": "Funding", "credit_cost
             "capital_cost": "Capital", "servicing cost this customer caused": "Servicing this customer caused"}
 
 
-def plain_reason(lever, reason, collections_status="") -> tuple[str, str]:
+PROTECTED = {"HARDSHIP": "in hardship", "ACCOMMODATION_PLAN": "on an accommodation plan",
+             "SCRA": "covered by the Servicemembers Civil Relief Act (SCRA)"}
+
+
+def plain_reason(lever, reason, collections_status="", protected=None, card_closed=False) -> tuple[str, str]:
     """The routing decision in plain words: (title, sentence). Reads the
-    engine's own reason (engine/core/routing.py), so nothing is re-derived."""
+    engine's own reason (engine/core/routing.py) and suppression reason
+    (engine/core/suppression.py), so nothing is re-derived."""
     reason = "" if T.is_na(reason) else str(reason)
+    if not T.is_na(protected) and str(protected):
+        return ("No strategy: protected",
+                f"This customer is {PROTECTED.get(str(protected), str(protected).lower())}, so they are set aside "
+                "from every strategy whatever their economics. Their cost is an obligation, not a loss to fix; it "
+                "stays in the portfolio total.")
     if lever == "COLLECTIONS" or collections_status in ("CHARGED_OFF", "IN_COLLECTIONS"):
         if collections_status == "CHARGED_OFF":
             return ("Collections and recovery: charged off",
@@ -27,7 +37,7 @@ def plain_reason(lever, reason, collections_status="") -> tuple[str, str]:
         return ("Collections and recovery: in collections",
                 "The account is 90 or more days past due and belongs to the collections team. It is "
                 "outside every strategy; its loss stays in the portfolio total.")
-    if lever == "CARD_CLOSED":
+    if lever == "CARD_CLOSED" or (not T.is_na(card_closed) and bool(card_closed)):
         return ("No strategy: card closed",
                 "The customer has no card open at the latest cycle. The strategies act on an open card, so "
                 "none applies; any deposit or loan stays in the relationship and in the portfolio total.")
@@ -67,8 +77,9 @@ def render(cv: pd.DataFrame, customer_id: str) -> None:
     costs = [(n, v) for n, v in drivers[2:] if v < 0]
     largest = min(costs, key=lambda d: d[1]) if costs else None
     top = max(max(abs(v) for _, v in drivers), 1.0)
-    title, sentence = plain_reason(r["routed_lever"], r.get("routing_reason"),
-                                   r.get("collections_status", ""))
+    title, sentence = plain_reason(r.get("routed_lever"), r.get("routing_reason"),
+                                   r.get("collections_status", ""), r.get("suppression_reason"),
+                                   r.get("card_closed", False))
 
     T.html(f'<div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;'
             f'color:{T.MUTED}">Customer</span><b style="font-size:16px;color:{T.NAVY}">{customer_id}</b>'
@@ -108,7 +119,10 @@ def render(cv: pd.DataFrame, customer_id: str) -> None:
 
 @st.dialog("Why is this customer profitable or unprofitable?", width="large")
 def open_dialog(result: dict, customer_id: str) -> None:
-    render(result["customer_view"], customer_id)
+    cv = result["customer_view"]
+    if not (cv["Masked Customer Number"] == customer_id).any():  # a protected customer, set aside by suppression
+        cv = result["suppressed"].suppressed
+    render(cv, customer_id)
     # The lever pages' Full Economic Workup, in full (app/lib/customer_workup.py).
     T.html(f'<div class="pi-section" style="margin-top:12px">Full economic workup</div>'
             f'<div class="pi-note" style="margin-top:8px">Everything this view is built on: the customer\'s '
