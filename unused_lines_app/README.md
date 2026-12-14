@@ -20,6 +20,7 @@ python -m streamlit run unused_lines_app/Home.py
   problem), Where the cost sits (how unused credit costs money, the customer groups), The four
   strategies (who we change and how, the customer table, what they are worth, implementation). The
   mock-up's fourth page, Safeguards and evidence, was removed at the user's request (Dec 2026).
+- **Customer groups** on Where the cost sits: each group name opens the group in plain English (who they are, the six selection tests with the cards left after each, the group's rule with what each condition means and how many cards meet it, the order the groups are checked in, a typical card, what the group costs and the calculation on a real card from the group; `lib/group_detail.py`).
 - **Customer table** on The four strategies, structured as the Rewards system's Customer drill-down:
   every selected card with its group, unused credit, main strategy (the one of the four worth the most
   for it), card profit and "Recovered, year 1" for the chosen scenario, all four strategies counted

@@ -784,11 +784,12 @@ sys.path.insert(0, sys.argv[1])
 import psutil
 from pathlib import Path
 from streamlit.testing.v1 import AppTest
-from unused_lines_app.lib import customer_grid
+from unused_lines_app.lib import customer_grid, group_detail
 # AppTest cannot mount st.components.v2 components (Streamlit 1.54 raises a
-# TypeError for any of them), so the customer table's component is stood in
-# for; everything else on the page still runs.
+# TypeError for any of them), so the customer table's and the groups table's
+# components are stood in for; everything else on the pages still runs.
 customer_grid.render = lambda *a, **k: None
+group_detail.table = lambda *a, **k: None
 home = Path(sys.argv[1]) / "unused_lines_app" / "Home.py"
 pages = sorted((home.parent / "pages").glob("*.py"))
 

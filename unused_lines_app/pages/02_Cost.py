@@ -1,5 +1,6 @@
 """Where the cost sits: the design mock-up's second page - how unused credit
-costs money (the worked example) and which customer groups carry the cost.
+costs money (the worked example) and which customer groups carry the cost (each group name opens the group in plain
+English, Dec 2026).
 The detail and analyst expanders, the "More detail" footer and the page
 footer were removed at the user's request (Dec 2026; Home.py skips both
 footers on this page)."""
@@ -8,7 +9,7 @@ from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from unused_lines_app.lib import state as S, theme as T, guide as G, results as R  # noqa: E402
+from unused_lines_app.lib import state as S, theme as T, results as R, group_detail as GD  # noqa: E402
 from engine.unused_lines import exposure as X  # noqa: E402
 
 S.header("Where the cost sits", "What unused credit costs the bank, and which customers carry that cost.")
@@ -73,7 +74,6 @@ T.kpis([
 ])
 
 # ---------------------------------------------------- customers and where the cost sits
-order = cfg["segments"]["order"]
 gt = R.group_table(f, cfg)
 top = gt["total"].idxmax()
 T.section("Customers and where the cost sits")
@@ -82,12 +82,12 @@ T.headline(f"The biggest group is not where the cost and risk sit: {escape(S.seg
            f"<b>{R.short(gt.loc[top, 'total'])} a year</b> and "
            f"{gt.loc[top, 'drawdown'] / max(pb['drawdown'], 1):.0%} of all expected drawdown loss.")
 T.html(f'<div class="pi-note" style="margin-bottom:-12px">The {pb["accounts"]:,} cards fall into six groups. A card '
-       "goes into the first group whose rule it meets, in the order below.</div>")
-T.html(T.table_html(
-    [("#", "c"), ("Group", "l"), ("Cards", "r"), ("Share", "r"), ("Rule a card must meet", "l")],
-    [[str(i), (S.seg_label(k), "lab"), f"{int(gt.loc[k, 'cards']):,}", f"{gt.loc[k, 'share']:.0%}",
-      (G.group_rule(k, cfg), "cut")] for i, k in enumerate(order, 1)],
-    first="plain", widths=["64px", "335px", "126px", "110px", "auto"]))
+       "goes into the first group whose rule it meets, in the order below. Click a group for what it is, how cards get "
+       "into it and what it costs, in plain English.</div>")
+# Each group name opens the group in plain English (unused_lines_app/lib/group_detail.py).
+picked = GD.table(gt, cfg)
+if picked:
+    GD.dialog(picked, f, cfg, S.run("base")["strategies"])
 
 by = gt.sort_values("total", ascending=False)
 top_total = float(by["total"].max()) or 1.0
