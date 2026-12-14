@@ -19,6 +19,7 @@ rewards_app/lib/strategy_table.py.
 """
 from __future__ import annotations
 
+import re
 from html import escape
 from math import factorial
 
@@ -27,7 +28,6 @@ import pandas as pd
 import streamlit as st
 
 from rewards_app.lib import group_story as G, state as S, strategy_table as ST, theme as T
-from rewards_app.lib.guide import SEGMENT_ACTIONS
 from engine.rewards import assumptions as A, model as M, segments as SG
 
 PLANS = {"relationship": "Gentle changes to keep the relationship",
@@ -125,11 +125,42 @@ def recovered_header(scn: str) -> str:
 
 
 # ------------------------------------------------------------ helpers shared by the pop-ups
-def _trace_table(rules: list[dict]) -> str:
-    cols = [c for c in pd.DataFrame(rules).columns if c != "met"]
-    mark = lambda b: ("Met", "") if b else ("Not met", "neg")  # noqa: E731
-    return T.table_html([(c.replace("_", " ").capitalize(), "l") for c in cols] + [("Result", "l")],
-                        [[(str(r[c]), "plain") for c in cols] + [mark(r["met"])] for r in rules], first="plain")
+def _plain(text) -> str:
+    """A rule's threshold or value in words: '>= 10' -> 'at least 10', no table names."""
+    s = re.sub(r"\s*\(Table\d+\)", "", str(text)).replace("$-", T.MINUS + "$").replace("/yr", " a year")
+    for sign, word in ((">=", "at least"), ("<=", "at most"), (">", "more than"), ("<", "under")):
+        s = re.sub(sign + r"\s*", word + " ", s)
+    return s.replace(" OR ", ", or ")
+
+
+def _met(b: bool):
+    return ("Met", "") if b else ("Not met", "neg")
+
+
+def _screen_table(trace: dict) -> str:
+    """The screen: each test with this card's value."""
+    return T.table_html([("Test", "l"), ("This card", "l"), ("Result", "l")],
+                        [[(f"{_plain(r['rule'])}: {_plain(r['threshold'])}", "plain"), (_plain(r["actual"]), "plain"),
+                          _met(r["met"])] for r in trace["screen"]],
+                        first="plain", widths=["62%", "22%", "16%"], wrap=True)
+
+
+def _rules_table(trace: dict, only: str | None = None) -> str:
+    """The group rules in priority order, with this card's own values; the
+    first group whose rules are all met is the card's group."""
+    body = []
+    for sgt in trace["segments"]:
+        if only and sgt["segment"] != only:
+            continue
+        name = escape(S.seg_label(sgt["segment"])) + (" <b>(this card's group)</b>"
+                                                       if trace["assigned"] == sgt["segment"] else "")
+        rule = "<br>".join(escape(f"{_plain(r['rule'])}: {_plain(r['threshold'])}") for r in sgt["rules"])
+        card = "<br>".join(escape(_plain(r["actual"])) + (": Met" if r["met"] else ': <span class="neg">Not met</span>')
+                           for r in sgt["rules"])
+        body.append([(T.Raw(name), "plain"), (T.Raw(rule), "plain"), (T.Raw(card), "plain"),
+                     "Qualifies" if sgt["all_met"] else ("Does not qualify", "neg")])
+    return T.table_html([("Group", "l"), ("Rule", "l"), ("This card", "l"), ("Result", "l")], body,
+                        first="plain", widths=["18%", "40%", "26%", "16%"], wrap=True)
 
 
 def _title(text: str) -> None:
@@ -138,19 +169,6 @@ def _title(text: str) -> None:
 
 def _para(text: str) -> None:
     T.html(f'<div style="font-size:14px;line-height:22px;color:{T.INK};margin-top:6px">{text}</div>')
-
-
-def _customer_kpis(acct: str, t: pd.DataFrame, post: pd.DataFrame, scn: str, recovered: float) -> None:
-    row, p = t.loc[acct], post.loc[acct]
-    change = p["fully_loaded_profit"] - row["fully_loaded_profit"]
-    T.kpis([
-        ("Card profit today, 12 months", T.whole(row["fully_loaded_profit"]), None, T.BURNT,
-         "neg" if row["fully_loaded_profit"] < 0 else ""),
-        (f"With the {scn.capitalize()} plan, a year", T.whole(p["fully_loaded_profit"]), None, T.NAVY,
-         "neg" if p["fully_loaded_profit"] < 0 else ""),
-        ("Recovered in year 1", T.whole(recovered, plus=True), "first 12 months, notice included", T.BLUE),
-        ("Full yearly change", T.whole(change, plus=True), f"chance of leaving {T.pct(p['attrition'])}", T.ORANGE),
-    ])
 
 
 def _values(acct: str, t: pd.DataFrame, scn: str) -> pd.Series:
@@ -214,7 +232,60 @@ def _for_customer(k: str, row: pd.Series, setting: float, tight: bool) -> str:
             "they shape future sign-ups.")
 
 
+def _used(seg: str, levers: dict) -> list[str]:
+    return [k for k in ST.LEVERS if levers[k][seg]] if seg != "unassigned" else []
+
+
+def _strategies_table(acct: str, t: pd.DataFrame, scn: str) -> None:
+    """The strategies for this customer: what each means for this card and
+    what it is worth, with a total row."""
+    c = S.cfg()
+    seg = t.loc[acct, "segment"]
+    levers = A.levers_for(c, scn)
+    used = _used(seg, levers)
+    if not used:
+        T.html('<div class="pi-callout" style="margin-top:14px">No reward change for this card: its loss is not a '
+               "rewards problem, so it is passed to the credit risk and operations teams.</div>")
+        return
+    timing = c["lever_timing"]
+    mine = _values(acct, t, scn)
+    mine_y1 = year_one(mine.to_frame().T, c).iloc[0]
+    row = t.loc[acct]
+    tight = lambda k: float(levers[k][seg]) >= max(float(x) for x in levers[k].values())  # noqa: E731
+    order = sorted(used, key=lambda k: -mine[k])
+    _title(f"The strategies for this customer, {scn.capitalize()}")
+    T.html(T.table_html(
+        [("Strategy", "l"), ("What changes for this customer", "l"), ("When the money comes in", "l"),
+         ("Rules we must follow", "l"), ("Worth a year for this customer", "r"), ("Year 1", "r")],
+        [[ST.NAMES[k], _for_customer(k, row, float(levers[k][seg]), tight(k)),
+          f"Starts month {timing[k]['months_to_start']:g}; full value by month "
+          f"{timing[k]['months_to_full_value']:g}; {timing[k]['year1_share']:.0%} in year 1",
+          ST.RULES[k], T.money_cell(mine[k], plus=True), T.money_cell(mine_y1[k], plus=True)]
+         for k in order]
+        + [["All strategies for this customer", "", "", "", T.money_cell(mine[used].sum(), plus=True),
+            T.money_cell(mine_y1[used].sum(), plus=True)]],
+        wrap=True, total=True, widths=["14%", "31%", "15%", "18%", "11%", "11%"]))
+    T.html('<div class="pi-note" style="margin-top:8px">Each value is what that strategy adds to this card\'s '
+           "profit: its share of the card's change, what it adds on top of the others averaged over every order "
+           "they could be switched on in (the same method as the group totals). The rows add up to the card's "
+           "full yearly change, and the year-1 column to \"Recovered in year 1\". Expected values: they allow for "
+           "the chance the customer leaves.</div>")
+
+
 # ------------------------------------------------------------ customer pop-up
+PL_LINES = [("Interchange (the shop fee)", "interchange", "interchange"),
+            ("Net interest (after funding)", "net_interest", "net_interest"),
+            ("Promo cost on new balance", None, "promo_cost"), ("Annual fee", "annual_fee", "annual_fee"),
+            ("Other fees", "other_fee", "other_fee"), ("Reward cost", "reward", "reward"),
+            ("Sign-up bonus", "signup_bonus", "signup_bonus"), ("Credit loss", "credit_loss", "credit_loss"),
+            ("Variable operating cost", "variable_opex", "variable_opex"), ("Capital", "capital", "capital"),
+            ("Contribution of a card moved to the simpler card", None, "migrated_contribution"),
+            ("Fixed cost (held constant)", "fixed_cost", "fixed_cost"),
+            ("Card profit after every cost", "fully_loaded_profit", "fully_loaded_profit"),
+            ("Profit from the customer's other products", "noncard_profit", "noncard_profit"),
+            ("Profit including other products", "relationship_adjusted_profit", "relationship_adjusted_profit")]
+
+
 @st.dialog("This customer's card", width="large")
 def customer_dialog(acct: str, t: pd.DataFrame, post: pd.DataFrame, scn: str) -> None:
     row = t.loc[acct]
@@ -225,60 +296,36 @@ def customer_dialog(acct: str, t: pd.DataFrame, post: pd.DataFrame, scn: str) ->
     T.kpis([
         ("Reward segment", S.seg_label(seg) if seg else "Not screened", None, T.NAVY),
         ("Programme", S.program_label(row["program"]), None, T.ORANGE),
-        ("Tenure", f"{row['tenure_months']:.0f} months", None, T.BLUE),
-        ("Card profit, trailing 12 months", T.whole(row["fully_loaded_profit"]), None, T.BURNT,
+        ("Annual spend", T.whole(row["spend"]), None, T.BLUE),
+        ("Card profit, 12 months", T.whole(row["fully_loaded_profit"]), None, T.BURNT,
          "neg" if row["fully_loaded_profit"] < 0 else ""),
     ])
     T.kpis([
-        ("Annual spend", T.whole(row["spend"]), None, T.NAVY),
-        ("Earn rate vs. interchange", f"{row['earn_rate']:.2%} / {ic:.2%}" if pd.notna(ic) else "n/a", None, T.ORANGE),
-        ("Paid in full (of 12 months)", f"{row['paid_in_full_months']:.0f}", None, T.BLUE),
-        ("Credit inquiries, 12 months", "n/a" if pd.isna(row["inquiries_12m"]) else f"{row['inquiries_12m']:.0f}",
-         None, T.NAVY),
+        ("Earn rate vs. shop fee", f"{row['earn_rate']:.2%} / {ic:.2%}" if pd.notna(ic) else "n/a",
+         "what the card pays in rewards / what shops pay the bank", T.NAVY),
+        ("Months paid in full", f"{row['paid_in_full_months']:.0f} of 12", None, T.ORANGE),
+        ("Tenure", f"{row['tenure_months']:.0f} months", None, T.BLUE),
+        ("Reward cost a year", T.whole(row["reward"] + row["signup_bonus"]), "including any sign-up bonus", T.BURNT),
     ])
     trace = SG.segment_trace(t, acct, S.cfg())
-    _title("The screen")
-    T.html(_trace_table(trace["screen"]))
+    _title("Why this card was selected")
+    T.html(_screen_table(trace))
     _title("Segment rules, in priority order")
-    T.html('<div class="pi-note" style="margin-top:4px">The first segment whose rules are all met wins.</div>')
-    for sgt in trace["segments"]:
-        with st.expander(f"{'✅' if sgt['all_met'] else '▫️'} {S.seg_label(sgt['segment'])}",
-                         expanded=bool(seg and sgt["segment"] == seg)):
-            T.html(_trace_table(sgt["rules"]))
+    T.html('<div class="pi-note" style="margin-top:4px">The first group whose rules are all met is the card\'s group; '
+           "cards that meet none are Unassigned.</div>" + _rules_table(trace))
     if not seg:
-        T.html('<div class="pi-callout">Not in the screened population, so no reward strategy is valued for this '
-               "account.</div>")
+        T.html('<div class="pi-callout" style="margin-top:14px">Not in the screened population, so no reward strategy '
+               "is valued for this account.</div>")
         return
-
-    _title(f"Card P&L: measured baseline vs. {scn.capitalize()}")
-    T.html('<div class="pi-note" style="margin-top:4px">Post-change values are expected values (probability-weighted), '
-           "not a prediction for this customer. Costs are shown as positive amounts.</div>")
     p = post.loc[acct]
-    lines = [("Interchange", "interchange", "interchange"), ("Net interest (after funding)", "net_interest", "net_interest"),
-             ("Promo cost on new balance", None, "promo_cost"), ("Annual fee", "annual_fee", "annual_fee"),
-             ("Other fees", "other_fee", "other_fee"), ("Reward cost", "reward", "reward"),
-             ("Sign-up bonus (reward-model cost)", "signup_bonus", "signup_bonus"),
-             ("Credit loss", "credit_loss", "credit_loss"), ("Variable operating cost", "variable_opex", "variable_opex"),
-             ("Capital", "capital", "capital"), ("Migrated-account contribution", None, "migrated_contribution"),
-             ("Fixed cost (held constant)", "fixed_cost", "fixed_cost"),
-             ("Fully loaded card profit", "fully_loaded_profit", "fully_loaded_profit"),
-             ("Non-card relationship profit", "noncard_profit", "noncard_profit"),
-             ("Relationship-adjusted profit", "relationship_adjusted_profit", "relationship_adjusted_profit")]
-    T.html(T.table_html([("Line", "l"), ("Baseline (measured)", "r"), (scn.capitalize(), "r"), ("Change", "r")],
+    _title(f"What the card earns and costs a year: today vs. {scn.capitalize()}")
+    T.html('<div class="pi-note" style="margin-top:4px">With the plan, figures are expected values (they allow for the '
+           "chance the customer leaves or spends less), not a prediction. Costs are shown as positive amounts.</div>")
+    T.html(T.table_html([("Line", "l"), ("Today (measured)", "r"), (scn.capitalize(), "r"), ("Change", "r")],
                         [[n, T.money_cell(row[b] if b else 0.0), T.money_cell(p[a]),
-                          T.money_cell(p[a] - (row[b] if b else 0.0), plus=True)] for n, b, a in lines],
+                          T.money_cell(p[a] - (row[b] if b else 0.0), plus=True)] for n, b, a in PL_LINES],
                         widths=["46%", "18%", "18%", "18%"]))
-    T.kpis([
-        ("Perceived reward value cut", T.pct(p["perceived_value_cut"]), None, T.ORANGE),
-        ("Probability of leaving", T.pct(p["attrition"]), None, T.BURNT),
-        ("Spend change if staying", T.pct(p["spend_change"]), None, T.BLUE),
-        ("Recovered in year 1", T.whole(_recovered(acct, t, post, scn), plus=True), None, T.NAVY),
-    ])
-    g = SEGMENT_ACTIONS[seg]
-    T.html(f'<div class="pi-callout"><b>Why this segment:</b> {escape(g["why"])}<br><br>{T.pill("recommendation")}'
-           f'&nbsp; <b>{escape(PLANS[seg])}</b><ul style="margin:8px 0 0 0">'
-           + "".join(f"<li>{escape(a)}</li>" for a in g["actions"])
-           + f'</ul><br><b>Watch-out:</b> {escape(g["watch"])}</div>')
+    _strategies_table(acct, t, scn)
     S.caveat()
 
 
@@ -305,65 +352,46 @@ def _example(acct: str, t: pd.DataFrame, post: pd.DataFrame, scn: str, recovered
 @st.dialog("Strategy", width="large")
 def strategy_dialog(acct: str, t: pd.DataFrame, post: pd.DataFrame, sm: pd.DataFrame, scn: str) -> None:
     c = S.cfg()
-    seg = t.loc[acct, "segment"]
+    row, p = t.loc[acct], post.loc[acct]
+    seg = row["segment"]
     levers = A.levers_for(c, scn)
     story = {r["key"]: r for r in G.rows(t, sm, levers, c["thresholds"])}[seg]
     recovered = _recovered(acct, t, post, scn)
     T.html(f'<div style="display:flex;align-items:center;gap:12px">{T.pill("recommendation")}'
            f'<b style="font-size:20px;color:{T.NAVY}">{escape(PLANS[seg])}</b></div>'
-           f'<div class="pi-note" style="margin-top:6px">For customer {escape(str(t.loc[acct, "customer"]))} in '
+           f'<div class="pi-note" style="margin-top:6px">For customer {escape(str(row["customer"]))} in '
            f'{escape(S.seg_label(seg))}, {scn.capitalize()} plan.</div>')
-    _customer_kpis(acct, t, post, scn, recovered)
-
+    T.kpis([
+        ("Card profit today, 12 months", T.whole(row["fully_loaded_profit"]), None, T.BURNT,
+         "neg" if row["fully_loaded_profit"] < 0 else ""),
+        ("Annual spend", T.whole(row["spend"]), escape(S.program_label(row["program"])), T.NAVY),
+        ("Recovered in year 1", T.whole(recovered, plus=True), "first 12 months, notice included", T.BLUE),
+        (f"Full yearly value, {scn.capitalize()}",
+         T.whole(p["fully_loaded_profit"] - row["fully_loaded_profit"], plus=True),
+         f"chance of leaving {T.pct(p['attrition'])}", T.ORANGE),
+    ])
     _title("The problem")
     _para(escape(story["why"]))
     _title("Who is in this group")
     _para(escape(story["who"]))
-    rules = next(s_["rules"] for s_ in SG.segment_trace(t, acct, c)["segments"] if s_["segment"] == seg) \
-        if seg != "unassigned" else None
-    if rules:
+    if seg != "unassigned":
         T.html('<div class="pi-note" style="margin-top:8px">This customer against the group\'s rules:</div>'
-               + _trace_table(rules))
-
-    _title("What we change")
+               + _rules_table(SG.segment_trace(t, acct, c), only=seg))
+    _title("What we change for this group")
     _para(escape(story["do"]))
-    used = [k for k in ST.LEVERS if levers[k][seg]] if seg != "unassigned" else []
+    used = _used(seg, levers)
+    _strategies_table(acct, t, scn)
+    _title("How to put it in place")
     if used:
         timing = c["lever_timing"]
-        mine = _values(acct, t, scn)
-        mine_y1 = year_one(mine.to_frame().T, c).iloc[0]
-        row = t.loc[acct]
-        tight = lambda k: float(levers[k][seg]) >= max(float(x) for x in levers[k].values())  # noqa: E731
-        order = sorted(used, key=lambda k: -mine[k])
-        _title(f"The strategies for this customer, {scn.capitalize()}")
-        T.html(T.table_html(
-            [("Strategy", "l"), ("What changes for this customer", "l"), ("When the money comes in", "l"),
-             ("Rules we must follow", "l"), ("Worth a year for this customer", "r"), ("Year 1", "r")],
-            [[ST.NAMES[k], _for_customer(k, row, float(levers[k][seg]), tight(k)),
-              f"Starts month {timing[k]['months_to_start']:g}; full value by month "
-              f"{timing[k]['months_to_full_value']:g}; {timing[k]['year1_share']:.0%} in year 1",
-              ST.RULES[k], T.money_cell(mine[k], plus=True), T.money_cell(mine_y1[k], plus=True)]
-             for k in order]
-            + [["All strategies for this customer", "", "", "", T.money_cell(mine[used].sum(), plus=True),
-                T.money_cell(mine_y1[used].sum(), plus=True)]],
-            wrap=True, total=True, widths=["14%", "31%", "15%", "18%", "11%", "11%"]))
-        T.html('<div class="pi-note" style="margin-top:8px">Each value is what that strategy adds to this card\'s '
-               "profit: its share of the card's change, what it adds on top of the others averaged over every order "
-               "they could be switched on in (the same method as the group totals). The rows add up to the card's "
-               "full yearly change, and the year-1 column to \"Recovered in year 1\". Expected values: they allow for "
-               "the chance the customer leaves.</div>")
-
-        _title("How to put it in place")
         steps = sorted(used, key=lambda k: (timing[k]["months_to_start"], ST.LEVERS.index(k)))
         T.html('<ol style="margin:8px 0 0 0;padding-left:22px;font-size:14px;line-height:22px">'
                + "".join(f"<li><b>Month {timing[k]['months_to_start']:g}:</b> {escape(STEPS[k])}</li>" for k in steps)
                + "</ol>")
     else:
-        _title("How to put it in place")
         _para("No reward change. Pass these cards to the credit risk and operations teams: check each card's credit "
               "loss, fraud and servicing cost, and route it to the strategy that fixes that cost. Nothing is "
               "recovered here from rewards.")
-
     _title("Example: this customer")
     _para(_example(acct, t, post, scn, recovered))
     _title(f"What happens to the whole group, {scn.capitalize()}")
