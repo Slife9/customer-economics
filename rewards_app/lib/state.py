@@ -22,7 +22,12 @@ if str(ROOT) not in sys.path:
 
 from engine.rewards import assumptions as A, data as D, segments as SG, model as M  # noqa: E402
 
+# The default (Dec 2026) is the same 100,000 customers as Customer Economics
+# and Unused Credit Line, screened on Customer Economics card scope, so the
+# three systems' figures reconcile. The stress book stays available.
 SAMPLES = {
+    "100,000-customer portfolio (shared with Customer Economics)":
+        ROOT / "samples" / "portfolio_100k_accounts.parquet",
     "Reward stress book (100,000 customers) - built for this system":
         ROOT / "samples" / "reward_stress_100k_accounts.parquet",
 }
@@ -162,6 +167,15 @@ def is_sample() -> bool:
     return st.session_state.get("label") in SAMPLES
 
 
+SHORT_NAMES = {DEFAULT_SAMPLE: "100,000-customer portfolio"}
+
+
+def dataset_name() -> str:
+    """Short name of the data in use, for page lines."""
+    label = st.session_state["label"]
+    return SHORT_NAMES.get(label, "Reward stress book") if is_sample() else label
+
+
 PAGES: dict = {}  # url_path -> st.Page, registered by Home.py on every run
 
 
@@ -179,7 +193,7 @@ def data_line() -> str:
     if not loaded():
         return "<b>Data loaded:</b> none"
     meta = st.session_state["meta"]
-    label = "Reward stress book" if is_sample() else st.session_state["label"]
+    label = dataset_name()
     who = f"{meta['customers']:,} customers, " if meta.get("customers") else ""
     last = pd.Period(meta["last"], "M").strftime("%b %Y")
     return (f"<b>Data loaded:</b> {html.escape(label)}: {who}{meta['accounts']:,} card accounts, "

@@ -4,6 +4,7 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from engine.rewards import segments as SG  # noqa: E402
 from rewards_app.lib import state as S, theme as T  # noqa: E402
 from engine.core.contract import REQUIRED  # noqa: E402
 
@@ -117,7 +118,7 @@ if st.session_state.get("upload_done") and S.loaded() and st.session_state["labe
         ("Card accounts analysed", f"{len(t):,}", f"{meta['first']} to {meta['last']}", T.NAVY),
         ("Unprofitable reward accounts", f"{len(s):,}", f"{len(s) / len(t):.1%} of card accounts" if len(t) else "",
          T.ORANGE),
-        ("Their annual card loss", T.short(s["fully_loaded_profit"].sum()), "Trailing 12 months, measured", T.BURNT,
+        ("Their annual card loss", T.short(s[SG.card_profit_column(t)].sum()), "Trailing 12 months, measured", T.BURNT,
          "neg"),
         ("Base scenario: profit improvement", T.short(x.change_fully_loaded_profit, plus=True),
          f"{x.accounts_lost:,.0f} accounts expected to leave", T.NAVY),

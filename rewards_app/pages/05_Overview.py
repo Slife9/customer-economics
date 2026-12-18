@@ -9,6 +9,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from rewards_app.lib import state as S, theme as T  # noqa: E402
 from engine.rewards.assumptions import SCENARIOS  # noqa: E402
+from engine.rewards import segments as SG  # noqa: E402
 
 S.require()
 meta = st.session_state["meta"]
@@ -35,7 +36,13 @@ lines = [("Interchange", "interchange", 1), ("Net interest", "net_interest", 1),
 
 # ---------------------------------------------------- today (measured)
 n, N = len(s), len(t)
-loss = s["fully_loaded_profit"].sum()
+# Today's card profit: with the Customer Economics scope, the card's net
+# economic profit, so this loss is part of Customer Economics' card loss. The
+# reward model's sign-up bonuses (not in that figure) are shown after it.
+PC = SG.card_profit_column(t)
+scoped = PC == "engine_nep"
+bonus = float(s["signup_bonus"].sum())
+loss = s[PC].sum()
 # What these accounts would lose if rewards and sign-up bonuses were their only cost.
 reward_only = sum(sign * s[col].sum() for _, col, sign in lines if col in
                   ("interchange", "net_interest", "annual_fee", "other_fee", "reward", "signup_bonus"))
@@ -48,9 +55,11 @@ T.kpis([
     ("Annual card loss on these accounts", f"{T.short(loss)} / {T.short(reward_only, plus=reward_only >= 0)}",
      f"{T.whole(loss / n) if n else ''} per account per year", T.BURNT, "neg" if loss < 0 else "",
      {"caption": "Total card loss / loss from rewards and bonuses alone", "size": 24,
-      "title": "Total card loss: what these cards lose after all costs. Loss from rewards and bonuses alone: what "
-               "they would lose if rewards and sign-up bonuses were their only cost. The difference comes from "
-               "credit losses, servicing, capital and fixed costs."}),
+      "title": "Total card loss: what these cards lose after all costs, the same figure Customer Economics uses. "
+               "Loss from rewards and bonuses alone: what they would lose if rewards and sign-up bonuses were "
+               "their only cost. The difference comes from credit losses, servicing, capital and fixed costs."
+               + (f" The reward model also counts {T.short(bonus)} of sign-up bonuses, which Customer Economics "
+                  "does not." if scoped and bonus else "")}),
     ("Reward cost as % of revenue", T.pct(share_incl),
      "Rewards and sign-up bonuses paid for every $1 of card revenue", T.ORANGE),
 ])
@@ -68,8 +77,9 @@ stress = S.run(scn, multiplier=1.5, t=t)[2].loc["total"].change_fully_loaded_pro
 gain = x.change_fully_loaded_profit
 year1 = S.lever_values(scn, t=t)[1].values.sum()
 before, after = x.baseline_fully_loaded_profit, x.post_fully_loaded_profit
-moves = (f"Card loss goes from {T.short(before)} to {T.short(after, k=0)} a year" if after < 0 else
-         f"Card loss of {T.short(before)} turns into a profit of {T.short(after, k=0)} a year")
+what = "Card loss after sign-up bonuses" if scoped and bonus else "Card loss"
+moves = (f"{what} goes from {T.short(before)} to {T.short(after, k=0)} a year" if after < 0 else
+         f"{what} of {T.short(before)} turns into a profit of {T.short(after, k=0)} a year")
 T.kpis([
     (f"Profit improvement, {scn.capitalize()}", T.short(gain, plus=True),
      f"{moves};<br>{T.short(year1, plus=True)} in year 1 as the strategies phase in", T.NAVY),
@@ -86,7 +96,7 @@ T.kpis([
 order = S.seg_order(s)
 segs = [k for k in order if k != "unassigned"]
 mix = s["segment"].value_counts()
-seg_loss = s.groupby("segment")["fully_loaded_profit"].sum()
+seg_loss = s.groupby("segment")[PC].sum()
 lab = S.seg_label
 gains = sm.loc[[k for k in segs if k in sm.index], "change_fully_loaded_profit"]
 points = [f"<b>{n:,}</b> of {N:,} card accounts ({n / N:.1%}) lose money once rewards are paid, "
@@ -142,17 +152,25 @@ with T.card("where", c4):
                            T.SEGMENT_COLOURS[k]) for k in order]))
 
 # ---------------------------------------------------- why they lose money
-v = [sign * s[col].sum() for _, col, sign in lines]
-revenue = sum(a for (_, _, sign), a in zip(lines, v) if sign > 0)
-rewards = -v[4]
+# With the scope the sign-up bonuses come after "Card profit" (the Customer
+# Economics figure), then the reward model's total; without it, as before.
+wf = [ln for ln in lines if not (scoped and ln[1] == "signup_bonus")]
+v = [sign * s[col].sum() for _, col, sign in wf]
+revenue = sum(a for (_, _, sign), a in zip(wf, v) if sign > 0)
+rewards = s["reward"].sum()
 with T.card("why"):
     T.html(T.card_head("Why they lose money", "measured",
                        "Revenue in, costs out, all unprofitable reward accounts, a year")
            + T.legend_row([("Revenue", T.BLUE), ("Cost", T.ORANGE), ("Card profit (loss)", T.BURNT)]))
-    names = [l for l, _, _ in lines]
+    names = [l for l, _, _ in wf]
+    xs, ys, ms = names + ["Card profit"], v + [loss], ["relative"] * len(v) + ["total"]
+    if scoped and bonus:
+        xs += ["Sign-up bonuses", "After bonuses"]
+        ys += [-bonus, loss - bonus]
+        ms += ["relative", "total"]
     fig = go.Figure(go.Waterfall(
-        x=names + ["Card profit"], y=v + [loss], measure=["relative"] * len(v) + ["total"],
-        text=label_text(v + [loss], lambda a: T.short(a, m=1, plus=True)), textposition="outside",
+        x=xs, y=ys, measure=ms,
+        text=label_text(ys, lambda a: T.short(a, m=1, plus=True)), textposition="outside",
         textfont=dict(size=T.fs(12), color=T.INK), cliponaxis=False,
         increasing=dict(marker_color=T.BLUE), decreasing=dict(marker_color=T.ORANGE),
         totals=dict(marker_color=T.BURNT), connector=dict(visible=False),
@@ -160,18 +178,21 @@ with T.card("why"):
     run_ = [0.0]
     for a in v:
         run_.append(run_[-1] + a)
-    lo, hi = min(min(run_), loss, 0), max(max(run_), 0)
+    lo, hi = min(min(run_), loss, min(ys), 0), max(max(run_), 0)
     stp = step_for(hi - lo)
     T.plotly_layout(fig, 390, bargap=0.32, top=24)
     fig.update_yaxes(**T.money_axis(lo - stp * 0.1, hi + stp * 0.1, stp))
-    fig.update_xaxes(tickvals=names + ["Card profit"],
-                     ticktext=names + [f'<span style="color:{T.NAVY}"><b>Card profit</b></span>'])
+    bold = {"Card profit", "After bonuses"}
+    fig.update_xaxes(tickvals=xs, ticktext=[f'<span style="color:{T.NAVY}"><b>{x}</b></span>' if x in bold else x
+                                            for x in xs])
     T.chart(fig)
     T.html(f'<div class="pi-note">' + (
         f"Rewards alone ({T.short(rewards, m=1)}) exceed all the revenue these accounts generate "
         f"({T.short(revenue, m=1)}) before any other cost is counted." if rewards > revenue else
         f"Rewards ({T.short(rewards, m=1)}) take {rewards / revenue:.0%} of the revenue these accounts generate "
-        f"({T.short(revenue, m=1)}).") + "</div>")
+        f"({T.short(revenue, m=1)}).") + (
+        f" Card profit is the figure Customer Economics uses; the reward model also counts "
+        f"{T.short(bonus, m=1)} of sign-up bonuses, shown after it." if scoped and bonus else "") + "</div>")
 
 # ---------------------------------------------------- improvement | reward share
 c5, c6 = st.columns(2, gap="small")

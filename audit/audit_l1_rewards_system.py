@@ -57,6 +57,9 @@ SPEC = ROOT / "specs" / "l1_rewards_system"
 SAMPLES = {"reward_stress": ROOT / "samples" / "reward_stress_portfolio.zip",
            "demo": ROOT / "samples" / "demo_portfolio.zip"}
 BIG = ROOT / "samples" / "reward_stress_100k_accounts.parquet"
+# The app's default since Dec 2026: the Customer Economics portfolio with its
+# card scope joined (audit/audit_ce_reconciliation.py checks the scope).
+SHARED = ROOT / "samples" / "portfolio_100k_accounts.parquet"
 RESULTS: list[tuple[str, str]] = []
 
 
@@ -223,7 +226,7 @@ for page in sorted((repo / "rewards_app" / "pages").glob("*.py")):
 print("BAD" if bad else "OK", ",".join(bad))
 '''
     n_pages = len(list((ROOT / "rewards_app" / "pages").glob("*.py")))
-    for label, sample in (SAMPLES | {"100k sample": BIG}).items():
+    for label, sample in (SAMPLES | {"100k sample": BIG, "shared 100k portfolio (default)": SHARED}).items():
         out = subprocess.run([sys.executable, "-c", code, str(ROOT), str(sample)], capture_output=True, text=True)
         last = out.stdout.strip().splitlines()[-1] if out.stdout.strip() else out.stderr[-300:]
         record(f"{label}: all {n_pages} app pages render without an exception", last.startswith("OK"), last)
@@ -281,6 +284,7 @@ def big_sample_checks(cfg: dict, scale: bool, work: Path) -> None:
            f"{meta.get('customers', 0):,} customers generated, {t['customer'].nunique():,} with a card account, "
            f"{len(t):,} card accounts, {BIG.stat().st_size / 1e6:.1f} MB")
     portfolio_checks("100k sample", BIG, cfg)
+    portfolio_checks("shared 100k portfolio", SHARED, cfg)
     if not scale:
         print("  SKIP  100k sample rebuilds identically from a fresh generator run (pass --scale; ~30 min)")
         return

@@ -1,10 +1,20 @@
 """The reward model's screen and priority segment rules (Segment Definitions
 sheet of the Reward Profitability Scenario Model v2), per card account.
 
-Screen: open at the last cycle, not charged off, open >= 6 months, fully
-loaded card profit < 0 and reward cost >= 50% of revenue. Both use the
+Screen: open at the last cycle, not charged off, open >= 6 months, card
+profit < 0 and reward cost >= 50% of revenue. The reward share uses the
 reward-model P&L in data.py, which includes a sign-up bonus earned in the
 trailing 12 cycles (the workbook counts bonus cost in the segment P&L).
+
+Card profit (Dec 2026, so the three systems reconcile): when the account
+frame carries the Customer Economics card scope (ce_in_scope, joined by
+rewards_app/build_sample.py --ce-scope), the profit test is the card's net
+economic profit (engine_nep, the figure Customer Economics uses, without
+the reward model's sign-up bonus) and customers Customer Economics leaves out
+of every strategy (protected, charged off, 90+ days past due, card closed)
+are never screened. Every screened card is then one Customer Economics counts
+as losing money on the card. Without the scope (an uploaded portfolio), the
+earlier test applies: fully loaded profit incl. the sign-up bonus < 0.
 
 Segments are mutually exclusive, first match wins, in this order:
 relationship, quasi_cash, bonus_chasers, optimizers, low_spend, else
@@ -67,12 +77,32 @@ def _rules(t: pd.DataFrame, th: dict) -> dict:
     }
 
 
+def ce_scoped(t: pd.DataFrame) -> bool:
+    """True when the frame carries the Customer Economics card scope."""
+    return "ce_in_scope" in t.columns
+
+
+def screen_profit(t: pd.DataFrame) -> pd.Series:
+    """The card profit the screen tests: the card's net economic profit (as in
+    Customer Economics) with the scope, else fully loaded profit."""
+    return t["engine_nep"] if ce_scoped(t) else t["fully_loaded_profit"]
+
+
+def card_profit_column(t: pd.DataFrame) -> str:
+    """The column reported as today's card profit: engine_nep (as in Customer
+    Economics) with the scope, else fully_loaded_profit."""
+    return "engine_nep" if ce_scoped(t) else "fully_loaded_profit"
+
+
 def screen(t: pd.DataFrame, th: dict) -> pd.Series:
-    return (t["open_at_last"] & ~t["charged_off"]
-            & (t["tenure_months"] >= th["screen_min_tenure_months"])
-            & (t["fully_loaded_profit"] < th["screen_max_fully_loaded_profit_usd"])
-            & (t["revenue"] > 0)
-            & (t["reward_cost_incl_bonus"] >= th["screen_min_reward_cost_share_of_revenue"] * t["revenue"]))
+    s = (t["open_at_last"] & ~t["charged_off"]
+         & (t["tenure_months"] >= th["screen_min_tenure_months"])
+         & (screen_profit(t) < th["screen_max_fully_loaded_profit_usd"])
+         & (t["revenue"] > 0)
+         & (t["reward_cost_incl_bonus"] >= th["screen_min_reward_cost_share_of_revenue"] * t["revenue"]))
+    if ce_scoped(t):
+        s &= t["ce_in_scope"].fillna(False).astype(bool)
+    return s
 
 
 def assign(t: pd.DataFrame, cfg: dict) -> pd.DataFrame:
@@ -97,14 +127,21 @@ def assign(t: pd.DataFrame, cfg: dict) -> pd.DataFrame:
 def screen_trace(row: pd.Series, th: dict) -> list[dict]:
     rev = row["revenue"]
     share = row["reward_cost_incl_bonus"] / rev if rev > 0 else np.nan
-    return [
+    scoped = "ce_in_scope" in row.index
+    profit = row["engine_nep"] if scoped else row["fully_loaded_profit"]
+    first = ([{"rule": "In Customer Economics strategy scope (not protected, charged off, 90+ days past due or "
+                       "card closed)", "threshold": "yes", "actual": "yes" if row["ce_in_scope"] else
+               f"no: {row.get('ce_group', '') or 'out of scope'}", "met": bool(row["ce_in_scope"])}]
+             if scoped else [])
+    return first + [
         {"rule": "Open at the last cycle, not charged off", "threshold": "yes",
          "actual": "yes" if row["open_at_last"] and not row["charged_off"] else "no",
          "met": bool(row["open_at_last"] and not row["charged_off"])},
         {"rule": "Account open at least", "threshold": f"{th['screen_min_tenure_months']} months",
          "actual": f"{row['tenure_months']:.0f} months", "met": bool(row["tenure_months"] >= th["screen_min_tenure_months"])},
-        {"rule": "Fully loaded card profit, trailing 12 (incl. sign-up bonus)", "threshold": "< $0",
-         "actual": f"${row['fully_loaded_profit']:,.2f}", "met": bool(row["fully_loaded_profit"] < th["screen_max_fully_loaded_profit_usd"])},
+        {"rule": ("Card net economic profit, trailing 12 (as in Customer Economics)" if scoped
+                  else "Fully loaded card profit, trailing 12 (incl. sign-up bonus)"), "threshold": "< $0",
+         "actual": f"${profit:,.2f}", "met": bool(profit < th["screen_max_fully_loaded_profit_usd"])},
         {"rule": "Reward cost (incl. sign-up bonus) as % of revenue",
          "threshold": f">= {th['screen_min_reward_cost_share_of_revenue']:.0%}",
          "actual": "n/a" if np.isnan(share) else f"{share:.0%}",

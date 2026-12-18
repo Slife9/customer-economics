@@ -23,7 +23,7 @@ T.heading("Strategies and assumptions", "Who each group of unprofitable reward c
 S.require()
 t_story, _, sm_story = S.run("base")
 meta = st.session_state["meta"]
-dataset = "Reward stress book" if S.is_sample() else st.session_state["label"]
+dataset = S.dataset_name()
 T.section("Who we change and how", f"Base plan. {dataset}, trailing 12 months to "
           f"{T.month_label(meta['last'])}. Hover on a group for its exact figures.")
 T.html(G.table_html(G.rows(t_story, sm_story, c["levers"]["base"], c["thresholds"])))
