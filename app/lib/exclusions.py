@@ -16,6 +16,7 @@ import pandas as pd
 
 PROTECTED_REASONS = {"HARDSHIP": "Hardship", "ACCOMMODATION_PLAN": "Accommodation plan", "SCRA": "SCRA"}
 NEP = "trailing_12m_net_economic_profit"
+CARD_NEP = "card_only_net_economic_profit"
 # The groups, in the order a customer is counted: (key, name, why no strategy
 # applies). The key is also the ?group= value of the page that lists them
 # (app/pages/03_Not_In_Strategy.py).
@@ -77,6 +78,11 @@ def summary(result: dict) -> dict:
     charged_off, in_collections, closed = excluded_mask(cv)
     out = charged_off | in_collections | closed
     below = cv["is_below_cost"].astype(bool) & ~out
+    # Customers in strategy scope whose card loses money, whatever their deposits and loans:
+    # the loss-making customers of the Executive summary, and the cards Rewards and Unused
+    # Credit Line select from.
+    card_loss = (cv[CARD_NEP] < 0) & ~out
+    noncard = ["deposit_net_12m", "loan_net_12m"]
     return {
         "total": len(cv) + len(sup),
         "protected": len(sup),
@@ -95,6 +101,11 @@ def summary(result: dict) -> dict:
         "portfolio_nep": float(cv[NEP].sum() + (sup[NEP].sum() if len(sup) else 0.0)),
         "below_cost": int(below.sum()),
         "loss": float(-cv.loc[below, NEP].sum()),
+        "card_loss": int(card_loss.sum()),
+        "card_loss_amount": float(-cv.loc[card_loss, CARD_NEP].sum()),
+        # What deposits and loans add across the whole portfolio, protected customers included.
+        "noncard_nep": float(cv[noncard].sum().sum()
+                             + (sup[noncard].sum().sum() if len(sup) and set(noncard) <= set(sup.columns) else 0.0)),
         "routes": (cv.loc[below].assign(loss=-cv.loc[below, NEP])
                    .groupby(cv.loc[below, "routed_lever"].astype(str), observed=True)
                    .agg(customers=("loss", "size"), total_loss=("loss", "sum"))

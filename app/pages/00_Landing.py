@@ -20,8 +20,11 @@ cv = result["customer_view"]
 # - the whole portfolio, all customers including the protected ones: total
 #   customers, portfolio NEP, the card economics chart;
 # - strategy scope, every customer less those not in any strategy (protected,
-#   charged off, 90+ days past due, card closed): loss-making customers, loss to
-#   route, value bands, card-only vs. full relationship, loss by strategy.
+#   charged off, 90+ days past due, card closed): loss-making customers (card
+#   loss, whatever the deposits and loans), annual card loss, value bands,
+#   card-only vs. full relationship, below-cost loss by strategy.
+# Below-cost customers and the loss to route (after deposits and loans) are on
+# the Portfolio economics page.
 ex = EX.summary(result)
 strategy_routes = ex["routes"]
 scope = cv.loc[~ex["out"]]
@@ -32,9 +35,8 @@ led = result["ledger"]["card"][C.WATERFALL_COLUMNS]
 suppressed_n = ex["protected"]
 below_cost = ex["below_cost"]
 total_nep = ex["portfolio_nep"]
-total_loss = ex["loss"]
 covers_n = int(scope["relationship_covers_card_loss"].sum())
-card_loss_n = int((scope["card_only_net_economic_profit"] < 0).sum())
+card_loss_n = ex["card_loss"]
 structural_n = int(strategy_routes.loc["STRUCTURAL", "customers"]) if "STRUCTURAL" in strategy_routes.index else 0
 
 # 1. KPI cards
@@ -44,10 +46,10 @@ T.kpis([
      "groups in the table below", "navy"),
     ("Portfolio NEP, trailing 12 months", T.short(total_nep), f"All {ex['total']:,} customers: card, deposit "
      "and loan relationships combined", "navy"),
-    ("Loss-making customers", f"{below_cost:,}", f"Below cost, {below_cost / max(ex['in_scope'], 1):.1%} of the "
-     f"{ex['in_scope']:,} customers in strategy scope", "orange"),
-    ("Annual loss to route", T.short(-total_loss, 2), "What the loss-making customers cost the bank a year, "
-     "excluding every customer not in a strategy", "red"),
+    ("Loss-making customers", f"{card_loss_n:,}", f"Lose money on the card, {card_loss_n / max(ex['in_scope'], 1):.1%} "
+     f"of the {ex['in_scope']:,} customers in strategy scope, whatever their deposits and loans", "orange"),
+    ("Annual card loss", T.short(-ex["card_loss_amount"], 2), "What these customers' cards lose a year, before "
+     "deposits and loans; excludes every customer not in a strategy", "red"),
 ])
 
 # 1b. Who is not in any strategy, each customer counted once; a group name lists its customers
@@ -82,8 +84,8 @@ with right, T.card("bands"):
     T.html(T.card_head("Customers by value band", "measured", f"The {len(scope):,} customers in strategy scope")
             + f'<div class="pi-bars" style="grid-template-columns:122px minmax(0,1fr) auto;margin-top:22px;row-gap:12px">'
               f'{rows}</div><div class="pi-note" style="margin-top:22px">Customer Economic Value bands rank every '
-              "customer from the largest drain on profit to the most valuable. Detractors are the loss-making "
-              "customers.</div>")
+              "customer from the largest drain on profit to the most valuable. Detractors are the customers "
+              "still below cost after deposits and loans.</div>")
 
 # 3. Card-only loss vs. full relationship | below-cost loss by strategy
 left, right = st.columns([767, 767], gap="small")
@@ -116,7 +118,7 @@ with left, T.card("relationship"):
               "counted. None of them should be recommended for exit.</div>"
             + (f'<div class="pi-note" style="margin-top:12px">The {still:,} still below cost, plus {other_loss_n:,} '
                "whose card makes money but whose deposits or loans lose it, are the "
-               f"{below_cost:,} loss-making customers.</div>" if other_loss_n else ""))
+               f"{below_cost:,} below-cost customers on the Portfolio economics page.</div>" if other_loss_n else ""))
 with right, T.card("levers"):
     rs = strategy_routes
     top = max(float(rs["total_loss"].max()), 1.0) if len(rs) else 1.0
@@ -131,7 +133,7 @@ with right, T.card("levers"):
     if structural_n:
         note = (f'<div class="pi-note" style="margin-top:20px">Each below-cost customer is routed to the strategy '
                 f"that fixes their largest cost. {structural_n:,} customers ({structural_n / max(below_cost, 1):.1%} "
-                "of loss-makers) have no single fixable cost, so no plan should promise to recover the whole loss "
+                "of below-cost customers) have no single fixable cost, so no plan should promise to recover the whole loss "
                 "pool.</div>")
     T.html(T.card_head("Below-cost loss by strategy", "recommendation",
                         "Annual loss, routed by each customer's dominant cost")
@@ -169,8 +171,8 @@ if ex["excluded"]:
     T.html(f'<div class="pi-note" style="margin-top:22px">Two bases are used on this page. The whole portfolio, all '
             f"{ex['total']:,} customers: total customers, portfolio NEP and card economics. "
             f"Strategy scope, the {ex['in_scope']:,} customers left once the {ex['excluded']:,} not in any strategy "
-            "are set aside: loss-making customers, the loss to route, value bands, card-only vs. full relationship "
-            "and loss by strategy. The customers not in any strategy stay in the portfolio NEP "
+            "are set aside: loss-making customers, the annual card loss, value bands, card-only vs. full relationship "
+            "and below-cost loss by strategy. The customers not in any strategy stay in the portfolio NEP "
             f"({T.short(ex['out_nep'] + ex['protected_nep'], 2)} a year), because that money was really made or "
             f"lost; {T.short(ex['card_closed_other_nep'], 2)} of it is the deposit and loan value of the "
             f"{ex['card_closed_other']:,} card-closed customers who still bank with you. Charged-off and 90+ days "

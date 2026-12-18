@@ -139,4 +139,19 @@ assert len(listed) == ex["excluded"] and listed["Masked Customer Number"].is_uni
 assert set(counted) == {k for k, _, _ in EX.GROUPS}
 print(f"  PASS  {len(listed):,} customers listed, one row each; every group's count matches the summary table")
 
+sec("T-CARD-LOSS: the Executive summary's loss-making customers and annual card loss, and the Portfolio "
+    "economics cards, recomputed from card_net")
+scope_cv = cv.loc[~ex["out"]]
+fresh = scope_cv["card_net"] < 0
+assert ex["card_loss"] == int(fresh.sum()), (ex["card_loss"], int(fresh.sum()))
+assert abs(ex["card_loss_amount"] + scope_cv.loc[fresh, "card_net"].sum()) < TOL
+assert ex["card_loss"] >= ex["below_cost"] - int((scope_cv["is_below_cost"] & ~fresh).sum())
+covered = int(scope_cv["relationship_covers_card_loss"].sum())
+assert covered == int((fresh & (scope_cv["trailing_12m_net_economic_profit"] >= 0)).sum()), covered
+sup = suppressed_pop.suppressed
+card_all = cv["card_net"].sum() + (sup["card_net"].sum() if len(sup) else 0.0)
+assert abs(card_all + ex["noncard_nep"] - ex["portfolio_nep"]) < max(abs(ex["portfolio_nep"]) * 1e-9, TOL)
+print(f"  PASS  {ex['card_loss']:,} customers lose ${ex['card_loss_amount']:,.0f} on the card; {covered:,} covered by "
+      f"deposits and loans; card ${card_all:,.0f} + deposits and loans ${ex['noncard_nep']:,.0f} = portfolio NEP")
+
 sec("ALL CHECKS PASSED")

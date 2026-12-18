@@ -9,8 +9,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from app.lib import customer_table as CT, theme as T  # noqa: E402
-from app.lib.results_bundle import BundleTableUnavailable  # noqa: E402
+from app.lib import customer_table as CT, exclusions as EX, theme as T  # noqa: E402
 
 T.heading("Portfolio economics",
           "Where the bank earns, where it spends, and who it earns from, down to a single customer.",
@@ -18,26 +17,28 @@ T.heading("Portfolio economics",
 result = T.require_result()
 cv = result["customer_view"]
 NEP = "trailing_12m_net_economic_profit"
-measured = result["ledger"]["measured"]
-# Effective interchange = card interchange revenue / transaction amount. A
-# pre-computed results bundle never carries the raw transaction table (see
-# ARCHITECTURE.md's "Results bundle" section) - it carries this one
-# already-summed scalar instead, measured at export time from the same table.
-led = result["ledger"]["card"]
-interchange = led.loc[led["Masked Customer Number"].isin(cv["Masked Customer Number"]), "interchange_revenue"].sum()
-try:
-    total_tx_amount = float(result["portfolio"]["Table5_Transaction.csv"]["Transaction Amount"].sum())
-except BundleTableUnavailable:
-    total_tx_amount = measured.get("total_transaction_amount_usd")
-effective_interchange = interchange / max(total_tx_amount, 1) if total_tx_amount is not None else None
+ex = EX.summary(result)
+covers_n = int(cv.loc[~ex["out"], "relationship_covers_card_loss"].sum())
+card_nep = ex["portfolio_nep"] - ex["noncard_nep"]
 
-# 1. Measured rates
-T.html(f'<div class="pi-line">{T.pill("measured")}<span>Computed from the bank\'s redemption, expiry and '
-        "transaction tables. If any could not be measured, the engine stops rather than assume a rate.</span></div>")
-T.kpis([("Blended cost per reward point", f"${measured['cost_per_point_blended']:.4f}", None, "navy"),
-        ("Breakage, matured vintages", f"{measured['breakage_rate_matured_vintages']:.1%}", None, "navy"),
-        ("Effective interchange rate",
-         f"{effective_interchange:.2%}" if effective_interchange is not None else "N/A", None, "navy")])
+# 1. The economics of the whole relationship: who still loses money once deposits and loans are counted,
+# and where the portfolio's profit comes from. The reward rates that sat here are on the Rewards
+# Profitability system's Strategies and assumptions page.
+T.kpis([
+    ("Below-cost customers", f"{ex['below_cost']:,}", f"Still lose money after deposits and loans: "
+     f"{ex['below_cost'] / max(ex['in_scope'], 1):.1%} of the {ex['in_scope']:,} customers in strategy scope",
+     "orange"),
+    ("Annual loss to route", T.short(-ex["loss"], 2), "What the below-cost customers cost the bank a year; the "
+     "loss the strategies are routed to recover", "red"),
+    ("Covered by deposits and loans", f"{covers_n:,}", "Lose money on the card but are profitable across the "
+     "relationship; never routed for exit", "navy"),
+    ("Card profit, trailing 12 months", T.short(card_nep, 2), f"All {ex['total']:,} customers, card only", "navy"),
+    ("Deposit and loan profit", T.short(ex["noncard_nep"], 2), f"Added to card profit, it makes the "
+     f"{T.short(ex['portfolio_nep'], 2)} portfolio NEP", "navy"),
+])
+T.html(f'<div class="pi-note" style="margin-top:10px">Below-cost customers, the loss to route and the covered '
+        f"customers count only the {ex['in_scope']:,} customers in strategy scope; card and deposit and loan profit "
+        f"count all {ex['total']:,} customers.</div>")
 
 
 def count_bars(labels, values, colours, height=270):
