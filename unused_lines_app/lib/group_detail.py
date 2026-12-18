@@ -198,7 +198,8 @@ def dialog(key: str, f: pd.DataFrame, cfg: dict, st_: dict) -> None:
 
     _title("How a card gets into this group")
     funnel = R.funnel(f, cfg)
-    _para(f"<b>Step 1. It passes the six selection tests.</b> Every card in any group first passes all six. They "
+    n = G.tests_word(cfg)
+    _para(f"<b>Step 1. It passes the {n} selection tests.</b> Every card in any group first passes all {n}. They "
           f"pick out the open cards that lose money and have a lot of unused credit: of "
           f"{R.problem(f)['open']:,} open cards, {total:,} pass.")
     T.html(CT._table([("Test", "l"), ("Cards still in after this test", "r")],

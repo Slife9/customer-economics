@@ -77,10 +77,22 @@ T.kpis([
 gt = R.group_table(f, cfg)
 top = gt["total"].idxmax()
 T.section("Customers and where the cost sits")
-T.headline(f"The biggest group is not where the cost and risk sit: {escape(S.seg_label(top).lower())} are "
-           f"<b>{gt.loc[top, 'share']:.0%} of the cards</b> but carry the largest cost, "
-           f"<b>{R.short(gt.loc[top, 'total'])} a year</b> and "
-           f"{gt.loc[top, 'drawdown'] / max(pb['drawdown'], 1):.0%} of all expected drawdown loss.")
+biggest = gt["cards"].idxmax()
+risk_top = gt["drawdown"].idxmax()
+dd = lambda k: gt.loc[k, "drawdown"] / max(pb["drawdown"], 1)  # noqa: E731
+if biggest != top:  # the earlier story: a small group carries the largest cost
+    T.headline(f"The biggest group is not where the cost and risk sit: {escape(S.seg_label(top).lower())} are "
+               f"<b>{gt.loc[top, 'share']:.0%} of the cards</b> but carry the largest cost, "
+               f"<b>{R.short(gt.loc[top, 'total'])} a year</b> and {dd(top):.0%} of all expected drawdown loss.")
+else:  # the biggest group also costs the most; name where the risk is most concentrated
+    risk = (f" Risk is most concentrated in {escape(S.seg_label(risk_top).lower())}: "
+            f"<b>{gt.loc[risk_top, 'share']:.0%} of the cards</b> and {dd(risk_top):.0%} of all expected drawdown "
+            "loss." if risk_top != top else "")
+    T.headline(f"{escape(S.seg_label(top))} are <b>{gt.loc[top, 'share']:.0%} of the cards</b> and carry the "
+               f"largest cost, <b>{R.short(gt.loc[top, 'total'])} a year</b>, mostly from holding their large "
+               f"limits.{risk}" if gt.loc[top, "carrying"] >= gt.loc[top, "drawdown"] else
+               f"{escape(S.seg_label(top))} are <b>{gt.loc[top, 'share']:.0%} of the cards</b> and carry the "
+               f"largest cost, <b>{R.short(gt.loc[top, 'total'])} a year</b>.{risk}")
 T.html(f'<div class="pi-note" style="margin-bottom:-12px">The {pb["accounts"]:,} cards fall into six groups. A card '
        "goes into the first group whose rule it meets, in the order below. Click a group for what it is, how cards get "
        "into it and what it costs, in plain English.</div>")

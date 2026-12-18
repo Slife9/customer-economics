@@ -43,7 +43,7 @@ def problem(f: pd.DataFrame) -> dict:
 
 
 def funnel(f: pd.DataFrame, cfg: dict) -> list[tuple[str, int]]:
-    """Open cards still in after each of the six tests, in the report's order."""
+    """Open cards still in after each selection test, in the report's order."""
     m = f["met:screen.open"].copy()
     out = []
     for key, text in G.selection_tests(cfg):

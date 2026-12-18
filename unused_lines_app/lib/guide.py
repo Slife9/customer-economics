@@ -42,18 +42,32 @@ def group_rule(key: str, cfg: dict) -> str:
     }[key]
 
 
+NUMBER_WORDS = {5: "five", 6: "six", 7: "seven", 8: "eight"}
+
+
 def selection_tests(cfg: dict) -> list[tuple[str, str]]:
-    """The six tests every selected card meets (key in segments.SCREEN_LABELS, text)."""
+    """The tests every selected card meets (key in segments.SCREEN_LABELS, text)."""
     sc = cfg["screen"]
     basis = ("at statement date, before payment" if cfg["balance_basis"]["screen"] == "statement_date"
              else "after payment")
-    return [("screen.unprofitable", "It loses money after all costs, including the new capital and liquidity costs."),
+    ce = sc.get("profit_basis", "customer_economics") == "customer_economics"
+    scope = ([("screen.strategy_scope", "The customer is in a Customer Economics strategy: not protected, in "
+                                        "collections, charged off or with the card closed.")]
+             if sc.get("require_strategy_scope", True) else [])
+    return [("screen.unprofitable", "It loses money after all costs, as Customer Economics counts it." if ce else
+             "It loses money after all costs, including the new capital and liquidity costs."),
             ("screen.utilisation", f"The customer uses under {sc['max_utilisation']:.0%} of the limit on average "
                                    f"({basis})."),
             ("screen.unused", f"At least ${sc['min_unused_usd']:,.0f} of the limit is unused."),
             ("screen.history", f"The card has been open at least {sc['min_history_months']:.0f} months."),
-            ("screen.open", "It is open and not charged off."),
+            ("screen.open", "It is open and not charged off."), *scope,
             ("screen.not_fraud_blocked", "It has no recent fraud-related card event.")]
+
+
+def tests_word(cfg: dict) -> str:
+    """'six', 'seven': how many selection tests there are, in words."""
+    n = len(selection_tests(cfg))
+    return NUMBER_WORDS.get(n, str(n))
 
 
 # key: (analyst label, executive label, one-line definition shown on hover)

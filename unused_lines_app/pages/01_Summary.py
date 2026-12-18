@@ -46,7 +46,7 @@ usage = (f'{T.card_head("How much of their limits these cards use", "measured", 
            "year.</b></p>")
 tests = "".join(f'<div><span class="pi-num solid">{i}</span>{escape(text)}</div>'
                 for i, (_, text) in enumerate(G.selection_tests(cfg), 1))
-chosen = f'{T.card_head("How the cards were selected", "measured", "A card must pass all six tests")}' \
+chosen = f'{T.card_head("How the cards were selected", "measured", f"A card must pass all {G.tests_word(cfg)} tests")}' \
          f'<div class="pi-steps">{tests}</div>'
 T.html(f'<div style="display:grid;grid-template-columns:1fr 1fr;gap:21px"><div class="pi-box">{usage}</div>'
        f'<div class="pi-box">{chosen}</div></div>')
