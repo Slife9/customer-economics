@@ -217,7 +217,7 @@ def value(f: pd.DataFrame, cfg: dict, sel: pd.DataFrame, P: pd.DataFrame, use: d
     mix = lambda key: (1 - resp) * n0[key] + resp * n1[key]  # noqa: E731
     surv = p_alive * (1 - a)                                  # share of the account still open
     leave = p_alive * a + p_close                             # share closed or attrited
-    var_contrib = f["card_profit"] + f["fixed_cost"]
+    var_contrib = f["card_profit_module"] + f["fixed_cost"]
     gross = var_contrib + f["capital_cost"] + f["liquidity_cost"]   # contribution before capital and liquidity
 
     cost_saving = surv * mix("cost_delta") + leave * (f["capital_cost"] + f["liquidity_cost"])
@@ -277,7 +277,7 @@ def extra_levers(f: pd.DataFrame, cfg: dict, scope: pd.Series, closed: pd.Series
     e2 = (scope & (f["rule_segment"] == "dormant") & f["card_expires_within_12m"].fillna(False).astype(bool)
           & (f["months_since_last_transaction"] >= sm["closure_min_inactive_months"]) & ~closed)
     w = e2.astype(float)
-    gross = f["card_profit"] + f["fixed_cost"] + f["capital_cost"] + f["liquidity_cost"]
+    gross = f["card_profit_module"] + f["fixed_cost"] + f["capital_cost"] + f["liquidity_cost"]
     nr = pd.DataFrame({c: z for c in OUT_COLS}, index=f.index)
     nr["accounts_leaving"] = w
     nr["unused_removed"] = w * f["ucl"]

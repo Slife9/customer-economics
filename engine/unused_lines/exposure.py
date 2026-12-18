@@ -60,8 +60,15 @@ VALUE_TYPE = {
                             "capital_cost_unused", "capital_cost_drawn", "liquidity_cost",
                             "carrying_cost"],
     "workbook_estimate": ["leq", "leq_workbook", "drawdown_el", "total_unused_line_cost"],
-    "derived": ["card_profit", "relationship_adjusted_profit"],
+    "derived": ["card_profit", "card_profit_module", "relationship_adjusted_profit"],
 }
+
+
+def profit_basis(cfg: dict) -> str:
+    """customer_economics (default): card profit = the main engine's card net
+    economic profit (card_net), as in Customer Economics. module: card profit
+    under the assumed capital rules (card_profit_module)."""
+    return cfg["screen"].get("profit_basis", "customer_economics")
 
 
 def risk_weights(acc: pd.DataFrame, cfg: dict) -> tuple[pd.Series, pd.Series]:
@@ -178,7 +185,7 @@ BALANCE_COLUMNS = {  # (balance_basis.cost, basis) -> (balance, unused line)
 BALANCE_DEPENDENT = ["balance", "ucl", "exposure", "exposure_unused", "rwa", "rwa_unused", "rwa_drawn",
                      "capital_required", "capital_required_unused", "capital_cost", "capital_cost_unused",
                      "capital_cost_drawn", "hqla", "liquidity_cost", "carrying_cost", "drawdown_el",
-                     "total_unused_line_cost", "card_profit", "relationship_adjusted_profit"]
+                     "total_unused_line_cost", "card_profit", "card_profit_module", "relationship_adjusted_profit"]
 
 
 def account_costs(acc: pd.DataFrame, cfg: dict, basis: str = "average",
@@ -211,8 +218,16 @@ def account_costs(acc: pd.DataFrame, cfg: dict, basis: str = "average",
     lgd = out["lgd"].fillna(cfg["workbook"]["portfolio"]["lgd"])
     for k, v in _core(bal, ucl, out["rw"], out["pd_used"], lgd, out["leq"], cfg).items():
         out[k] = v
-    out["card_profit"] = (out["card_net"] + out["old_capital_cost"] - out["capital_cost"] - out["liquidity_cost"]
-                          - (out["fixed_cost"] - out["fixed_cost_engine"]))
+    # The module's card profit under the assumed capital rules: values the
+    # strategies (levers.value, extra_levers) and the B4 reconciliation.
+    out["card_profit_module"] = (out["card_net"] + out["old_capital_cost"] - out["capital_cost"]
+                                 - out["liquidity_cost"] - (out["fixed_cost"] - out["fixed_cost_engine"]))
+    # The card profit the system reports and screens on (screen.profit_basis):
+    # by default the main engine's card net economic profit, the figure
+    # Customer Economics uses, so a card this system calls loss-making is one
+    # Customer Economics calls loss-making too.
+    out["card_profit"] = (out["card_net"] if profit_basis(cfg) == "customer_economics"
+                          else out["card_profit_module"])
     out["relationship_adjusted_profit"] = out["card_profit"] + out["noncard_profit"]
     return out
 
@@ -229,8 +244,8 @@ def reconciliation(costs: pd.DataFrame, mask: pd.Series | None = None) -> pd.Dat
             ("- fixed cost difference (setting minus engine allocation)",
              -(c["fixed_cost"] - c["fixed_cost_engine"]).sum())]
     steps = sum(v for _, v in rows)
-    rows += [("= Card profit under the assumed capital rules (module)", c["card_profit"].sum()),
-             ("Check: module figure minus the sum of the steps", c["card_profit"].sum() - steps)]
+    rows += [("= Card profit under the assumed capital rules (module)", c["card_profit_module"].sum()),
+             ("Check: module figure minus the sum of the steps", c["card_profit_module"].sum() - steps)]
     return pd.DataFrame(rows, columns=["step", "usd"])
 
 
@@ -268,7 +283,7 @@ def totals(costs: pd.DataFrame, mask: pd.Series | None = None) -> dict:
     c = costs if mask is None else costs[mask]
     cols = ["ucl", "rwa", "rwa_unused", "capital_required", "capital_required_unused", "capital_cost",
             "capital_cost_unused", "hqla", "liquidity_cost", "carrying_cost", "drawdown_el",
-            "total_unused_line_cost", "card_net", "old_capital_cost", "card_profit",
+            "total_unused_line_cost", "card_net", "old_capital_cost", "card_profit", "card_profit_module",
             "relationship_adjusted_profit"]
     out = {k: float(c[k].sum()) for k in cols}
     out["accounts"] = int(len(c))

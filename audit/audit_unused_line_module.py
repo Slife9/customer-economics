@@ -228,9 +228,13 @@ def invariants(costs: pd.DataFrame, cfg: dict, label: str) -> None:
     record(f"{label}: drawdown loss = annual PD (Table8 PD 12 Month; imputed where missing) x LGD x LEQ x unused line",
            bool(np.allclose(c["drawdown_el"], el) and np.allclose(c.loc[measured, "pd_used"], c.loc[measured, "pd_12m"])),
            f"{int(c['pd_imputed'].sum())} accounts without a PD (imputed)")
-    swap = np.allclose(c["card_profit"] - c["card_net"], c["old_capital_cost"] - c["capital_cost"] - c["liquidity_cost"])
-    record(f"{label}: card profit = card_net with the old capital charge replaced and liquidity subtracted",
+    swap = np.allclose(c["card_profit_module"] - c["card_net"],
+                       c["old_capital_cost"] - c["capital_cost"] - c["liquidity_cost"])
+    record(f"{label}: module card profit = card_net with the old capital charge replaced and liquidity subtracted",
            bool(swap), f"old capital ${c['old_capital_cost'].sum():,.0f} replaced by ${c['capital_cost'].sum():,.0f}")
+    ce_basis = np.allclose(c["card_profit"], c["card_net"])
+    record(f"{label}: reported card profit = card_net, the Customer Economics figure (screen.profit_basis "
+           f"{cfg['screen'].get('profit_basis')})", bool(ce_basis))
 
 
 def toggles(acc: pd.DataFrame, cfg: dict, leq: float, label: str) -> None:
@@ -359,7 +363,7 @@ def correction_checks(acc: pd.DataFrame, meta: dict, f: pd.DataFrame, cfg: dict,
            f"card_net ${rec['usd'].iloc[0]:,.0f} -> module ${rec['usd'].iloc[-2]:,.0f} on {int(sc.sum()):,} screened accounts")
     wfc = A.with_overrides(cfg, {"costs": {"fixed_cost_basis": "workbook_segment"}})
     ff = SG.build(acc, meta, wfc)
-    var_same = np.allclose(ff["card_profit"] + ff["fixed_cost"], f["card_profit"] + f["fixed_cost"])
+    var_same = np.allclose(ff["card_profit_module"] + ff["fixed_cost"], f["card_profit_module"] + f["fixed_cost"])
     wb_fc = {k: v["fixed_cost"] for k, v in cfg["workbook"]["segments"].items()}
     seg_ok = all(np.allclose(ff.loc[ff["rule_segment"] == k, "fixed_cost"], v) for k, v in wb_fc.items())
     rec2 = X.reconciliation(ff, ff["screened"])
@@ -373,7 +377,9 @@ def correction_checks(acc: pd.DataFrame, meta: dict, f: pd.DataFrame, cfg: dict,
 # ------------------------------------------------------------- Revision E
 OLD_SETTINGS = {"balance_basis": {"screen": "after_payment", "cost": "after_payment", "lever_values": "average_12m"},
                 "levers": {"system_mode": {"transactor_rightsizing_in_approved_value": True}},
-                "warning": {"enabled": False}}
+                "warning": {"enabled": False},
+                # Dec 2026 reconciliation with Customer Economics, switched back.
+                "screen": {"profit_basis": "module", "require_strategy_scope": False}}
 
 
 def balance_basis_checks(acc: pd.DataFrame, meta: dict, f: pd.DataFrame, cfg: dict, label: str) -> None:
@@ -596,7 +602,7 @@ def lever_checks(f: pd.DataFrame, cfg: dict, label: str) -> None:
     cl_only = b["per_lever"]["dormant_closure"]
     fw = L.forward_frame(f, cfg)
     stay = np.allclose(cl_only.loc[cl, "card_profit_change"],
-                       -cl_only.loc[cl, "accounts_leaving"] * (fw.loc[cl, "card_profit"] + fw.loc[cl, "fixed_cost"]))
+                       -cl_only.loc[cl, "accounts_leaving"] * (fw.loc[cl, "card_profit_module"] + fw.loc[cl, "fixed_cost"]))
     record(f"{label}: leavers lose variable contribution; fixed cost stays", bool(stay))
     ex = summ["base"]["extra_levers"]["headline_value"]
     lt = L.lever_table(b, cfg, f)

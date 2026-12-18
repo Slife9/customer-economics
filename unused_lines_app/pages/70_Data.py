@@ -18,8 +18,10 @@ S.md(
     f"- Precomputed offline by `python -m unused_lines_app.build_sample` in {i['build_seconds']} s, peak memory "
     f"{i['build_peak_memory_gb']} GB, on {i['machine']['os']}, {i['machine']['cpus']} CPUs, {i['machine']['ram_gb']} GB RAM. "
     "The app loads only these files: " + ", ".join(f"{k} ({v} MB)" for k, v in i["files_mb"].items()) + ".\n"
-    "- Switch on the Analyst view under any page to choose the dataset. The stress book is **synthetic stress data** tuned toward the reference "
-    "workbook's population; the 5k demo is the standard illustrative bank.")
+    "- Switch on the Analyst view under any page to choose the dataset. The 100,000-customer portfolio is the one "
+    "Customer Economics and Rewards use: only cards Customer Economics counts as losing money, in strategy scope, "
+    "are screened, so the three systems reconcile. The stress book is **synthetic stress data** tuned toward the "
+    "reference workbook's population; the 5k demo is the standard illustrative bank.")
 
 T.section("Data used, and what is synthetic")
 st.dataframe(pd.DataFrame([

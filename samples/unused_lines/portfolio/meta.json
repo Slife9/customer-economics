@@ -1,0 +1,42 @@
+{
+  "label": "100,000-customer portfolio (shared with Customer Economics) - synthetic demo",
+  "profile": "demo",
+  "seed": 20260921,
+  "customers": 100000,
+  "card_accounts": 79681,
+  "cycles": 36,
+  "from": "2023-01",
+  "to": "2025-12",
+  "build_seconds": 128.6,
+  "account_frame_seconds": 123.5,
+  "build_peak_memory_gb": 15.55,
+  "machine": {
+    "os": "Windows-2025Server-10.0.26200-SP0",
+    "python": "3.13.12",
+    "cpus": 4,
+    "ram_gb": 34.4
+  },
+  "files_mb": {
+    "accounts.parquet": 12.92,
+    "engine_view.parquet": 0.99,
+    "monthly.parquet": 10.77
+  },
+  "ce_scope": {
+    "source_bundle": "demo_portfolio_100k_bundle.zip",
+    "portfolio": "ProfitInsight 100,000-customer synthetic demo",
+    "customers": 100000,
+    "in_strategy_scope": 69394,
+    "card_loss": 30621,
+    "card_loss_usd": -1697697.9832274613,
+    "below_cost": 12485,
+    "groups": {
+      "card-closed-other": 15309,
+      "card-closed": 10774,
+      "accommodation-plan": 1335,
+      "charged-off": 1299,
+      "hardship": 897,
+      "scra": 614,
+      "collections": 378
+    }
+  }
+}

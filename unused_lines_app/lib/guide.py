@@ -59,10 +59,11 @@ def selection_tests(cfg: dict) -> list[tuple[str, str]]:
 # key: (analyst label, executive label, one-line definition shown on hover)
 TERMS = {
     "screened": ("Screened accounts", "Cards selected",
-                 "Open cards that lose money, use under 30% of the limit and have at least $5,000 unused."),
-    "card_profit": ("Card profit under the assumed capital rules", "Card profit",
-                    "The card's profit after all costs, with today's capital charge replaced by the assumed rules' "
-                    "and the liquidity cost subtracted."),
+                 "Open cards that lose money (as Customer Economics counts it), use under 30% of the limit and "
+                 "have at least $5,000 unused. Protected, charged-off, 90+ days past due and closed cards are left out."),
+    "card_profit": ("Card net economic profit (card_net)", "Card profit",
+                    "The card's profit after every cost, the same figure Customer Economics uses. The strategies "
+                    "are valued under the assumed capital rules (Technical page)."),
     "unused": ("Unused line (UCL)", "Unused credit", "Credit limit minus balance: credit the customer could still borrow."),
     "carrying": ("Carrying cost", "Cost to hold", "Capital cost plus liquidity cost of keeping an unused line open."),
     "drawdown": ("Expected drawdown loss", "Expected drawdown loss",
@@ -255,7 +256,8 @@ def risks(fail_text: str, s2_value: str) -> list[tuple[str, str, str]]:
          "Test cheaper, targeted offers; scale only if it pays"),
         ("Value basis", "Approved actions are slightly negative on card profit alone",
          "Report value as profit change plus risk reduced, stated clearly"),
-        ("Synthetic data", "Figures come from a synthetic stress book tuned to the reference model",
+        ("Synthetic data", "Figures come from the synthetic 100,000-customer portfolio shared with Customer "
+                           "Economics and Rewards",
          "Run the system on the bank's own data before final decisions"),
     ]
 

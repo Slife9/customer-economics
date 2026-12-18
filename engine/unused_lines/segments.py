@@ -12,10 +12,16 @@ Order of work, per account:
 4. The same costs on today's line and balance, as now_* columns, for the
    forward-looking lever values (levers.forward_frame).
 
-System-mode screen (answer 2): card profit < 0, where card profit is the
-module's (measured credit cost, the old capital charge replaced, the new
-liquidity cost subtracted). Expected drawdown loss is shown beside it; the
-sensitivity toggle `screen.include_expected_drawdown_loss` deducts it.
+System-mode screen: card profit < 0, where card profit is the main engine's
+card net economic profit (card_net), the figure Customer Economics uses
+(screen.profit_basis = customer_economics, Dec 2026; "module" restores the
+earlier capital-rule profit). Customers outside Customer Economics strategy
+scope (protected, charged off, 90+ days past due, card closed) are never
+screened (screen.require_strategy_scope), so every screened card is one
+Customer Economics counts as losing money on the card. The module's
+capital-rule profit (card_profit_module) still values the strategies.
+Expected drawdown loss is shown beside profit; the sensitivity toggle
+`screen.include_expected_drawdown_loss` deducts it.
 Workbook-reproduction mode does not use this module: it runs on the
 workbook's own segment inputs (exposure.workbook_baseline).
 
@@ -45,7 +51,8 @@ RULE_LABELS = {
     "transactors.spend": "Annual spend at least ${spend_min_usd:,.0f}",
 }
 SCREEN_LABELS = {
-    "screen.unprofitable": "Card profit below $0",
+    "screen.unprofitable": "Card profit below $0 (the card's net economic profit, as in Customer Economics)",
+    "screen.strategy_scope": "In Customer Economics strategy scope: not protected, charged off, 90+ days past due or card closed",
     "screen.utilisation": "Average utilisation below {max_utilisation:.0%}",
     "screen.unused": "Unused line at least ${min_unused_usd:,.0f}",
     "screen.history": "Open at least {min_history_months:.0f} months",
@@ -113,6 +120,10 @@ def screen(c: pd.DataFrame, cfg: dict, include_drawdown: bool | None = None) -> 
         "screen.open": c["open_at_reporting_date"] & ~c["charged_off"],
         "screen.not_fraud_blocked": ~c["fraud_event_recent"].astype(bool) if sc["exclude_fraud_blocked_proxy"]
         else pd.Series(True, index=c.index),
+        # Customers Customer Economics leaves out of every strategy (protected,
+        # charged off, 90+ days past due, card closed) are never screened.
+        "screen.strategy_scope": (~c["protected"].fillna(False).astype(bool))
+        if sc.get("require_strategy_scope", True) and "protected" in c else pd.Series(True, index=c.index),
     }
     out = {k: v.fillna(False).astype(bool) for k, v in out.items()}
     s = pd.Series(True, index=c.index)

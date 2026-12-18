@@ -145,6 +145,11 @@
   },
   "screen": {
     "_note": "System mode (answer 2, 16 Nov 2026): fully loaded card profit with the measured credit cost, the old capital charge replaced by the new one and the new liquidity cost subtracted. Expected drawdown loss is shown beside profit, not deducted (realised drawdown losses already flow into the measured credit cost).",
+    "profit_basis": "customer_economics",
+    "profit_basis_options": ["customer_economics", "module"],
+    "_profit_basis_note": "Dec 2026, so the three systems reconcile: customer_economics = card profit is the main engine's card net economic profit (card_net), as in Customer Economics; module = the earlier card profit under the assumed capital rules. The module figure still values the strategies either way.",
+    "require_strategy_scope": true,
+    "_require_strategy_scope_note": "Dec 2026: customers Customer Economics leaves out of every strategy (protected, charged off, 90+ days past due, card closed) are never screened. The engine view supplies them as protected.",
     "require_unprofitable": true,
     "include_expected_drawdown_loss": false,
     "_include_expected_drawdown_loss_note": "Sensitivity toggle 'Screen including expected drawdown loss' (default off). Workbook-reproduction mode always uses the workbook's own modelled loss.",

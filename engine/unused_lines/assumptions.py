@@ -71,6 +71,9 @@ def validate(cfg: dict) -> None:
     co = cfg["costs"]
     if co["fixed_cost_basis"] not in co["fixed_cost_basis_options"]:
         raise AssumptionsError(f"costs.fixed_cost_basis {co['fixed_cost_basis']!r} not in {co['fixed_cost_basis_options']}")
+    sc = cfg["screen"]
+    if sc.get("profit_basis", "customer_economics") not in sc.get("profit_basis_options", ["customer_economics"]):
+        raise AssumptionsError(f"screen.profit_basis {sc.get('profit_basis')!r} not in {sc.get('profit_basis_options')}")
     bb = cfg["balance_basis"]
     for k in ["screen", "cost", "lever_values"]:
         if bb[k] not in bb[f"{k}_options"]:

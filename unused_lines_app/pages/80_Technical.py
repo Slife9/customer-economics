@@ -17,10 +17,11 @@ sc = f["screened"]
 
 # ---------------------------------------------------- reconciliation (B4)
 T.section("Card profit: main engine vs this module (reconciliation)")
-S.md("The module's card profit is **card profit under the assumed capital rules**: the main engine's card profit "
-     "(`card_net`) with today's capital charge added back, the March 2026 proposal's capital cost and the liquidity "
-     "buffer cost subtracted (and, with the workbook fixed-cost setting, the fixed-cost difference). Each step, to "
-     "the cent:")
+S.md("Which cards lose money, and the card profit shown on every page, is the main engine's card profit "
+     "(`card_net`), the figure Customer Economics uses, so the systems reconcile. The strategies are valued on "
+     "**card profit under the assumed capital rules**: `card_net` with today's capital charge added back, the "
+     "March 2026 proposal's capital cost and the liquidity buffer cost subtracted (and, with the workbook "
+     "fixed-cost setting, the fixed-cost difference). Each step, to the cent:")
 money = lambda v: f"{v + 0.0:,.2f}"  # noqa: E731  (+ 0.0: no "-0.00")
 both = pd.DataFrame({"Accounts in scope (screened), USD a year": X.reconciliation(f, sc).set_index("step")["usd"],
                      "Every card account, USD a year": X.reconciliation(f).set_index("step")["usd"]})

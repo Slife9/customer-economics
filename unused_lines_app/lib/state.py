@@ -32,8 +32,12 @@ from engine.unused_lines import levers as L, treatment as T, exposure as X, stra
 from unused_lines_app.lib import guide as G  # noqa: E402
 
 SAMPLE_DIR = ROOT / "samples" / "unused_lines"
-DATASETS = {"stress": SAMPLE_DIR / "stress", "demo": SAMPLE_DIR / "demo"}
-DEFAULT_DATASET = "stress"
+# "portfolio" (default, Dec 2026): the same 100,000 customers as Customer
+# Economics and Rewards, screened on Customer Economics card scope, so the
+# three systems' figures reconcile. The stress book and the 5k demo stay in
+# the analyst view.
+DATASETS = {"portfolio": SAMPLE_DIR / "portfolio", "stress": SAMPLE_DIR / "stress", "demo": SAMPLE_DIR / "demo"}
+DEFAULT_DATASET = "portfolio"
 LABEL = ("Assumes the March 2026 Basel III endgame proposal is adopted as proposed; LCR outflow applied "
          "conservatively to all unused card lines. Capital ratio, cost of equity and carry are illustrative.")
 PAGES: dict = {}  # url_path -> st.Page, registered by Home.py on every run
@@ -65,8 +69,8 @@ def monthly_for(name: str, account: str) -> pd.DataFrame:
 
 
 def dataset() -> str:
-    """The stress book in the executive view (the report's book); the
-    analyst view can switch to the 5k demo."""
+    """The shared 100,000-customer portfolio in the executive view; the
+    analyst view can switch to the stress book or the 5k demo."""
     return st.session_state.get("dataset", DEFAULT_DATASET) if analyst() else DEFAULT_DATASET
 
 
@@ -88,7 +92,8 @@ def analyst() -> bool:
     return view() == "analyst"
 
 
-DATASET_NAMES = {"stress": "Synthetic stress book", "demo": "5k demo (standard bank)"}
+DATASET_NAMES = {"portfolio": "100,000-customer portfolio (shared with Customer Economics)",
+                 "stress": "Synthetic stress book", "demo": "5k demo (standard bank)"}
 
 
 def data_line() -> str:
