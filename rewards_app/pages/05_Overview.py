@@ -178,7 +178,7 @@ with T.card("why"):
     run_ = [0.0]
     for a in v:
         run_.append(run_[-1] + a)
-    lo, hi = min(min(run_), loss, min(ys), 0), max(max(run_), 0)
+    lo, hi = min(min(run_), loss, loss - (bonus if scoped else 0.0), 0), max(max(run_), 0)
     stp = step_for(hi - lo)
     T.plotly_layout(fig, 390, bargap=0.32, top=24)
     fig.update_yaxes(**T.money_axis(lo - stp * 0.1, hi + stp * 0.1, stp))
