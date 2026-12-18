@@ -132,8 +132,20 @@ def account_frame(data_dir: Path | str) -> tuple[pd.DataFrame, dict]:
     t["weight"] = 1.0
     t = add_totals(t)
     meta = {"cycles": n_cyc, "first": cycles[0], "last": last, "trailing": last12,
-            "accounts": int(len(t)), "data_dir": str(data_dir)}
+            "accounts": int(len(t)), "data_dir": str(data_dir), "measured": measured_rates(portfolio, led)}
     return t, meta
+
+
+def measured_rates(portfolio: dict, led: dict) -> dict:
+    """The three portfolio reward rates, measured exactly as Customer Economics
+    measures them: the ledger's blended cost per point and matured-vintage
+    breakage, and card interchange revenue over transaction amount, all cycles."""
+    m = led["measured"]
+    tx = portfolio.get("Table5_Transaction.csv")
+    amount = float(tx["Transaction Amount"].sum()) if tx is not None and len(tx) else 0.0
+    return {"cost_per_point_blended": float(m["cost_per_point_blended"]),
+            "breakage_rate_matured_vintages": float(m["breakage_rate_matured_vintages"]),
+            "effective_interchange": float(led["card"]["interchange_revenue"].sum()) / amount if amount > 0 else None}
 
 
 def save_account_frame(t: pd.DataFrame, meta: dict, path: Path | str) -> None:
