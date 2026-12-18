@@ -23,6 +23,9 @@ Columns
     below_cost             in strategy scope and below cost after deposits
                            and loans (the Executive summary's loss-making
                            customers)
+    in_L1, in_L3, in_L5    on the rewards, pricing and retention worklists
+                           (the Unused Credit Line system flags work it
+                           should coordinate with)
 
 The other systems screen only card_loss customers, so every card they count
 is one Customer Economics counts as losing money on the card, and protected,
@@ -61,10 +64,14 @@ def scope_frame(result: dict) -> pd.DataFrame:
     out["card_loss"] = out["in_strategy_scope"] & (out["card_profit_12m"] < 0)
     below = cv.loc[cv["is_below_cost"].astype(bool), C].astype(str)
     out["below_cost"] = out["in_strategy_scope"] & out["customer"].isin(set(below))
+    for code in ["L1", "L3", "L5"]:
+        wl = result["worklists"].get(code)
+        ids = set(wl[C].astype(str)) if wl is not None and len(wl) else set()
+        out[f"in_{code}"] = out["customer"].isin(ids)
     if out["customer"].duplicated().any():
         raise ValueError("a customer appears twice in the scope frame")
     return out[["customer", "group", "in_strategy_scope", "card_profit_12m", "relationship_profit_12m",
-                "card_loss", "below_cost"]]
+                "card_loss", "below_cost", "in_L1", "in_L3", "in_L5"]]
 
 
 def main() -> None:
