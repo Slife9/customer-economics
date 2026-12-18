@@ -2,7 +2,7 @@
 
 Asked for by the user: the three reward rates move off Customer Economics'
 Portfolio economics page and onto this system's Strategies and assumptions page,
-in a new "Rates measured from the bank's data" section.
+in a new "Rates measured from the bank's data" section at the top of the page.
 
 - `engine/rewards/data.py`: `account_frame` records `meta["measured"]` from the
   ledger it already builds (`measured_rates`). That covers the blended cost per

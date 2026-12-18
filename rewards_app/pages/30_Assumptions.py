@@ -24,6 +24,27 @@ S.require()
 t_story, _, sm_story = S.run("base")
 meta = st.session_state["meta"]
 dataset = S.dataset_name()
+
+# Measured from the bank's own tables when the file was prepared (engine/rewards/data.py, measured_rates):
+# the same three rates Customer Economics measures from the same ledger.
+T.section("Rates measured from the bank's data",
+          f"{dataset}. Computed from the bank's redemption, expiry and transaction tables. If any could not be "
+          "measured, the engine stops rather than assume a rate.")
+rates = meta.get("measured")
+if rates:
+    ic = rates.get("effective_interchange")
+    T.kpis([
+        ("Blended cost per reward point", f"${rates['cost_per_point_blended']:.4f}",
+         "What the bank pays for each point redeemed, across every redemption channel", T.NAVY),
+        ("Breakage, matured vintages", f"{rates['breakage_rate_matured_vintages']:.1%}",
+         "Share of points never redeemed, in years old enough to have settled", T.NAVY),
+        ("Effective interchange rate", f"{ic:.2%}" if ic is not None else "N/A",
+         "Shop fees the bank earns per dollar of card spending", T.NAVY),
+    ])
+else:
+    T.html('<div class="pi-callout">This data file was prepared before the measured rates were recorded, so they '
+           "are not shown for it. Data loaded on the Load data page always carries them.</div>")
+
 T.section("Who we change and how", f"Base plan. {dataset}, trailing 12 months to "
           f"{T.month_label(meta['last'])}. Hover on a group for its exact figures.")
 T.html(G.table_html(G.rows(t_story, sm_story, c["levers"]["base"], c["thresholds"])))
@@ -109,26 +130,6 @@ for seg in ORDER + ["unassigned"]:
         T.html(f'<div class="pi-sd"><b>Who:</b> {escape(g["why"])}<ul>'
                + "".join(f"<li>{escape(a)}</li>" for a in g["actions"])
                + f'</ul><b>Watch-out:</b> {escape(g["watch"])}</div>')
-
-# Measured from the bank's own tables when the file was prepared (engine/rewards/data.py, measured_rates):
-# the same three rates Customer Economics measures from the same ledger.
-T.section("Rates measured from the bank's data",
-          f"{dataset}. Computed from the bank's redemption, expiry and transaction tables. If any could not be "
-          "measured, the engine stops rather than assume a rate.")
-rates = meta.get("measured")
-if rates:
-    ic = rates.get("effective_interchange")
-    T.kpis([
-        ("Blended cost per reward point", f"${rates['cost_per_point_blended']:.4f}",
-         "What the bank pays for each point redeemed, across every redemption channel", T.NAVY),
-        ("Breakage, matured vintages", f"{rates['breakage_rate_matured_vintages']:.1%}",
-         "Share of points never redeemed, in years old enough to have settled", T.NAVY),
-        ("Effective interchange rate", f"{ic:.2%}" if ic is not None else "N/A",
-         "Shop fees the bank earns per dollar of card spending", T.NAVY),
-    ])
-else:
-    T.html('<div class="pi-callout">This data file was prepared before the measured rates were recorded, so they '
-           "are not shown for it. Data loaded on the Load data page always carries them.</div>")
 
 T.section("How the model works")
 T.html('<div class="pi-callout"><ul style="margin:0;padding-left:20px">'
